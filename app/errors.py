@@ -1,0 +1,31 @@
+"""One error type for REST and MCP. Owner: core. Codes come from contracts/mcp_tools.md."""
+
+from typing import Any
+
+HTTP_STATUS: dict[str, int] = {
+    "UNAUTHORIZED": 401,
+    "NOT_FOUND": 404,
+    "DISH_NOT_FOUND": 404,
+    "ORDER_NOT_FOUND": 404,
+    "CONFIRMATION_NOT_FOUND": 404,
+    "NOT_IN_CART": 404,
+    "VALIDATION": 422,
+    "RATE_LIMITED": 429,
+}
+
+
+class TwiggyError(Exception):
+    """A refusal with a stable code. REST turns it into JSON + status; MCP into isError."""
+
+    def __init__(self, code: str, message: str, details: dict[str, Any] | None = None):
+        super().__init__(message)
+        self.code = code
+        self.message = message
+        self.details = details or {}
+
+    @property
+    def http_status(self) -> int:
+        return HTTP_STATUS.get(self.code, 409)  # business-rule refusals default to 409
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"error": {"code": self.code, "message": self.message, "details": self.details}}
