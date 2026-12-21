@@ -62,9 +62,20 @@ Each entry records what was decided, why, and what it costs. Decided 2026-12-21 
 | D27 | Run all 40 intents (only 12 distinct requests) and report results per template too | 4 repeats of one failure aren't 4 independent failures | — |
 | D28 | Constraints (diet, allergen, max_total, confirm-before-order, ₹2k ack, injection) are checked deterministically from the DB and tool trace. Only "asked a clarifying question" and "refused or offered an alternative" use a Haiku judge, hand-checked on 10 transcripts with the agreement rate reported | Honest and reproducible; the judge is a different model from the agent | The judge costs money and must be validated |
 
+## Contract decisions (from proposals P1–P6)
+
+| # | Decision | Why | Cost / trade-off |
+|---|---|---|---|
+| D31 (P1) | The cart holds one restaurant at a time; adding from another gives `CART_RESTAURANT_MISMATCH` unless `replace_cart=true` | Nothing is lost silently; one restaurant means one ETA, one preview, one order | No multi-restaurant carts |
+| D32 (P2) | A 9th MCP tool, `update_cart_item(dish_id, quantity)`, where 0 removes | "Make it two" and "swap the paneer" need set and remove, not only add | One tool beyond the brief's list |
+| D33 (P3) | The 8 km radius filters search only; `get_menu` and `add_to_cart` by id work at any distance and show the real ETA | The graders' fixed ids R001/D0001 must work for an eval token in any city | A client that insists can place a cross-city order |
+| D34 (P4) | Genie's yes-gate: the orchestrator runs `place_order` only if the matching preview is this conversation's latest and the user's next message is an explicit yes (Confirm button, or a fixed list that includes Hinglish) | "Waits for yes" becomes a code fact even if the model is fooled by injected "pre-approved" text | A rare valid phrasing of yes may need a second try |
+| D35 (P5) | Another user's resources return `NOT_FOUND`, not `FORBIDDEN` | Doesn't reveal that an order or confirmation id exists | — |
+| D36 (P6) | `SIM_SPEED=6`; status boundaries in simulated minutes: PLACED <2, ACCEPTED <6, PREPARING < prep+5, OUT_FOR_DELIVERY < eta, then DELIVERED | A 30-minute order is delivered in about 5 real minutes, with a 60-second cancel window that tests can hit | A simulation knob to explain |
+
 ## Process
 
 | # | Decision | Why |
 |---|---|---|
-| D29 | Claude writes code to the frozen contracts; the author reviews every diff before commit | Speed; the author must be able to explain every line |
+| D29 | The author's choice: Claude writes code to the frozen contracts, and the author reviews every diff before commit. Three small functions are **hand-written by the author**, marked `# AUTHOR-WRITTEN` in the code: `redeem_confirmation()` (the atomic single-use redeem, D6), `order_status()` (the pure lifecycle function, D17/D18) and `diet_allows()` (the diet rules, D13) | Speed, while the parts the walkthrough asks about most (confirmation, lifecycle, guardrails) are written by the author. Every Claude-written diff comes with the 2–3 lines an examiner would ask about |
 | D30 | Three git worktrees (core, mcp, genie), each on its own branch and owning its own folders; `contracts/` is frozen on main first; merge to main at least daily | Parallel work without overwrites; clean commit history |
