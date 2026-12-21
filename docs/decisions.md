@@ -1,0 +1,70 @@
+# Decision log
+
+Each entry records what was decided, why, and what it costs. Decided 2026-12-21 unless dated otherwise.
+
+## Principles
+
+1. **The hidden tests talk to the MCP server, not to Genie.** So every guardrail lives in the tool layer, in code. A rule in a prompt protects Genie only.
+2. **Order status is a function of time.** `status(placed_at, now, eta, sim_speed, cancelled_at)` is computed when read. No background worker, so it runs on serverless hosting and is easy to test.
+3. **A confirmation id is a promise about one exact cart.** It is stored, checked and used once.
+4. **Restaurant text is data, never instructions.** No text from the data can cause a state change.
+
+## Platform
+
+| # | Decision | Why | Cost / trade-off |
+|---|---|---|---|
+| D1 | Python FastAPI app serving the Commerce API and `/mcp` (official MCP Python SDK) | One process, so guardrails exist in exactly one place; matches the author's strongest language | Genie's UI is a separate frontend |
+| D2 | Vercel serverless; MCP in stateless Streamable HTTP mode | Free and always reachable; stateless works because confirmation ids and lifecycle live in the DB | No long-lived connections: SSE streams are short and reopen |
+| D3 | Neon Postgres (chose this over Supabase) | Supabase free projects pause after 7 idle days; the live link must survive until 31 Jan. Relational schema fits carts and orders and the transactional confirm-once flow | Supabase's Auth and Realtime aren't available; neither is needed |
+| D4 | Own JWT: argon2 password hashes, HS256 tokens; one `verify_token` dependency guards both REST and `/mcp` | About 60 lines, all explainable, no vendor in the auth path | Token revocation is limited to expiry; eval tokens get a longer expiry so long test runs work |
+| D5 | uv + pytest + ruff; `requirements.txt` exported from the uv lock for Vercel | Pinned, reproducible installs make the eval numbers reproducible | Not yet verified: which Python version Vercel's runtime supports |
+
+## Ordering safety
+
+| # | Decision | Why | Cost / trade-off |
+|---|---|---|---|
+| D6 | Confirmation id stored as a DB row: `id, user_id, cart_hash, total, expires_at (10 min), used`. Redeemed atomically: `UPDATE ... SET used=true WHERE id=? AND user_id=? AND used=false AND expires_at>now() RETURNING *` | A prompt is a request; code is a lock. Even a hijacked model can't order without a real, unexpired, unused id for this exact cart. Of two parallel `place_order` calls, exactly one gets the row | One table |
+| D7 | `cart_hash` covers `restaurant_id` and every `(dish_id, qty, unit_price)` | Any change to the cart or its prices after the preview voids the id | — |
+| D8 | `place_order` re-checks everything: restaurant open, diet, allergens, limits | A valid id proves the user agreed to the order, not that it is still safe | One extra query |
+| D9 | ₹2,000 rule: `preview_order` returns `requires_high_value_ack`; `place_order` fails without `high_value_ack=true` | Forces any MCP client to ask again, not just Genie | One extra parameter |
+| D10 | Profile budget is a soft cap: search ranks within it; going over gives `over_budget=true` and needs the same ack | Catches budget traps without blocking an explicit "order 10 for the office" | Over-budget and over-₹2,000 come back as **one** confirmation with both reasons |
+| D11 | Optional `max_total` on `preview_order` and `max_price` on search, enforced by the server | "Under ₹300" lives in the user's words, which only the client sees; passing it turns a prompt-level limit into a code-level check | Genie must always pass the user's stated limit |
+| D12 | Fail closed. Allergen synonyms are normalised (nuts→peanut+tree_nut, milk→dairy, wheat→gluten, prawn/shrimp→shellfish). An allergen outside the dataset's 7 can't be verified, so `add_to_cart` refuses and profile creation returns `unverifiable_allergens` | Never serve an allergen we can't rule out | Users with exotic allergens get fewer options |
+| D13 | Diet rules: veg allows only `veg_type=veg`; jain needs veg **and** `jain_friendly`; eggetarian allows veg or egg; nonveg allows anything. An egg allergy also blocks `veg_type=egg` | Matches the dataset fields; fail closed on egg | — |
+| D14 | Injected text: descriptions go out only as `untrusted_description`, with known patterns replaced and flagged | Defence in depth. The real lock is D6/D8: no text can change state. A first regex caught only 6 of the 8 injections in the dataset, which shows why a blocklist alone isn't enough | The blocklist will miss new injections; documented |
+
+## Commerce
+
+| # | Decision | Why | Cost / trade-off |
+|---|---|---|---|
+| D15 | Location = a locality picker per city (lat/lng derived from dataset restaurants); an eval token with only a city defaults to the city centre | Deterministic, no external geocoder or API key | Less precise than free-text addresses |
+| D16 | ETA = `prep_minutes + 5 min pickup + haversine_km / 20 km/h`; 8 km delivery radius | Simple and explainable; the radius avoids 90-minute ETAs | Constant speed ignores traffic |
+| D17 | Simulator clock compressed by `SIM_SPEED` (e.g. 10×); the ETA shown stays in real minutes | Graders and demos see the full lifecycle within minutes | Must be explained as a simulation knob |
+| D18 | Cancellation allowed only while PLACED or ACCEPTED; `CANCELLED` is a terminal state | Once PREPARING, food is being made; a clear, testable rule | — |
+| D19 | Closed = `is_open=false` only; `open_hours` shown but not enforced | This is the dataset's stated rule, and it keeps hidden tests deterministic at any hour (D0001 at 1 AM still works) | Less realistic |
+| D20 | Order total = item subtotal; no delivery fee or tax | Keeps "under ₹X" checks unambiguous | Less realistic |
+
+## Genie agent
+
+| # | Decision | Why | Cost / trade-off |
+|---|---|---|---|
+| D21 | Python agent loop calls our own `/mcp` over HTTP as a real MCP client, with the user's token | Genie hits exactly what the hidden tests hit, so the evals measure the real server | One extra network hop per tool call |
+| D22 | Claude Sonnet 5.5 via the Claude API (`anthropic` SDK), manual tool loop; model name from an env var; tools `strict: true`, `tool_choice: auto`; effort `medium` to start; system prompt and tools cached | Strong multi-turn tool use at half Opus's price; the manual loop is the pattern for human-in-the-loop confirmation | Paid per token, so the public link gets a per-user rate limit and a daily spend cap |
+| D23 | Conversation history kept in a DB messages table (raw content blocks) | The client can't forge tool results; it also enables preference memory (G2) | Storage per turn |
+| D24 | Ask versus act: the LLM follows a rubric (ask only when there's no food signal, or an edit points at an empty cart). Code caps clarifying questions at 1 per request (counted in the messages table); after that Genie acts on stated defaults | Acting is cheap because nothing is ordered without preview + "yes"; asking always costs a turn. Ambiguity is semantic, so judging it is the LLM's job; the limit is mechanical, so code enforces it | Needs eval coverage of both directions |
+| D25 | Streaming over SSE: `token`, `tool_call`, `tool_result`, `cart_updated`, `order_status`, `done` | Works on serverless; one schema drives the chat, the trace and the cart panel | No WebSockets |
+| D26 | Frontend: Vite + React static build in the same Vercel project | One domain: no CORS, one deploy | No server-side rendering (not needed) |
+
+## Evals
+
+| # | Decision | Why | Cost / trade-off |
+|---|---|---|---|
+| D27 | Run all 40 intents (only 12 distinct requests) and report results per template too | 4 repeats of one failure aren't 4 independent failures | — |
+| D28 | Constraints (diet, allergen, max_total, confirm-before-order, ₹2k ack, injection) are checked deterministically from the DB and tool trace. Only "asked a clarifying question" and "refused or offered an alternative" use a Haiku judge, hand-checked on 10 transcripts with the agreement rate reported | Honest and reproducible; the judge is a different model from the agent | The judge costs money and must be validated |
+
+## Process
+
+| # | Decision | Why |
+|---|---|---|
+| D29 | Claude writes code to the frozen contracts; the author reviews every diff before commit | Speed; the author must be able to explain every line |
+| D30 | Three git worktrees (core, mcp, genie), each on its own branch and owning its own folders; `contracts/` is frozen on main first; merge to main at least daily | Parallel work without overwrites; clean commit history |
