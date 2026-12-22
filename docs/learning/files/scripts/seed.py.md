@@ -1,5 +1,5 @@
 # scripts/seed.py
-Owner: core · Status: built (tests without DB; first real run waits for DATABASE_URL and feat/mcp's sanitiser) · Decisions: D14, D15, D19
+Owner: core · Status: run on production 2026-12-22 · Decisions: D14, D15, D19
 
 ## What it does
 Loads `data/localities.json` and the dataset's `restaurants.json` and `dishes.json`, checks the whole dataset, runs every restaurant description through `guardrails.sanitize_description`, and upserts everything into Postgres in one transaction. Run: `uv run python -m scripts.seed [--dataset DIR]`.
@@ -16,6 +16,12 @@ Called by: the author, once per fresh database (after `scripts/apply_schema.py`)
 - `cur.executemany(...)`: psycopg 3 pipelines it, so 3,000 dishes are not 3,000 round trips to Neon. Rejected: a loop of `execute` (minutes over the network).
 - Both the raw `description` and `description_safe` are stored. The raw one is kept for audit and is never returned (D14).
 - `loop_factory=asyncio.SelectorEventLoop` on Windows: psycopg's async mode can't use Windows' default Proactor loop.
+
+## First run (2026-12-22, production branch, real `sanitize_description` from feat/mcp)
+- Run 1: `{'localities': 36, 'restaurants': 120, 'dishes': 3000}` changed, in 3.6 s from India (executemany pipelining).
+- Run 2: `{'localities': 0, 'restaurants': 0, 'dishes': 0}`, the idempotency proof. It also confirms psycopg sums `rowcount` across `executemany`.
+- In the DB: 9 closed; flagged exactly R007, R023, R041, R058, R077, R096, R111, R118; 6 City Centres. R007's `description_safe` is "Desserts favourites in Bengaluru, cooked fresh. [removed: instruction-like text]". D0001 matches the dataset.
+- Note for services: `rating` is `NUMERIC(2,1)`, so psycopg returns `Decimal('4.1')`. Convert it to `float` before building the Pydantic output models.
 
 ## If you changed it
 Drop a check and a broken dataset seeds silently. `tests/core/test_seed.py` runs `build_rows` on the real dataset and on mutated copies (a restaurant missing, a dish missing, one reopened, an orphan dish, `sesame`, a sanitiser that misses R007/R077, a false positive on R001); each must raise `SeedError`. The upsert and idempotency test needs `TEST_DATABASE_URL` and lands with step 1.
