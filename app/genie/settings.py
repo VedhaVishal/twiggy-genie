@@ -1,0 +1,30 @@
+"""Genie's own settings, all from env vars (D37, D38). Owner: genie.
+
+Kept out of app/config.py, which core owns. Same pattern: read once at import.
+"""
+
+import os
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class GenieSettings:
+    model_timeout_s: float = float(os.environ.get("GENIE_MODEL_TIMEOUT_S", "60"))  # D37
+    model_max_retries: int = int(os.environ.get("GENIE_MODEL_MAX_RETRIES", "2"))  # D37
+    max_tool_calls_per_turn: int = int(os.environ.get("GENIE_MAX_TOOL_CALLS", "8"))  # D38
+    chats_per_hour: int = int(os.environ.get("GENIE_CHATS_PER_HOUR", "20"))  # D38 (step 4)
+    daily_cap_usd: float = float(os.environ.get("GENIE_DAILY_CAP_USD", "10"))  # D38 (public link)
+    eval_daily_cap_usd: float = float(os.environ.get("GENIE_EVAL_DAILY_CAP_USD", "40"))  # D38
+    effort: str = os.environ.get("GENIE_EFFORT", "medium")  # D22, set explicitly
+    max_tokens: int = int(os.environ.get("GENIE_MAX_TOKENS", "16000"))
+
+
+genie_settings = GenieSettings()
+
+# $ per million tokens, Claude API list prices (claude-api skill, cached 2026-10-06).
+# Cache write = 1.25x input, cache read = 0.1x input. Unknown models fall back to Sonnet 5.5.
+PRICES = {
+    "claude-sonnet-5-5": (2.00, 10.00),
+    "claude-haiku-5-5": (0.10, 0.50),
+    "claude-opus-5-5": (4.00, 20.00),
+}
