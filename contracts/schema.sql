@@ -152,3 +152,5 @@ CREATE TABLE usage_daily (
     cost_usd   NUMERIC(10,4) NOT NULL DEFAULT 0,
     PRIMARY KEY (day, scope)
 );
+
+-- Later additions: contracts/migrations/*.sql, applied in name order after this file (D42).

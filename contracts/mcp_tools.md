@@ -97,5 +97,56 @@ Input: `order_id` (required).
 Output: `{ order_id, status: "CANCELLED", cancelled_at }`
 An atomic `UPDATE orders SET cancelled_at=now() WHERE id=? AND user_id=? AND cancelled_at IS NULL` that runs only when the computed status is PLACED or ACCEPTED (D18). Otherwise `CANCEL_NOT_ALLOWED`, with the current status.
 
+## Bonus tools and group carts (D42-D48)
+
+Every guardrail above applies to these too. Shared types (Pydantic in `app/models.py`):
+
+```text
+GroupLine   CartLine + { member_no, added_by, mine }      -- one member's line; added_by: name
+GroupMember { member_no, name, is_owner, subtotal }       -- name: display_name, or "Guest N"; no user ids
+GroupInfo   { group_id, owner_name, you_are_owner, restaurant_id|null, restaurant_name|null,
+              status: OPEN|PLACED|CLOSED|EXPIRED, expires_at, order_id|null, order_status|null,
+              members: [GroupMember], lines: [GroupLine] }
+```
+Solo outputs are unchanged. In a group, `Cart` merges every member's lines per dish (what the order will contain), `group.lines` shows who added what, and `Cart` uses the **owner's** budget, location (ETA) and the ₹2,000 rule. Outputs of `add_to_cart`, `update_cart_item` and `view_cart` gain an optional `group: GroupInfo`, set when `group_code` was given.
+
+### 10. `get_my_usual` (read-only, G2)
+Input: none.
+Output: `{ based_on_orders, dishes: [{ dish: DishSummary, restaurant_id, restaurant_name, times_ordered, total_qty, last_ordered_at }≤5], restaurants: [{ id, name, cuisine, rating, is_open, eta_minutes, distance_km, orders, last_ordered_at }≤3], typical_spend: { median, min, max }|null, hidden: { unsafe_dishes, closed_restaurants, other_city } }`
+- From the user's own non-cancelled orders, newest 50. A group order counts for its owner; lines added to someone else's group don't count.
+- Re-checked when read: each dish against the **current** profile (diet, allergens, unverifiable); each restaurant must be open and in the user's current city. Dropped items are only counted in `hidden`. Ranked by times ordered, then most recent.
+- `typical_spend`: median of order totals, plus min and max. No history: `based_on_orders: 0`, empty lists, `typical_spend: null` (not an error).
+
+### 11. `suggest_for_now` (read-only)
+Input: `limit` (default 5, max 10). The time is the server's clock; clients can't set it.
+Output: `{ slot, ist_time, restaurants: [{ id, name, cuisine, rating, is_open, open_hours, open_now_by_hours, eta_minutes, distance_km, untrusted_description, description_flagged, why, suggested_dishes: DishSummary[≤3] }], weather: { temp_c, raining, code }|null, notes: string[] }`
+- IST is fixed UTC+05:30. Slots: `breakfast` 06-11, `lunch` 11-15, `snacks` 15-19, `dinner` 19-23, `late_night` 23-06.
+- Candidates are exactly `search_restaurants`' set (open, user's city, ≤ 8 km, at least one safe dish). Slot, listed hours and weather only rank; they never hide a restaurant (D46).
+- Score = `rating × 10 − eta_minutes × 0.3`, +5 if the cuisine fits the slot (breakfast: South Indian, Healthy; lunch: North Indian, South Indian, Biryani, Chinese; snacks: Street Food, Desserts, Chinese; dinner: North Indian, Biryani, Chinese, Seafood), +8 if its listed hours cover now. Raining: the ETA weight doubles. 33 °C or more: +3 for Desserts and Healthy.
+- `why` is a fixed server template (e.g. "Lunch pick · 4.5★ · 28 min · open now"), never model text. `suggested_dishes` are the restaurant's top-rated safe dishes.
+- `notes` says plainly when no nearby restaurant lists hours covering now (e.g. "No restaurant near you lists late-night hours; showing the best open ones"), and when weather was skipped. Weather: Open-Meteo, 1.5 s timeout, skipped on failure (D47).
+
+### 12. `create_group_order`
+Input: none. Output: `{ group: GroupInfo, join_code, join_url, expires_at }`.
+- `join_code` is `token_urlsafe(16)` (128-bit), valid 2 h. One OPEN group per owner: calling again returns it with its code. An expired one is closed and a new one made.
+- The owner's own solo cart is untouched.
+
+### 13. `join_group_order`
+Input: `code`. Output: `{ group: GroupInfo }`. Idempotent for a member.
+Errors: `GROUP_NOT_FOUND` (unknown code), `GROUP_EXPIRED`, `GROUP_CLOSED` (closed or placed), `GROUP_FULL` (10 members).
+
+### `group_code` on the cart tools
+- **`add_to_cart`** + `group_code`: adds as the caller (members only). The dish is checked against the caller's profile **and** the owner's; a refusal's `details.profile` is `"yours"` or `"owner"` (D45). The first line fixes the restaurant (`CART_RESTAURANT_MISMATCH` after that; it's released when the group is empty); `replace_cart` with `group_code` is `VALIDATION`. A dish already in the group keeps that line's `unit_price`. Up to 40 lines (`QUANTITY_LIMIT`).
+- **`update_cart_item`** + `group_code`: changes the caller's own line. With `member_no` (owner only): remove that member's line; `quantity` must be 0 (`VALIDATION`); a non-owner gets `NOT_GROUP_OWNER`. Missing line: `NOT_IN_CART`.
+- **`view_cart`**: input `{ group_code? }`.
+- **`preview_order`** + `group_code`: **owner only** (`NOT_GROUP_OWNER`). Every line is re-checked against its adder's **current** profile and the owner's, plus open, `max_total`, the owner's budget and ₹2,000. The confirmation records the group.
+- **`place_order`**: input unchanged. For a group confirmation the cart hash is `sha256("group:" + group_id + restaurant_id + sorted (member user id, dish_id, qty, unit_price))`, so a line added after the preview gives `CART_CHANGED`. `GROUP_EXPIRED` and `GROUP_CLOSED` are read-only checks before the redeem; the guardrails re-run for every member. The order is the owner's, delivered to the owner, with items merged per dish; the group becomes `PLACED`.
+- `track_order` and `cancel_order` are unchanged and owner-only; members see the status in `GroupInfo.order_status`.
+- Every group change locks the group row (`FOR UPDATE`), like the solo cart.
+- A non-member using a valid `group_code` anywhere except `join_group_order` gets `GROUP_NOT_FOUND` (P5). Closing is REST-only (`DELETE /api/groups/{code}`).
+
+### New error codes
+`GROUP_NOT_FOUND` 404, `GROUP_EXPIRED` 410, `GROUP_CLOSED` 409, `GROUP_FULL` 409, `NOT_GROUP_OWNER` 403.
+
 ## Fixed hidden-test ids
 `get_menu("R001")` and `add_to_cart("D0001")` must work for any profile that D0001 suits. D0001 is veg, not jain, with no allergens, at ₹343 from R001, Bengaluru. **Note:** an eval token for another city can't reach R001 under the 8 km rule in D16, so `get_menu` and `add_to_cart` by id **ignore the radius**. The radius only filters search (proposal P3).

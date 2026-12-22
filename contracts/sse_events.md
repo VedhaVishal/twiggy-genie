@@ -17,6 +17,8 @@
 
 `GET /api/orders/{id}/events`: `order_status { order_id, status, eta_remaining_minutes, at }` on every change, then it closes.
 
+`GET /api/groups/{code}/events` (D45): `group_updated { group: GroupInfo, cart: Cart }` on every change, `group_closed { status, order_id }` at PLACED, CLOSED or EXPIRED, then it closes; otherwise it closes after 25 s and the browser reopens it.
+
 ## Genie's confirmation gate in code (proposal P4)
 
 The LLM can *request* `place_order`, but Genie's orchestrator runs it only if:
