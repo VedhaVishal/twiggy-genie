@@ -1,20 +1,32 @@
 # Kanban
 
-Updated at every merge to main. Last update: 2026-12-22.
+Updated at every merge to main. Last update: 2026-12-22, 08:45 IST.
 
 | Done | In progress | Next | Later |
 |---|---|---|---|
-| Decisions D1–D36 | T1 core: step 0, Vercel + Neon deploy | T1: schema, seed, auth, eval token | MCP adapter on real services (T2, after core merge) |
-| Contracts frozen | T2 mcp: step 1, guardrails | T2: MCP server + trap tests | Genie agent loop (T3, after `/mcp` merges) |
-| Skeleton + build briefs | T3 genie: step 1, yes-gate | T3: clarify cap, web UI | Design round: fault tolerance, observability, prompt versioning |
-| CLAUDE.md, north star | Learning docs | Author: `diet_allows()` | Evals run + README results |
-| | | | Docs: README, ARCHITECTURE.md |
+| Decisions D1–D36, contracts frozen | T2 mcp: first real trap run on the test DB, Inspector check | Merge feat/mcp → `/mcp` live on Vercel | Design round: fault tolerance, observability, prompt versioning |
+| Neon (Singapore): production + `test` branches | T1 core: step 9 web serving, first live order flow on the preview | T3: clarify cap (`policy.py`), agent loop, web UI | Evals run + README results (fills Q3) |
+| Vercel project live: `twiggy-genie-red.vercel.app`, region `sin1` | T3 genie: yes-gate commit, then `policy.py` | Claude Desktop / Cursor tested for real (T2 docs ready) | Docs: README, ARCHITECTURE.md |
+| T1 core steps 0–8 merged: schema, seed, auth, services, REST, Vercel routing | | | |
+| T2: guardrails, MCP server, tool descriptions, 25 traps, client docs | | | |
+| The three hinge functions (spec by author, code by Claude, D29 amended) | | | |
 
-## Author-written functions
-- [ ] `diet_allows()`: `app/guardrails.py`
-- [ ] `redeem_confirmation()`: `app/services.py`
-- [ ] `order_status()`: `app/services.py`
+## The three hinge functions (D29, amended 2026-12-22)
+The author specified the rules and delegated the code. **The author must still be able to rewrite each one from memory** (qa-bank, "Rewrite from memory").
+- [x] `diet_allows()`: `app/guardrails.py` (7a95c08). 38 guardrail tests, including all 3,000 dishes, run against it
+- [x] `redeem_confirmation()`: `app/services.py` (c020e09). The parallel-redeem and failed-insert tests pass on the test DB
+- [x] `order_status()`: `app/services.py` (c020e09). The boundary-agreement test passes
 
 ## Acceptance criteria (docs/build/README.md north star)
-- [ ] 1 Headline order end to end · [ ] 2 Allergen + diet traps · [ ] 3 Budget traps · [ ] 4 Injection traps
-- [ ] 5 Confirmation-id abuse · [ ] 6 Closed / lifecycle / cancel · [ ] 7 Genie multi-turn, clarify, yes · [ ] 8 Evals
+- [ ] 1 Headline order end to end (live over REST ✓, live over MCP pending) · [x] 2 Allergen + diet traps (services) · [x] 3 Budget traps (services) · [ ] 4 Injection traps (live)
+- [x] 5 Confirmation-id abuse (services) · [x] 6 Closed / lifecycle / cancel (services) · [ ] 7 Genie multi-turn, clarify, yes · [ ] 8 Evals
+
+## Measured so far
+| What | Number | Where it's explained |
+|---|---|---|
+| `/api/health` db_ms from the laptop (India → Singapore) | 372–514 ms | `files/app/db.py.md` |
+| `/api/health` db_ms on Vercel `sin1` (same region as Neon) | 16–37 ms (about 15× faster) | `files/app/db.py.md` |
+| Seed, first run / second run | 36 + 120 + 3,000 rows / 0 rows (idempotent) | `files/scripts/seed.py.md` |
+| Test suite on main against the Neon test branch | 209 passed (core branch: 221) | — |
+| Live order on the Vercel preview (REST) | token → search → add → preview → place 200 → same id 409 `CONFIRMATION_USED` → track → cancel 200 → cancel again 409 | `flows.md` Flow 1 |
+| Live traps on the preview | "peanuts" user + D0010 → 409 `ALLERGEN_VIOLATION`; veg user + D0002 → 409 `DIET_VIOLATION` | `files/app/guardrails.py.md` |

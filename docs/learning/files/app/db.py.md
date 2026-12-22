@@ -15,7 +15,7 @@ Opens one async Postgres connection per request to Neon and closes it afterwards
 - One connection per request, no long-lived pool. **Why:** on serverless each function instance is short-lived and may be frozen between requests; a pool held across invocations goes stale. The pooler on Neon's side does the pooling.
 
 ## Measured latency (2026-12-22, from the author's machine in India to Neon Singapore)
-Opening a connection: 300–400 ms (TCP + TLS + SCRAM password auth with channel binding, several round trips). Each query after that: about 50–60 ms (the first one about 100–130 ms). So connection setup, not queries, dominates a request's DB time; `/api/health` showed `db_ms` 370–510. On Vercel `sin1`, in the same region as Neon, each round trip is a few ms, so the same handshake should cost tens of ms. Check that number on the first Preview deploy.
+Opening a connection: 300–400 ms (TCP + TLS + SCRAM password auth with channel binding, several round trips). Each query after that: about 50–60 ms (the first one about 100–130 ms). So connection setup, not queries, dominates a request's DB time; `/api/health` showed `db_ms` 370–510. On Vercel `sin1`, in the same region as Neon, each round trip is a few ms, so the same handshake should cost tens of ms. **Measured on the first Preview (2026-12-22, function in `sin1`): `/api/health` `db_ms` 16–37 ms over 6 calls, against 372–514 ms from India, about 15× faster.** Pinning the function next to the database (`vercel.json` `regions: ["sin1"]`) is the measured win; the connection handshake is cheap when each round trip is a few ms.
 
 ## If you changed it
 Adding a client-side pool would work locally and fail unpredictably on Vercel.

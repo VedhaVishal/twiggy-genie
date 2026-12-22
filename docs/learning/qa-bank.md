@@ -34,4 +34,51 @@ A stored status needs a worker to keep updating it, which doesn't fit serverless
 Supabase free projects pause after 7 idle days; the link must stay up until 31 Jan. Same Postgres, no pause.
 
 **Q. Where did AI help, and where didn't you trust it?** *(rules: "AI judgment")*
-AI wrote most code against contracts I approved; I reviewed every diff. I hand-wrote the three functions the design hinges on (redeem, order status, diet rules). I overrode AI where my constraints differed: Sonnet instead of Opus for cost on a public link, `is_open` only for test determinism, and building parallel to use my usage budget. *(Add real examples as they happen.)*
+AI wrote the code against contracts and decisions I made (D1–D36), and every step stopped at a checkpoint for review. For the three functions the design hinges on (redeem, order status, diet rules), I wrote the rules and delegated the code to save time before the deadline; I can rewrite each one, see below. I overrode AI where my constraints differed: Sonnet instead of Opus for cost on a public link, `is_open` only for test determinism, Neon over Supabase because free Supabase projects pause, and building in parallel to use my usage budget.
+
+## Rewrite from memory: the three hinge functions
+Close the code and write each one on paper. Then check it against the file.
+
+**`redeem_confirmation(conn, user_id, confirmation_id)`** in `app/services.py`
+```sql
+UPDATE confirmations SET used_at = now()
+WHERE id = %s AND user_id = %s AND used_at IS NULL AND expires_at > now()
+RETURNING *
+```
+- One statement is both the check and the claim. Reading first, then updating, would leave a gap where two requests both see "unused".
+- `user_id` is in the WHERE clause, so someone else's id looks exactly like a missing one: nothing leaks.
+- It runs **inside** `place_order`'s transaction and never commits by itself. If the order insert fails afterwards, the rollback also un-uses the id.
+
+**`order_status(placed_at, now, prep_minutes, eta_minutes, sim_speed, cancelled_at)`**
+- `cancelled_at` set → CANCELLED.
+- `m = (now - placed_at) in minutes × sim_speed` (simulated minutes; SIM_SPEED = 6).
+- m < 2 PLACED · m < 6 ACCEPTED · m < max(6, prep + 5) PREPARING · m < eta OUT_FOR_DELIVERY · else DELIVERED.
+- Nothing is stored and no worker runs: status is computed whenever it's read, which is why it works on serverless.
+
+**`diet_allows(diet, dish)`**
+- nonveg → anything · eggetarian → veg or egg · veg → veg only · jain → veg **and** `jain_friendly` (no onion, garlic or root vegetables).
+- Any other diet → `False` (fail closed).
+- Egg *allergy* is not here: that's safety, handled in `dish_violations`.
+
+## From today's build (real stories for "tell me about a bug")
+
+**Q. A test that found a real bug?**
+`apply_schema --reset` dropped tables by bare name. When a table was missing from our schema, Postgres resolved the name through the `search_path` to *another* schema's table. Building the test for the reset guard exposed it; the fix qualifies every drop with the current schema. The tests now also run in a throwaway schema, so they can't wipe the shared test branch that the other terminal uses at the same time.
+
+**Q. How did you reason about latency?**
+I measured before tuning. From my laptop, `/api/health` took 372–514 ms, but the query itself was about 55 ms: most of the time was opening the TLS + SCRAM connection to Singapore. So the fix was **placement**, not query tuning: I pinned the Vercel function to `sin1`, the same region as Neon. Result: 16–37 ms, about 15× faster.
+
+**Q. Why `autocommit=True` on the connection?**
+Without it, a route's first SELECT silently opens a transaction, a later `conn.transaction()` becomes only a savepoint, and closing the connection rolled back a signup. With autocommit, every multi-statement write must be inside an explicit `async with conn.transaction()`: that's where `place_order` locks the cart, redeems and inserts.
+
+**Q. Your first deploy returned 404 everywhere. Why?**
+Vercel's FastAPI preset already routes every request to the app with its original path. Our `vercel.json` rewrites then replaced the path with `/api/index`, so FastAPI answered its own 404. The clue: the 404 body was FastAPI's, so the request *was* reaching the app. The fix: remove the rewrites, keep only the region pin.
+
+**Q. Can login timing reveal which emails exist?**
+No. An unknown email still runs one argon2 verify against a dummy hash, and returns the same 401 body as a wrong password.
+
+**Q. Could someone forge a token with `alg: none`?**
+No. `jwt.decode` pins `algorithms=["HS256"]` and requires `exp`, `iat` and `sub`. Tests cover alg=none, HS512 with our secret, a tampered signature, a wrong secret and an expired token; all give the identical 401. On Vercel, auth refuses to run with the dev-default secret at all.
+
+**Q. Could the web app ever answer an MCP client with an HTML page?**
+No. `/api/*` and `/mcp` have explicit routes that return the JSON 404, registered before the web build's fallback, and a test fails if anything is registered after the frontend.

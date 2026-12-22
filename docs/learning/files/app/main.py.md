@@ -16,6 +16,8 @@ Called by: uvicorn locally, `api/index.py` on Vercel · Calls: `app.db.connect` 
 
 - `@app.exception_handler(Exception)`: any unhandled fault becomes the contract's `INTERNAL` envelope (500) with a fixed message, never the exception text, which could contain a connection string (tested). Without it, Starlette returns a plain-text 500 that no client can parse as a contract error.
 
+- `mount_frontend(app, WEB_DIST)` (step 9), **the last lines of the file**: it serves T3's Vite build (`web/dist`) through FastAPI's `app.frontend("/", fallback="index.html")`, which Vercel's FastAPI preset promotes to its CDN. Before that it registers plain routes for `/api/{rest:path}`, `/mcp` and `/mcp/{rest:path}` that answer with the contract's `NOT_FOUND` envelope. So **an API or MCP client never receives index.html**, even with `Accept: text/html` (the hard rule). Real routes registered above still win, because Starlette matches in registration order. That's also why this must stay last: a route added below it would be shadowed, and `test_the_real_app_registers_the_frontend_last` fails if a merge does that. With no build present it registers only the guards and returns False; it never crashes at import. Rejected: a catch-all SPA rewrite in `vercel.json`, which broke routing on the first deploy, and `fallback="auto"`, whose behaviour depends on which files exist.
+
 ## Local run on Windows
 `uv run uvicorn app.main:app --loop asyncio:SelectorEventLoop`. uvicorn 0.58 has no `selector` loop name, and its `asyncio` loop is Proactor on Windows, which psycopg async refuses. (`--reload` happens to work because the reloader's subprocess mode picks the selector loop.)
 
