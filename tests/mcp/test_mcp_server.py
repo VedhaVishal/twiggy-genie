@@ -125,6 +125,18 @@ def fakes(monkeypatch):
     return calls
 
 
+@pytest.fixture
+def without_bonus_services(monkeypatch):
+    """Simulate a deploy without core's group and suggest modules, whether or not they exist.
+
+    A None entry in sys.modules makes `import app.groups` raise ImportError.
+    """
+    import sys
+
+    monkeypatch.setitem(sys.modules, "app.groups", None)
+    monkeypatch.setitem(sys.modules, "app.suggest", None)
+
+
 def _http(token: str | None) -> httpx2.AsyncClient:
     headers = {"Authorization": f"Bearer {token}"} if token else {}
     return httpx2.AsyncClient(
@@ -187,10 +199,10 @@ async def test_non_bearer_scheme_is_401():
 # --- tools/list ------------------------------------------------------------------------
 
 
-async def test_lists_ten_tools_with_model_schemas():
+async def test_lists_ten_tools_with_model_schemas(without_bonus_services):
     async with mcp_client("tok-alice") as client:
         tools = (await client.list_tools()).tools
-    # Core's group and suggest services don't exist yet, so those 3 tools stay unlisted.
+    # Without core's group and suggest services, those 3 tools stay unlisted.
     assert sorted(x.name for x in tools) == sorted(set(TOOLS) - BONUS)
     assert len(tools) == 10
     for tool in tools:
@@ -339,7 +351,7 @@ async def test_missing_required_argument_is_validation(fakes):
     assert fakes == []
 
 
-# --- group carts before core's group services exist (D43) --------------------------------
+# --- group carts without core's group services (D43) --------------------------------
 
 
 @pytest.mark.parametrize(
@@ -351,7 +363,9 @@ async def test_missing_required_argument_is_validation(fakes):
         ("preview_order", {"group_code": "abc"}),
     ],
 )
-async def test_group_args_are_refused_until_group_services_exist(fakes, tool, args):
+async def test_group_args_are_refused_without_group_services(
+    fakes, without_bonus_services, tool, args
+):
     # The solo services ignore group_code: without this, the call would act on the caller's
     # own cart while the user thinks it changed (or previewed) the group's.
     assert not mcp_server.groups_ready()
@@ -362,7 +376,7 @@ async def test_group_args_are_refused_until_group_services_exist(fakes, tool, ar
     assert fakes == []
 
 
-async def test_solo_calls_still_work_without_group_services(fakes):
+async def test_solo_calls_still_work_without_group_services(fakes, without_bonus_services):
     async with mcp_client("tok-alice") as client:
         res = await client.call_tool("add_to_cart", {"dish_id": "D0001"})
     assert not res.is_error
@@ -430,7 +444,7 @@ async def test_bonus_tools_are_listed_with_model_schemas_once_services_exist(bon
     assert tools["create_group_order"].annotations.read_only_hint is False
 
 
-async def test_unlisted_bonus_tool_is_unknown(fakes):
+async def test_unlisted_bonus_tool_is_unknown(fakes, without_bonus_services):
     async with mcp_client("tok-alice") as client:
         with pytest.raises(MCPError) as exc:
             await client.call_tool("create_group_order", {})
