@@ -2,6 +2,17 @@ import { useEffect, useReducer, useRef, useState } from 'react'
 import { api, ApiError, store, streamSSE } from './api.js'
 import { fromHistory, initialState, reduce } from './chatState.js'
 import OrderCard from './OrderCard.jsx'
+import {
+  LANGS,
+  readResults,
+  recognitionCtor,
+  recognitionError,
+  speakable,
+  speechLang,
+  speechSupport,
+  unsupportedMessage,
+  withTranscript,
+} from './voice.js'
 
 const rupee = (n) => `₹${n}`
 
@@ -76,11 +87,92 @@ function CartPanel({ cart }) {
   )
 }
 
+// Voice (browser only). A spoken phrase fills the text box and is NEVER sent by itself: the
+// user reads it and presses Send, so a voice "yes" passes the same gate as a typed one.
+function useVoice({ setInput, busy, lastReply }) {
+  const support = speechSupport(typeof window === 'undefined' ? {} : window)
+  const [lang, setLang] = useState(() => store.get('genie_voice_lang') || 'en-IN')
+  const [listening, setListening] = useState(false)
+  const [heard, setHeard] = useState('')
+  const [note, setNote] = useState('')
+  const [readAloud, setReadAloud] = useState(() => store.get('genie_read_aloud') === '1')
+  const rec = useRef(null)
+  const wasBusy = useRef(false)
+
+  function chooseLang(code) {
+    setLang(code)
+    store.set('genie_voice_lang', code)
+  }
+
+  function toggleListening() {
+    setNote('')
+    if (listening) return rec.current?.stop()
+    const Ctor = recognitionCtor(window)
+    if (!Ctor) return setNote(unsupportedMessage(support))
+    window.speechSynthesis?.cancel?.() // don't listen to Genie talking
+    const r = new Ctor()
+    r.lang = lang
+    r.interimResults = true
+    r.continuous = false
+    r.onresult = (ev) => {
+      const { final, interim } = readResults(ev)
+      setHeard(interim)
+      if (final) {
+        setHeard('')
+        setInput((prev) => withTranscript(prev, final))
+      }
+    }
+    r.onerror = (ev) => setNote(recognitionError(ev.error))
+    r.onend = () => {
+      setListening(false)
+      setHeard('')
+    }
+    rec.current = r
+    setListening(true)
+    try {
+      r.start()
+    } catch {
+      setListening(false)
+      setNote(recognitionError('x'))
+    }
+  }
+
+  function toggleReadAloud() {
+    const next = !readAloud
+    setReadAloud(next)
+    store.set('genie_read_aloud', next ? '1' : '0')
+    if (!next) window.speechSynthesis?.cancel?.()
+  }
+
+  // Read the reply aloud once the turn is finished (not word by word while it streams).
+  useEffect(() => {
+    if (wasBusy.current && !busy && readAloud && support.synthesis && lastReply) {
+      const text = speakable(lastReply)
+      if (text) {
+        window.speechSynthesis.cancel()
+        const u = new window.SpeechSynthesisUtterance(text)
+        u.lang = speechLang(text, lang)
+        window.speechSynthesis.speak(u)
+      }
+    }
+    wasBusy.current = busy
+  }, [busy]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => () => {
+    rec.current?.abort?.()
+    window.speechSynthesis?.cancel?.()
+  }, [])
+
+  return { support, lang, chooseLang, listening, heard, note, readAloud, toggleListening, toggleReadAloud }
+}
+
 export default function Chat({ token, onSignOut }) {
   const [state, dispatch] = useReducer(reduce, initialState)
   const [input, setInput] = useState('')
   const bottom = useRef(null)
   const inputRef = useRef(null)
+  const lastReply = [...state.messages].reverse().find((m) => m.role === 'assistant')?.text || ''
+  const voice = useVoice({ setInput, busy: state.busy, lastReply })
 
   // Restore the last conversation after a reload (text only).
   useEffect(() => {
@@ -119,6 +211,7 @@ export default function Chat({ token, onSignOut }) {
     e.preventDefault()
     const text = input.trim()
     if (!text || state.busy) return
+    window.speechSynthesis?.cancel?.() // stop reading the previous reply
     setInput('')
     run('/api/chat', { conversation_id: state.conversationId, message: text }, text)
   }
@@ -178,8 +271,42 @@ export default function Chat({ token, onSignOut }) {
             aria-label="Message to Genie"
             disabled={state.busy}
           />
+          {voice.support.recognition && (
+            <button
+              type="button"
+              className={`mic ${voice.listening ? 'on' : ''}`}
+              onClick={voice.toggleListening}
+              disabled={state.busy}
+              aria-pressed={voice.listening}
+              aria-label={voice.listening ? 'Stop listening' : 'Speak to Genie'}
+              title={voice.listening ? 'Stop listening' : 'Speak to Genie'}
+            >
+              {voice.listening ? '■' : '🎤'}
+            </button>
+          )}
           <button className="primary" disabled={state.busy || !input.trim()}>Send</button>
         </form>
+        <div className="voicebar">
+          {voice.support.recognition && (
+            <select value={voice.lang} onChange={(e) => voice.chooseLang(e.target.value)} aria-label="Voice language">
+              {LANGS.map((l) => (
+                <option key={l.code} value={l.code}>{l.label}</option>
+              ))}
+            </select>
+          )}
+          {voice.support.synthesis && (
+            <label>
+              <input type="checkbox" checked={voice.readAloud} onChange={voice.toggleReadAloud} /> Read replies aloud
+            </label>
+          )}
+          {voice.listening && <span className="muted" aria-live="polite">Listening… {voice.heard}</span>}
+          {!voice.listening && input && voice.support.recognition && (
+            <span className="muted">Check the text, then press Send. Nothing is sent by voice alone.</span>
+          )}
+        </div>
+        {(voice.note || unsupportedMessage(voice.support)) && (
+          <p className="note">{voice.note || unsupportedMessage(voice.support)}</p>
+        )}
       </main>
       <aside>
         <CartPanel cart={state.cart} />
