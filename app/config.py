@@ -31,7 +31,7 @@ class Settings:
     # /api/eval/token limit per client IP (http_api.md); 0 turns it off (tests mint many tokens)
     rate_limit_per_min: int = int(os.environ.get("RATE_LIMIT_PER_MIN", "60"))
     on_vercel: bool = bool(os.environ.get("VERCEL"))  # set by the Vercel runtime
-    daily_spend_cap_usd: float = float(os.environ.get("DAILY_SPEND_CAP_USD", "5"))
+    # Genie limits (D37, D38) live in app/genie/settings.py (GENIE_* env vars).
 
 
 settings = Settings()

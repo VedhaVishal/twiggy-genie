@@ -83,6 +83,11 @@ def test_the_real_app_registers_the_frontend_last():
 
 def test_real_app_never_serves_html_on_api_or_mcp():
     c = TestClient(main.app)
+    # Intent: never index.html. /mcp answers 404 until feat/mcp mounts it, then the bearer
+    # gate's 401; either way a JSON error envelope, never the SPA.
     for path in ("/mcp", "/api/does-not-exist"):
-        r = c.get(path, headers=HTML)
-        assert r.status_code == 404 and r.json()["error"]["code"] == "NOT_FOUND"
+        for method in ("GET", "OPTIONS"):
+            r = c.request(method, path, headers=HTML)
+            assert "text/html" not in r.headers.get("content-type", "")
+            assert r.status_code in (401, 404)
+            assert r.json()["error"]["code"] in {"UNAUTHORIZED", "NOT_FOUND"}
