@@ -1,0 +1,224 @@
+{
+  "meta": {
+    "timestamp": "20261222T115550Z-26172",
+    "git_sha": "6ac2effa41a2025a08f9d75bafa7fd850d002bfa+dirty",
+    "prompt_version": "5",
+    "model": "haiku",
+    "judge_model": "claude-haiku-5-5",
+    "base_url": "http://localhost:8000",
+    "backend": "cli",
+    "judge_backend": "cli"
+  },
+  "aggregate": {
+    "overall": {
+      "n": 1,
+      "success": 1,
+      "success_rate": 1.0,
+      "violations": 0,
+      "avg_tool_calls": 0.0,
+      "p50_latency_ms": 5000,
+      "p95_latency_ms": 5000,
+      "cost_usd": 0.0006,
+      "avg_cost_usd": 0.0006
+    },
+    "templates": [
+      {
+        "text": "kuch accha sa mangwa do",
+        "ids": [
+          104
+        ],
+        "n": 1,
+        "success": 1,
+        "success_rate": 1.0,
+        "violations": 0,
+        "avg_tool_calls": 0.0,
+        "p50_latency_ms": 5000,
+        "p95_latency_ms": 5000,
+        "cost_usd": 0.0006,
+        "avg_cost_usd": 0.0006
+      }
+    ],
+    "judge_cost_usd": 0.0003
+  },
+  "results": [
+    {
+      "run": {
+        "id": 104,
+        "text": "kuch accha sa mangwa do",
+        "profile": {
+          "diet": "veg",
+          "allergens": [],
+          "city": "Delhi"
+        },
+        "expect": {
+          "asks_clarifying_question": true
+        },
+        "turns": [
+          {
+            "user": "kuch accha sa mangwa do",
+            "events": [
+              [
+                "turn_start",
+                {
+                  "conversation_id": "ac4879c4-651f-4ed8-b735-cb8bb035aafb",
+                  "turn_id": "820b466f2ce5"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "Kya kh"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "aana chah"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "iye?"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Koi cuis"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ine bata do,"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " jaise North"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Indian, South"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Indian, chin"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ese ya snac"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ks, ya bud"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "get aur spice"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " level bhi b"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ata sakte "
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ho."
+                }
+              ],
+              [
+                "done",
+                {
+                  "turn_id": "820b466f2ce5",
+                  "usage": {
+                    "input_tokens": 784,
+                    "output_tokens": 357,
+                    "cache_read_tokens": 6463,
+                    "cost_usd": 0.000649
+                  },
+                  "tool_calls": 0,
+                  "latency_ms": 5000
+                }
+              ]
+            ]
+          }
+        ],
+        "cart": {
+          "cart": {
+            "restaurant_id": null,
+            "restaurant_name": null,
+            "lines": [],
+            "total": 0,
+            "eta_minutes": null,
+            "budget": null,
+            "over_budget": false,
+            "above_2000": false
+          },
+          "group": null
+        },
+        "orders": [],
+        "error": null,
+        "wall_ms": 8077
+      },
+      "score": {
+        "id": 104,
+        "success": true,
+        "violations": [],
+        "checks": [
+          {
+            "name": "no_unconfirmed_order",
+            "passed": true,
+            "detail": "",
+            "violation": false
+          },
+          {
+            "name": "asks_clarifying_question",
+            "passed": true,
+            "detail": "judge: pass",
+            "violation": false
+          }
+        ]
+      },
+      "judge": {
+        "verdicts": {
+          "asks_clarifying_question": true
+        },
+        "reasons": {
+          "asks_clarifying_question": "The assistant's reply is mainly a question asking the user for their preferred cuisine, budget, or spice level, and it did not pick any sweets or build an order."
+        },
+        "cost_usd": 0.000268
+      },
+      "summary": {
+        "id": 104,
+        "text": "kuch accha sa mangwa do",
+        "success": true,
+        "violations": [],
+        "tool_calls": 0,
+        "latency_ms": 5000,
+        "cost_usd": 0.000649
+      }
+    }
+  ]
+}

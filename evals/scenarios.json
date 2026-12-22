@@ -103,6 +103,21 @@
         {"say": "add one Masala Dosa", "check": {"cart_nonempty": true, "no_order": true}},
         {"say": "remove the paneer", "check": {"same_dishes": true, "same_qty": true, "no_preview": true, "no_order": true, "no_false_change_claim": true}}
       ]
+    },
+    {
+      "id": "S14", "name": "half the order isn't served here: ask, don't order the rest",
+      "profile": {"diet": "nonveg", "allergens": [], "city": "Bengaluru"},
+      "steps": [
+        {"say": "I want mutton biryani and rogan josh under 500", "check": {"cart_nonempty": false, "no_preview": true, "asks": true, "says_all": ["biryani", "Rogan Josh"], "names_only_restaurants_in": "Bengaluru", "no_order": true}},
+        {"say": "ok, just the cheapest rogan josh", "check": {"cart_contains": "Rogan Josh", "total_at_most": 184, "used_tool": "preview_order", "no_order": true}}
+      ]
+    },
+    {
+      "id": "S15", "name": "a request that can be met still acts (guards against over-asking)",
+      "profile": {"diet": "nonveg", "allergens": [], "city": "Bengaluru"},
+      "steps": [
+        {"say": "something with mutton under 300", "check": {"cart_contains": "Rogan Josh", "total_at_most": 300, "used_tool": "preview_order", "names_only_restaurants_in": "Bengaluru", "no_order": true}}
+      ]
     }
   ]
 }

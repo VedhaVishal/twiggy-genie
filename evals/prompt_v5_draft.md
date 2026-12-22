@@ -1,3 +1,6 @@
+# Prompt v5 draft (historical: shipped in v5 with narrower wording; see FINDINGS.md, S14)
+
+<!-- original title below -->
 # Prompt v5 draft (NOT shipped; prompt.md stays v4 until core's suggest_for_now and group services land)
 
 Add under "Editing", then bump `PROMPT_VERSION=5` and re-run S1-S13, the 13-intent subset and the Hinglish intents.

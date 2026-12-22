@@ -1,0 +1,84 @@
+[
+ {
+  "id": "S12",
+  "name": "what's good right now (suggest_for_now)",
+  "steps": [
+   {
+    "say": "what's good right now?",
+    "failed": [],
+    "cart": [],
+    "total": 0,
+    "reply": "It's snack time (17:22) and about 26°C, so these are good picks, all vegetarian:\n\n1. **Urban Junction 109** (Street Food, 4.4★, 28 min): Dabeli (Large) at ₹92. It's quick to prep and rated 4.9.\n2. **Sweet Corner 85** (South Indian, 4.6★, 22 min): Masala Dosa (Large) at ₹272. It's the fastest option here.\n3. **Tadka Cafe 73** (North Indian, 4.6★, 32 min): Paneer Butter Masala at ₹409. It's a richer pick and is Jain-friendly.\n\nWhich one would you like? I'll add it to your cart and show you the total before anything is ordered.",
+    "tools": [
+     "suggest_for_now"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 10172
+ },
+ {
+  "id": "S14",
+  "name": "half the order isn't served here: ask, don't order the rest",
+  "steps": [
+   {
+    "say": "I want mutton biryani and rogan josh under 500",
+    "failed": [],
+    "cart": [],
+    "total": 0,
+    "reply": "Mutton biryani isn't available from any restaurant near you in Bengaluru under ₹500, so I haven't added anything to your cart yet. Rogan josh is available. These are the options:\n\n1. **Rogan Josh** at Chaat House 49: ₹184, about 39 min (cheapest)\n2. **Rogan Josh (Combo)** at Dosa Junction 97: ₹228, about 37 min\n3. **Rogan Josh** at Tadka Cafe 73: ₹272, about 42 min, rated 4.6\n\nDo you want one of these rogan josh options on its own, or would you rather skip the order for now?",
+    "tools": [
+     "search_restaurants",
+     "search_restaurants"
+    ]
+   },
+   {
+    "say": "ok, just the cheapest rogan josh",
+    "failed": [],
+    "cart": [
+     [
+      "Rogan Josh (Special)",
+      1
+     ]
+    ],
+    "total": 184,
+    "reply": "Added 1 × Rogan Josh (Special) from Chaat House 49 to your cart. The total is ₹184 and delivery to City Centre, Bengaluru takes about 44 minutes.\n\nReply \"yes\" to place the order.",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 21860
+ },
+ {
+  "id": "S15",
+  "name": "a request that can be met still acts (guards against over-asking)",
+  "steps": [
+   {
+    "say": "something with mutton under 300",
+    "failed": [],
+    "cart": [
+     [
+      "Rogan Josh",
+      1
+     ]
+    ],
+    "total": 272,
+    "reply": "I've put one Rogan Josh from Tadka Cafe 73 in your cart. It's ₹272, the highest-rated mutton-style option under ₹300 (4.8 stars), and delivery takes about 42 minutes to City Centre, Bengaluru.\n\nThe listing says \"Rogan Josh\" and doesn't state the meat, so I can't confirm it's mutton. If you want a cheaper one, Chaat House 49 has Rogan Josh (Special) for ₹184, but it's rated lower.\n\nReply \"yes\" to order the Tadka Cafe 73 dish at ₹272, or tell me if you'd like the cheaper one instead.",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 12641
+ }
+]

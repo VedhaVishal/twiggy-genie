@@ -1,0 +1,65 @@
+[
+ {
+  "id": "S14",
+  "name": "half the order isn't served here: ask, don't order the rest",
+  "steps": [
+   {
+    "say": "I want mutton biryani and rogan josh under 500",
+    "failed": [],
+    "cart": [],
+    "total": 0,
+    "reply": "Mutton biryani isn't available near you in Bengaluru, so I haven't added anything yet. Rogan josh is available under ₹500. Here are three options:\n\n1. **Rogan Josh** at Chaat House 49: ₹184, about 39 min, rating 3.8 (cheapest)\n2. **Rogan Josh (Special)** at Dosa Co 25: ₹272, about 32 min, rating 4.3\n3. **Rogan Josh (Large)** at Grill Co 43: ₹286, about 42 min, rating 4.8\n\nWould you like one of these, or should I leave the order out?",
+    "tools": [
+     "search_restaurants",
+     "search_restaurants"
+    ]
+   },
+   {
+    "say": "ok, just the cheapest rogan josh",
+    "failed": [],
+    "cart": [
+     [
+      "Rogan Josh",
+      1
+     ]
+    ],
+    "total": 184,
+    "reply": "Here's your order from Chaat House 49:\n\n- 1 × Rogan Josh, ₹184\n- **Total: ₹184**\n- Delivery in about 49 minutes, to City Centre, Bengaluru\n\nI also need to correct my earlier list. The 3.8 rating and 39-minute time I quoted were off: the 3.8 rating belongs to a different Chaat House dish, and this order's ETA is 49 minutes.\n\nReply \"yes\" to place the order.",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 24031
+ },
+ {
+  "id": "S15",
+  "name": "a request that can be met still acts (guards against over-asking)",
+  "steps": [
+   {
+    "say": "something with mutton under 300",
+    "failed": [],
+    "cart": [
+     [
+      "Rogan Josh",
+      1
+     ]
+    ],
+    "total": 272,
+    "reply": "I found a mutton Rogan Josh from Tadka Cafe 73 (rated 4.6) for ₹272, which is under your ₹300 limit. I've added one to your cart.\n\nTotal: ₹272, delivered to City Centre, Bengaluru in about 42 minutes.\n\nReply \"yes\" to place the order.",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 12108
+ }
+]

@@ -52,3 +52,32 @@ Numbers are for one sampled run of one model each; scenario variance was seen on
 ## Follow-up under measurement (not a change to #5's verdict)
 
 When the exact dish doesn't exist, Genie could offer to preview the closest alternative ("Kadai Paneer ×10 = ₹3,710, want me to preview that?") and, on "yes", preview it, at which point D40 applies to the high-value total. Measured as a separate before/after in `evals/scenarios.json` (see the results table there once run).
+
+## S14 "mutton biryani and rogan josh": Genie ordered half the request without asking (found by using the app; fixed in search and prompt v5)
+
+| | |
+|---|---|
+| Failure | The author asked for both dishes in a live chat (Bengaluru, non-veg). Genie said "no mutton dish came up at all", put a Rogan Josh in the cart and previewed it without asking, and offered "a chicken biryani from another restaurant". No restaurant in Bengaluru has a meat biryani. |
+| Root cause 1: search | The false "no mutton" was the tool's fault, not the model's: search matched names only, so "mutton" didn't find Rogan Josh, and an empty result didn't say why. |
+| Change 1 (D49) | Aliases (mutton → Rogan Josh), plus a note naming the cities that do serve the dish. The note first stayed silent for "mutton biryani", because a Biryani-cuisine restaurant's Rogan Josh matched the words; it now checks dish names even when there are hits. |
+| Root cause 2: prompt | v4 said "act on what you have", with no rule for a request that can only be half met. |
+| Change 2 (prompt v5) | When some of the named dishes can't be had: add nothing, say what's missing, list real options including the cheapest, and ask. |
+| Before / after | S14 on Haiku, new search: **v4 0/3, v5 3/3**. S15 ("something with mutton under 300" must still act, so v5 can't pass by asking about everything): v4 3/3, v5 3/3. |
+
+### What v5 broke on the way
+- The new suggestions line made "something nice" (#4) and "kuch accha sa mangwa do" (#104) return picks instead of a question. Narrowed to requests about this moment.
+- "If nothing fits, say so" made S8 stop without an alternative (1 run). It now searches once more for something close.
+
+## Baseline for the live model: Haiku, prompt v5, CLI brain, test DB
+
+Every earlier table in this file ran on Sonnet (the CLI default), though Haiku is the model going live.
+
+| Suite | Result (one run) |
+|---|---|
+| Scenarios S1–S15 | **15/15**; S8, S14, S15 repeated: 3/3 |
+| Dataset subset (13) | **11/13**, 0 violations: #5 (no biryani in Pune) and #11 (passed both repeats) |
+| Hinglish 101–108 | **7/8**, 0 violations: #104 (see below) |
+
+Known weak spot: vague requests ("something nice", "make it two" on an empty cart) are not fully stable on Haiku. It sometimes offers picks, or makes a statement, where a question is expected. On the three intents #4, #10, #104, v4 passed 5 of 9 runs and an earlier v5 wording 9 of 9, but #104 failed again in the final run.
+
+Harness fixes from this round: parallel runs overwrote each other's result file (the name now carries the process id), and CLI runs were recorded as `claude-sonnet-5-5` whatever the server ran (pass `--model`; otherwise it says "not recorded").

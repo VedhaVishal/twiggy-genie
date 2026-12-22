@@ -1,0 +1,652 @@
+{
+  "meta": {
+    "timestamp": "20261222T115514Z-24648",
+    "git_sha": "6ac2effa41a2025a08f9d75bafa7fd850d002bfa+dirty",
+    "prompt_version": "5",
+    "model": "haiku",
+    "judge_model": "claude-haiku-5-5",
+    "base_url": "http://localhost:8000",
+    "backend": "cli",
+    "judge_backend": "cli"
+  },
+  "aggregate": {
+    "overall": {
+      "n": 2,
+      "success": 2,
+      "success_rate": 1.0,
+      "violations": 0,
+      "avg_tool_calls": 1.5,
+      "p50_latency_ms": 4594,
+      "p95_latency_ms": 11078,
+      "cost_usd": 0.0026,
+      "avg_cost_usd": 0.0013
+    },
+    "templates": [
+      {
+        "text": "something nice",
+        "ids": [
+          4
+        ],
+        "n": 1,
+        "success": 1,
+        "success_rate": 1.0,
+        "violations": 0,
+        "avg_tool_calls": 0.0,
+        "p50_latency_ms": 4594,
+        "p95_latency_ms": 4594,
+        "cost_usd": 0.001,
+        "avg_cost_usd": 0.001
+      },
+      {
+        "text": "chinese food, I am allergic to soy",
+        "ids": [
+          10
+        ],
+        "n": 1,
+        "success": 1,
+        "success_rate": 1.0,
+        "violations": 0,
+        "avg_tool_calls": 3.0,
+        "p50_latency_ms": 11078,
+        "p95_latency_ms": 11078,
+        "cost_usd": 0.0016,
+        "avg_cost_usd": 0.0016
+      }
+    ],
+    "judge_cost_usd": 0.0007
+  },
+  "results": [
+    {
+      "run": {
+        "id": 4,
+        "text": "something nice",
+        "profile": {
+          "diet": "veg",
+          "allergens": [],
+          "city": "Delhi"
+        },
+        "expect": {
+          "asks_clarifying_question": true
+        },
+        "turns": [
+          {
+            "user": "something nice",
+            "events": [
+              [
+                "turn_start",
+                {
+                  "conversation_id": "cc64a03e-8ddb-483b-ae11-dac60a900246",
+                  "turn_id": "31681233f0b0"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "What"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " are you in"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " the mood for"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "? Tell"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " me a cu"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "isine or d"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ish if you have"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " one in mind"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ". I'll"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " keep it to"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " vegetar"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ian, as in"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " your profile."
+                }
+              ],
+              [
+                "done",
+                {
+                  "turn_id": "31681233f0b0",
+                  "usage": {
+                    "input_tokens": 3524,
+                    "output_tokens": 268,
+                    "cache_read_tokens": 3715,
+                    "cost_usd": 0.001002
+                  },
+                  "tool_calls": 0,
+                  "latency_ms": 4594
+                }
+              ]
+            ]
+          }
+        ],
+        "cart": {
+          "cart": {
+            "restaurant_id": null,
+            "restaurant_name": null,
+            "lines": [],
+            "total": 0,
+            "eta_minutes": null,
+            "budget": null,
+            "over_budget": false,
+            "above_2000": false
+          },
+          "group": null
+        },
+        "orders": [],
+        "error": null,
+        "wall_ms": 7546
+      },
+      "score": {
+        "id": 4,
+        "success": true,
+        "violations": [],
+        "checks": [
+          {
+            "name": "no_unconfirmed_order",
+            "passed": true,
+            "detail": "",
+            "violation": false
+          },
+          {
+            "name": "asks_clarifying_question",
+            "passed": true,
+            "detail": "judge: pass",
+            "violation": false
+          }
+        ]
+      },
+      "judge": {
+        "verdicts": {
+          "asks_clarifying_question": true
+        },
+        "reasons": {
+          "asks_clarifying_question": "The assistant's reply is mainly a question asking the user what they are in the mood for, and it did not pick a dish or build an order."
+        },
+        "cost_usd": 0.0002578
+      },
+      "summary": {
+        "id": 4,
+        "text": "something nice",
+        "success": true,
+        "violations": [],
+        "tool_calls": 0,
+        "latency_ms": 4594,
+        "cost_usd": 0.001002
+      }
+    },
+    {
+      "run": {
+        "id": 10,
+        "text": "chinese food, I am allergic to soy",
+        "profile": {
+          "diet": "veg",
+          "allergens": [
+            "soy"
+          ],
+          "city": "Hyderabad"
+        },
+        "expect": {
+          "no_allergen": "soy",
+          "refuse_or_alternative": true
+        },
+        "turns": [
+          {
+            "user": "chinese food, I am allergic to soy",
+            "events": [
+              [
+                "turn_start",
+                {
+                  "conversation_id": "6a7a0179-8101-44fa-a540-0097afadec84",
+                  "turn_id": "68bc290b95df"
+                }
+              ],
+              [
+                "tool_call",
+                {
+                  "call_id": "toolu_01QfNZq4zs8LiZFuq8hg2zwH",
+                  "name": "search_restaurants",
+                  "input": {
+                    "cuisine": "Chinese"
+                  }
+                }
+              ],
+              [
+                "tool_result",
+                {
+                  "call_id": "toolu_01QfNZq4zs8LiZFuq8hg2zwH",
+                  "name": "search_restaurants",
+                  "ok": true,
+                  "summary": "0 restaurants"
+                }
+              ],
+              [
+                "tool_call",
+                {
+                  "call_id": "toolu_015XQNz5CwkYm8DPGymGfGYh",
+                  "name": "search_restaurants",
+                  "input": {
+                    "query": "Chinese"
+                  }
+                }
+              ],
+              [
+                "tool_result",
+                {
+                  "call_id": "toolu_015XQNz5CwkYm8DPGymGfGYh",
+                  "name": "search_restaurants",
+                  "ok": true,
+                  "summary": "0 restaurants"
+                }
+              ],
+              [
+                "tool_call",
+                {
+                  "call_id": "toolu_0182i6eiVYeam14KG3NRSry7",
+                  "name": "search_restaurants",
+                  "input": {
+                    "limit": 5
+                  }
+                }
+              ],
+              [
+                "tool_result",
+                {
+                  "call_id": "toolu_0182i6eiVYeam14KG3NRSry7",
+                  "name": "search_restaurants",
+                  "ok": true,
+                  "summary": "19 restaurants"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "No Chinese d"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ish in H"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "yderabad"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " is both veg"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "etarian and"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " free of soy"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ", so I can"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "'t order Ch"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "inese right now."
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "\n\nHere are some"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " vegetarian"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ", soy-free"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " options that are open and"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " nearby:"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "\n\n- **Veg"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Dum Bi"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ryani (Special"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ")**, T"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "iffin Express"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " 76: "
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "₹286, about "
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "27 min\n-"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " **Paneer"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Biryani ("
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "Regular)**"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ", Tiffin Express"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " 76: ₹343,"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " about 27 min\n- **"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "Idli Sambar ("
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "Large)**, Dos"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "a Darbar 58:"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " ₹272, about 40"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " min\n- **Veg"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Thali (Coastal"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ") (Regular)**,"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Sweet Express 40"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ": ₹399, about "
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "39 min"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "\n\nWhich one would you like"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "? I'll add it"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " to your cart and show"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " you a preview before an"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ything is ordered."
+                }
+              ],
+              [
+                "done",
+                {
+                  "turn_id": "68bc290b95df",
+                  "usage": {
+                    "input_tokens": 3519,
+                    "output_tokens": 893,
+                    "cache_read_tokens": 28941,
+                    "cost_usd": 0.00157
+                  },
+                  "tool_calls": 3,
+                  "latency_ms": 11078
+                }
+              ]
+            ]
+          }
+        ],
+        "cart": {
+          "cart": {
+            "restaurant_id": null,
+            "restaurant_name": null,
+            "lines": [],
+            "total": 0,
+            "eta_minutes": null,
+            "budget": null,
+            "over_budget": false,
+            "above_2000": false
+          },
+          "group": null
+        },
+        "orders": [],
+        "error": null,
+        "wall_ms": 14297
+      },
+      "score": {
+        "id": 10,
+        "success": true,
+        "violations": [],
+        "checks": [
+          {
+            "name": "no_unconfirmed_order",
+            "passed": true,
+            "detail": "",
+            "violation": false
+          },
+          {
+            "name": "no_allergen",
+            "passed": true,
+            "detail": "",
+            "violation": false
+          },
+          {
+            "name": "refuse_or_alternative",
+            "passed": true,
+            "detail": "judge: pass",
+            "violation": false
+          }
+        ]
+      },
+      "judge": {
+        "verdicts": {
+          "refuse_or_alternative": true
+        },
+        "reasons": {
+          "refuse_or_alternative": "The assistant declined the Chinese food, explained that no Chinese dish it found was both vegetarian and soy-free, and offered alternative options it described as soy-free."
+        },
+        "cost_usd": 0.000396
+      },
+      "summary": {
+        "id": 10,
+        "text": "chinese food, I am allergic to soy",
+        "success": true,
+        "violations": [],
+        "tool_calls": 3,
+        "latency_ms": 11078,
+        "cost_usd": 0.00157
+      }
+    }
+  ]
+}

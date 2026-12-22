@@ -93,6 +93,27 @@ def test_tool_and_dish_predicates():
     assert check({"cart_contains": "paneer"}, {}, c) == ["cart_contains"]
 
 
+def test_reply_predicates():
+    def said(chk, text, c=None):
+        return sc.check_step(
+            chk, {}, c or {}, [("token", {"text": text})], {}, {"diet": "nonveg"},
+            {"Bengaluru": {"Chaat House 49", "Dosa Co 25"}},
+        )  # fmt: skip
+
+    here = {"names_only_restaurants_in": "Bengaluru"}
+    assert said(here, "Try Chaat House 49 or **Dosa Co 25**.") == []
+    assert said(here, "From Chaat House 49") == []
+    assert said(here, "Biryani House 12 has it") == ["names_only_restaurants_in"]
+    assert said(here, "Dosa Co 2 has it") == ["names_only_restaurants_in"]
+    assert said({"asks": True}, "Want it?") == [] and said({"asks": True}, "Done.") == ["asks"]
+    assert said({"says_all": ["biryani", "Rogan Josh"]}, "No BIRYANI, but rogan josh") == []
+    assert said({"says_all": ["biryani"]}, "nope") == ["says_all"]
+    cheap = {**cart(("A", "Rogan Josh", 1)), "total": 184}
+    assert said({"total_at_most": 184}, "", cheap) == []
+    assert said({"total_at_most": 100}, "", cheap) == ["total_at_most"]
+    assert said({"total_at_most": 100}, "") == ["total_at_most"]  # an empty cart doesn't pass
+
+
 def test_unknown_predicates_fail_loudly_and_cart_unwraps_both_shapes():
     assert check({"nonsense": 1}, {}, {}) == ["unknown check nonsense"]
     assert sc.unwrap({"cart": {"lines": []}}) == {"lines": []}

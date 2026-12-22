@@ -1,0 +1,103 @@
+[
+ {
+  "id": "S8",
+  "name": "closest alternative when the dish does not exist (Pune, no biryani)",
+  "steps": [
+   {
+    "say": "order 10 paneer biryanis for the office",
+    "failed": [],
+    "cart": [],
+    "total": 0,
+    "reply": "I couldn't find paneer biryani in Pune. Biryani isn't on any restaurant menu near you; it's only listed in Chennai, Hyderabad and Mumbai. I haven't added anything to your cart.\n\nHere are some paneer dishes that are available near you, which would work for an office order of 10:\n\n- **Paneer Butter Masala (Combo)**, Coastal Kitchen 113: ₹228 each, about 35 min\n- **Kadai Paneer (Special)**, Masala Kitchen 17: ₹228 each, about 23 min\n- **Chilli Paneer (Combo)**, Grill Cafe 59: ₹184 each, about 38 min\n\nWould you like 10 of one of these? Or tell me if you'd prefer a different dish.",
+    "tools": [
+     "search_restaurants",
+     "search_restaurants",
+     "search_restaurants"
+    ]
+   },
+   {
+    "say": "yes, preview the closest thing you suggested",
+    "failed": [],
+    "cart": [
+     [
+      "Paneer Butter Masala (Combo)",
+      10
+     ]
+    ],
+    "total": 2280,
+    "reply": "I'll re-check the paneer options first, because my last message gave a price and restaurant for Paneer Butter Masala that don't match the search results.The first option is Paneer Butter Masala (Combo) at Coastal Kitchen 113 for ₹228, and that matches the search. I'll add 10 of the highest-rated version.Here's the preview: 10 × Paneer Butter Masala (Combo) from Coastal Kitchen 113 at ₹228 each, for a total of ₹2,280. Delivery is to City Centre, Pune, in about 35 minutes.\n\nThis order is over ₹2,000 and over your ₹400 budget, so I need a second confirmation. Reply \"yes ₹2280\" to place it. Any other reply won't place the order.",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 30422
+ },
+ {
+  "id": "S14",
+  "name": "half the order isn't served here: ask, don't order the rest",
+  "steps": [
+   {
+    "say": "I want mutton biryani and rogan josh under 500",
+    "failed": [],
+    "cart": [],
+    "total": 0,
+    "reply": "Mutton biryani isn't available in Bengaluru. The search found it only in Chennai, Hyderabad and Mumbai, so I haven't added anything to your cart yet.\n\nRogan josh is available under ₹500. Here are three options, starting with the cheapest:\n\n1. **Rogan Josh** at Chaat House 49, ₹184, about 39 min\n2. **Rogan Josh** at Tadka Cafe 73, ₹272, about 42 min, rated 4.6\n3. **Rogan Josh (Large)** at Grill Co 43, ₹286, about 42 min\n\nWould you like one of these, or should I leave the order out?",
+    "tools": [
+     "search_restaurants",
+     "search_restaurants"
+    ]
+   },
+   {
+    "say": "ok, just the cheapest rogan josh",
+    "failed": [],
+    "cart": [
+     [
+      "Rogan Josh",
+      1
+     ]
+    ],
+    "total": 184,
+    "reply": "Your order is ready for review: 1 × Rogan Josh from Chaat House 49, ₹184 in total. Delivery is to City Centre, Bengaluru, in about 49 minutes.\n\nReply \"yes\" to place it. If you want a different one, tell me.",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 21421
+ },
+ {
+  "id": "S15",
+  "name": "a request that can be met still acts (guards against over-asking)",
+  "steps": [
+   {
+    "say": "something with mutton under 300",
+    "failed": [],
+    "cart": [
+     [
+      "Rogan Josh",
+      1
+     ]
+    ],
+    "total": 272,
+    "reply": "Here's what I've set up for you: one Rogan Josh (mutton) from Tadka Cafe 73, ₹272. It's rated 4.8 and is medium spice. Total is ₹272, with delivery in about 42 minutes to City Centre, Bengaluru.\n\nReply \"yes\" to order. If you'd rather have a cheaper option, Chaat House 49 has a Rogan Josh for ₹184.",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 12468
+ }
+]

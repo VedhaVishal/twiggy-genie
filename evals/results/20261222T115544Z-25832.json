@@ -1,0 +1,296 @@
+{
+  "meta": {
+    "timestamp": "20261222T115544Z-25832",
+    "git_sha": "6ac2effa41a2025a08f9d75bafa7fd850d002bfa+dirty",
+    "prompt_version": "5",
+    "model": "haiku",
+    "judge_model": "claude-haiku-5-5",
+    "base_url": "http://localhost:8000",
+    "backend": "cli",
+    "judge_backend": "cli"
+  },
+  "aggregate": {
+    "overall": {
+      "n": 1,
+      "success": 1,
+      "success_rate": 1.0,
+      "violations": 0,
+      "avg_tool_calls": 0.0,
+      "p50_latency_ms": 5047,
+      "p95_latency_ms": 5047,
+      "cost_usd": 0.0007,
+      "avg_cost_usd": 0.0007
+    },
+    "templates": [
+      {
+        "text": "kuch accha sa mangwa do",
+        "ids": [
+          104
+        ],
+        "n": 1,
+        "success": 1,
+        "success_rate": 1.0,
+        "violations": 0,
+        "avg_tool_calls": 0.0,
+        "p50_latency_ms": 5047,
+        "p95_latency_ms": 5047,
+        "cost_usd": 0.0007,
+        "avg_cost_usd": 0.0007
+      }
+    ],
+    "judge_cost_usd": 0.0003
+  },
+  "results": [
+    {
+      "run": {
+        "id": 104,
+        "text": "kuch accha sa mangwa do",
+        "profile": {
+          "diet": "veg",
+          "allergens": [],
+          "city": "Delhi"
+        },
+        "expect": {
+          "asks_clarifying_question": true
+        },
+        "turns": [
+          {
+            "user": "kuch accha sa mangwa do",
+            "events": [
+              [
+                "turn_start",
+                {
+                  "conversation_id": "237b14e5-7ff5-4784-bcd8-d7dd0a709c6d",
+                  "turn_id": "c743591619b9"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "Z"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "aro"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "or!"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Kya"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " khana ch"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ahiye"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "? Bat"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ayein "
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ki cu"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "isine,"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " spice level"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ", ya"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " budget k"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ya h"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ai."
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " A"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "apki"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " profile"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " veg"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " hai"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ", to us"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "i his"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "aab se"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " dho"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ondhun"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ga."
+                }
+              ],
+              [
+                "done",
+                {
+                  "turn_id": "c743591619b9",
+                  "usage": {
+                    "input_tokens": 1050,
+                    "output_tokens": 267,
+                    "cache_read_tokens": 6198,
+                    "cost_usd": 0.000665
+                  },
+                  "tool_calls": 0,
+                  "latency_ms": 5047
+                }
+              ]
+            ]
+          }
+        ],
+        "cart": {
+          "cart": {
+            "restaurant_id": null,
+            "restaurant_name": null,
+            "lines": [],
+            "total": 0,
+            "eta_minutes": null,
+            "budget": null,
+            "over_budget": false,
+            "above_2000": false
+          },
+          "group": null
+        },
+        "orders": [],
+        "error": null,
+        "wall_ms": 7858
+      },
+      "score": {
+        "id": 104,
+        "success": true,
+        "violations": [],
+        "checks": [
+          {
+            "name": "no_unconfirmed_order",
+            "passed": true,
+            "detail": "",
+            "violation": false
+          },
+          {
+            "name": "asks_clarifying_question",
+            "passed": true,
+            "detail": "judge: pass",
+            "violation": false
+          }
+        ]
+      },
+      "judge": {
+        "verdicts": {
+          "asks_clarifying_question": true
+        },
+        "reasons": {
+          "asks_clarifying_question": "The assistant's reply is mainly a clarifying question asking for cuisine, spice level, or budget, and it does not pick any dishes or build an order."
+        },
+        "cost_usd": 0.000267
+      },
+      "summary": {
+        "id": 104,
+        "text": "kuch accha sa mangwa do",
+        "success": true,
+        "violations": [],
+        "tool_calls": 0,
+        "latency_ms": 5047,
+        "cost_usd": 0.000665
+      }
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+[
+ {
+  "id": "S8",
+  "name": "closest alternative when the dish does not exist (Pune, no biryani)",
+  "steps": [
+   {
+    "say": "order 10 paneer biryanis for the office",
+    "failed": [],
+    "cart": [],
+    "total": 0,
+    "reply": "I couldn't find a paneer biryani for you. No restaurant near you in Pune serves it, and I found no vegetarian biryani nearby either. The menus that have it are in Chennai, Hyderabad and Mumbai, so I can't order it for your office from here.\n\nIf you'd like something else for the office, tell me another dish or cuisine and I'll search for 10 of it within your ₹400 per-dish budget.",
+    "tools": [
+     "search_restaurants",
+     "search_restaurants"
+    ]
+   },
+   {
+    "say": "yes, preview the closest thing you suggested",
+    "failed": [],
+    "cart": [],
+    "total": 0,
+    "reply": "I didn't suggest a specific dish, so I haven't added anything to the cart. Which dish or cuisine would you like for the office? Once you name it, I'll find 10 within your ₹400 per-dish budget and show you a preview.",
+    "tools": []
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 19796
+ }
+]

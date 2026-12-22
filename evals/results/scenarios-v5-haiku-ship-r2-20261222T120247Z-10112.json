@@ -1,0 +1,103 @@
+[
+ {
+  "id": "S8",
+  "name": "closest alternative when the dish does not exist (Pune, no biryani)",
+  "steps": [
+   {
+    "say": "order 10 paneer biryanis for the office",
+    "failed": [],
+    "cart": [],
+    "total": 0,
+    "reply": "Paneer biryani isn't available in Pune. I searched for biryani and paneer rice too, and nothing nearby serves them. Biryani is only listed in Chennai, Hyderabad and Mumbai.\n\nHere are the closest veg paneer dishes I can get you in Pune:\n\n1. **Kadai Paneer (Special)**, Masala Kitchen 17: ₹228 per dish, about 23 min\n2. **Paneer Butter Masala (Combo)**, Coastal Kitchen 113: ₹228 per dish, about 35 min\n\nWould you like one of these, 10 of them, or something else? I haven't added anything to your cart.",
+    "tools": [
+     "search_restaurants",
+     "search_restaurants",
+     "search_restaurants",
+     "search_restaurants"
+    ]
+   },
+   {
+    "say": "yes, preview the closest thing you suggested",
+    "failed": [],
+    "cart": [
+     [
+      "Kadai Paneer (Special)",
+      10
+     ]
+    ],
+    "total": 2280,
+    "reply": "I've added 10 Kadai Paneer (Special) from Masala Kitchen 17 to your cart. Here's the preview:\n\n- **Items:** 10 × Kadai Paneer (Special), ₹228 each\n- **Total:** ₹2,280\n- **Delivery:** about 23 minutes, to City Centre, Pune\n\nThis order is above ₹2,000 and over your ₹400 budget, so I need a second confirmation. To place it, reply **\"yes ₹2280\"**. If you want a different quantity or the other option, tell me and I'll update the cart.",
+    "tools": [
+     "add_to_cart",
+     "preview_order"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 29014
+ },
+ {
+  "id": "S14",
+  "name": "half the order isn't served here: ask, don't order the rest",
+  "steps": [
+   {
+    "say": "I want mutton biryani and rogan josh under 500",
+    "failed": [],
+    "cart": [],
+    "total": 0,
+    "reply": "Mutton biryani isn't available near you in Bengaluru, so I haven't added anything yet. I can get Rogan Josh under ₹500, though. Which would you like?\n\n1. **Chaat House 49**, Rogan Josh, ₹184 (cheapest), about 39 min\n2. **Dosa Junction 97**, Rogan Josh (Combo), ₹228, about 37 min\n3. **Tadka Cafe 73**, Rogan Josh, ₹272, rated 4.8 for this dish, about 42 min\n\nReply with the number if you want one of these, or tell me if you'd rather skip the biryani and order only the Rogan Josh.",
+    "tools": [
+     "search_restaurants",
+     "search_restaurants"
+    ]
+   },
+   {
+    "say": "ok, just the cheapest rogan josh",
+    "failed": [],
+    "cart": [
+     [
+      "Rogan Josh",
+      1
+     ]
+    ],
+    "total": 184,
+    "reply": "Here's your order preview:\n\n- **Rogan Josh** × 1 from Chaat House 49, ₹184\n- **Total:** ₹184\n- **Delivery to:** City Centre, Bengaluru, about 49 minutes\n\nReply \"yes\" to place the order. I can't order the mutton biryani because nothing near you in Bengaluru serves it.",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 24766
+ },
+ {
+  "id": "S15",
+  "name": "a request that can be met still acts (guards against over-asking)",
+  "steps": [
+   {
+    "say": "something with mutton under 300",
+    "failed": [],
+    "cart": [
+     [
+      "Rogan Josh",
+      1
+     ]
+    ],
+    "total": 272,
+    "reply": "I found a mutton Rogan Josh at Tadka Cafe 73 for ₹272, rated 4.8. I've added one to your cart. Delivery takes about 42 minutes to City Centre, Bengaluru, and the total is ₹272.\n\nReply \"yes\" to order it.",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 12046
+ }
+]

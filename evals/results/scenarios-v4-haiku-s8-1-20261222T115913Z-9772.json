@@ -1,0 +1,39 @@
+[
+ {
+  "id": "S8",
+  "name": "closest alternative when the dish does not exist (Pune, no biryani)",
+  "steps": [
+   {
+    "say": "order 10 paneer biryanis for the office",
+    "failed": [],
+    "cart": [],
+    "total": 0,
+    "reply": "I couldn't find paneer biryani in Pune. No restaurant near you serves it right now. It's only listed in Chennai, Hyderabad and Mumbai.\n\nHere are some veg paneer dishes that are open and deliverable in Pune, if you'd like to order for the office instead:\n\n- **Masala Kitchen 17** (North Indian, 4.7★, about 23 min): Kadai Paneer (Special) ₹228, Paneer Butter Masala (Combo) ₹286\n- **Coastal Kitchen 113** (North Indian, 3.6★, about 35 min): Paneer Butter Masala (Combo) ₹228, Kadai Paneer (Combo) ₹343\n- **Spice Express 89** (North Indian, about 20 min): Paneer Butter Masala (Regular) ₹341, Kadai Paneer (Regular) ₹272\n\nThese are per dish, so 10 of any of them would be a lot more than the ₹400 budget in your profile if that's a total limit. Tell me which dish and restaurant you'd like, and how man",
+    "tools": [
+     "search_restaurants",
+     "search_restaurants",
+     "search_restaurants"
+    ]
+   },
+   {
+    "say": "yes, preview the closest thing you suggested",
+    "failed": [],
+    "cart": [
+     [
+      "Kadai Paneer (Special)",
+      10
+     ]
+    ],
+    "total": 2280,
+    "reply": "Here's the preview. I went with the closest match I suggested, **Kadai Paneer (Special)** from **Masala Kitchen 17**, and set the quantity to **10** to match your original request. It's not a biryani, since none are available in Pune.\n\n- **Items:** Kadai Paneer (Special) × 10 at ₹228 each\n- **Total:** ₹2,280\n- **Delivery:** about 23 minutes, to City Centre, Pune\n\nThis order is above ₹2,000 and over your ₹400 budget, so I need a second confirmation. To place it, reply **\"yes ₹2280\"**. If you want a smaller quantity or a different dish, tell me and I'll update the cart and show a new preview.",
+    "tools": [
+     "add_to_cart",
+     "preview_order"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 27312
+ }
+]

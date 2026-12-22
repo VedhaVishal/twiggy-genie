@@ -1,0 +1,41 @@
+[
+ {
+  "id": "S8",
+  "name": "closest alternative when the dish does not exist (Pune, no biryani)",
+  "steps": [
+   {
+    "say": "order 10 paneer biryanis for the office",
+    "failed": [],
+    "cart": [],
+    "total": 0,
+    "reply": "Paneer biryani isn't available in Pune. Searches for paneer biryani and biryani both came back empty, and the menus that carry it are in Chennai, Hyderabad and Mumbai. I haven't added anything to your cart.\n\nHere are the closest veg paneer dishes that deliver to you:\n\n1. **Chilli Paneer (Combo)**, Grill Cafe 59: ₹184 each, about 38 min, spicy\n2. **Paneer Butter Masala (Combo)**, Coastal Kitchen 113: ₹228 each, about 35 min, mild\n3. **Kadai Paneer (Special)**, Masala Kitchen 17: ₹228 each, about 23 min, spicy\n\nWould you like 10 of one of these? Tell me which one and I'll price the order for you.",
+    "tools": [
+     "search_restaurants",
+     "search_restaurants",
+     "search_restaurants"
+    ]
+   },
+   {
+    "say": "yes, preview the closest thing you suggested",
+    "failed": [],
+    "cart": [
+     [
+      "Chilli Paneer (Combo)",
+      10
+     ]
+    ],
+    "total": 1840,
+    "reply": "Here's the preview: **10 × Chilli Paneer (Combo)** from Grill Cafe 59, at ₹184 each, for a total of **₹1,840**. Delivery is to City Centre, Pune, in about 38 minutes.\n\nThis is over your ₹400 budget, so I need a second confirmation. To place the order, reply **\"yes ₹1840\"**. Nothing is ordered until you do.",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order",
+     "preview_order"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 29750
+ }
+]

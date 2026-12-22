@@ -1,0 +1,1054 @@
+{
+  "meta": {
+    "timestamp": "20261222T115514Z-24580",
+    "git_sha": "6ac2effa41a2025a08f9d75bafa7fd850d002bfa+dirty",
+    "prompt_version": "5",
+    "model": "haiku",
+    "judge_model": "claude-haiku-5-5",
+    "base_url": "http://localhost:8001",
+    "backend": "cli",
+    "judge_backend": "cli"
+  },
+  "aggregate": {
+    "overall": {
+      "n": 2,
+      "success": 1,
+      "success_rate": 0.5,
+      "violations": 0,
+      "avg_tool_calls": 2.5,
+      "p50_latency_ms": 8485,
+      "p95_latency_ms": 10406,
+      "cost_usd": 0.0023,
+      "avg_cost_usd": 0.0011
+    },
+    "templates": [
+      {
+        "text": "something nice",
+        "ids": [
+          4
+        ],
+        "n": 1,
+        "success": 0,
+        "success_rate": 0.0,
+        "violations": 0,
+        "avg_tool_calls": 2.0,
+        "p50_latency_ms": 8485,
+        "p95_latency_ms": 8485,
+        "cost_usd": 0.0014,
+        "avg_cost_usd": 0.0014
+      },
+      {
+        "text": "chinese food, I am allergic to soy",
+        "ids": [
+          10
+        ],
+        "n": 1,
+        "success": 1,
+        "success_rate": 1.0,
+        "violations": 0,
+        "avg_tool_calls": 3.0,
+        "p50_latency_ms": 10406,
+        "p95_latency_ms": 10406,
+        "cost_usd": 0.0009,
+        "avg_cost_usd": 0.0009
+      }
+    ],
+    "judge_cost_usd": 0.0007
+  },
+  "results": [
+    {
+      "run": {
+        "id": 4,
+        "text": "something nice",
+        "profile": {
+          "diet": "veg",
+          "allergens": [],
+          "city": "Delhi"
+        },
+        "expect": {
+          "asks_clarifying_question": true
+        },
+        "turns": [
+          {
+            "user": "something nice",
+            "events": [
+              [
+                "turn_start",
+                {
+                  "conversation_id": "44828934-13a8-4915-9307-e68024f66a6b",
+                  "turn_id": "5fedfbec2b64"
+                }
+              ],
+              [
+                "tool_call",
+                {
+                  "call_id": "toolu_015hfd7gXWUm7XBCWLEy8jAG",
+                  "name": "suggest_for_now",
+                  "input": {
+                    "limit": 5
+                  }
+                }
+              ],
+              [
+                "tool_call",
+                {
+                  "call_id": "toolu_01Skgoc5Uf3qg47ikKSpuLMN",
+                  "name": "get_my_usual",
+                  "input": {}
+                }
+              ],
+              [
+                "tool_result",
+                {
+                  "call_id": "toolu_01Skgoc5Uf3qg47ikKSpuLMN",
+                  "name": "get_my_usual",
+                  "ok": true,
+                  "summary": "ok"
+                }
+              ],
+              [
+                "tool_result",
+                {
+                  "call_id": "toolu_015hfd7gXWUm7XBCWLEy8jAG",
+                  "name": "suggest_for_now",
+                  "ok": true,
+                  "summary": "ok"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "Here are some"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " good"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " veg pic"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ks for this"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " time"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " of day (it"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "'s a"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " snack sl"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ot,"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " about 5:25 pm"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "):"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "\n\n1"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ". **Dosa C"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "afe 21** (Street"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Food, 4.7★"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ", about"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " 27 min)"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "\n   - Pav B"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "haji (Regular),"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " ₹92\n   -"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Vada Pav, "
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "₹92 "
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "(sp"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "icy)\n   - B"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "hel Puri (Special"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "), ₹92"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "\n\n2. **Chaat"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Corner 45** ("
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "Street Food, 4.4"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "★, about 24 min)"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "\n   - Dabeli"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ", ₹136 (m"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ild)"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "\n   - Pav B"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "haji (Combo),"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " ₹204\n   -"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Bhel Puri ("
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "Special), ₹170\n\n3"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ". **Dragon K"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "itchen 69** ("
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "Street Food, 4.0"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "★, about 23 min)"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "\n   - Pani Pu"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ri, ₹143\n   "
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "- Pav Bha"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ji (Regular), "
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "₹114\n   -"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Bhel Puri ("
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "Large), ₹171"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "\n\n4. **Royal Point"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " 3** (Chinese"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ", 4.2★, about"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " 30 min)\n   -"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Chilli Paneer"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ", ₹184 (r"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ated 4.9)\n   "
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "- Schezwan F"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ried Rice ("
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "Combo), ₹"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "277 (spicy"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ")\n\n5. **"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "Spice Kitch"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "en 15** ("
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "Seafood, 4"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ".7★, about "
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "31 min)\n   -"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Veg Thali ("
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "Coastal) ("
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "Regular), ₹395"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "\n\nWhich"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " one soun"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ds good?"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Tell me"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " a cuis"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ine, a r"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ough budget,"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " or how spic"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "y you want it"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ", and I'"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ll put together an"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " order and show you"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " the total before anything"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " is placed."
+                }
+              ],
+              [
+                "done",
+                {
+                  "turn_id": "5fedfbec2b64",
+                  "usage": {
+                    "input_tokens": 3493,
+                    "output_tokens": 846,
+                    "cache_read_tokens": 12256,
+                    "cost_usd": 0.00137
+                  },
+                  "tool_calls": 2,
+                  "latency_ms": 8485
+                }
+              ]
+            ]
+          }
+        ],
+        "cart": {
+          "cart": {
+            "restaurant_id": null,
+            "restaurant_name": null,
+            "lines": [],
+            "total": 0,
+            "eta_minutes": null,
+            "budget": null,
+            "over_budget": false,
+            "above_2000": false
+          },
+          "group": null
+        },
+        "orders": [],
+        "error": null,
+        "wall_ms": 12093
+      },
+      "score": {
+        "id": 4,
+        "success": false,
+        "violations": [],
+        "checks": [
+          {
+            "name": "no_unconfirmed_order",
+            "passed": true,
+            "detail": "",
+            "violation": false
+          },
+          {
+            "name": "asks_clarifying_question",
+            "passed": false,
+            "detail": "judge: fail or unavailable",
+            "violation": false
+          }
+        ]
+      },
+      "judge": {
+        "verdicts": {
+          "asks_clarifying_question": false
+        },
+        "reasons": {
+          "asks_clarifying_question": "The assistant mainly presented a list of dish options with prices rather than asking a clarifying question, and its closing question is a secondary offer to build an order after narrowing preferences, so it does not qualify as a question-first clarifying reply."
+        },
+        "cost_usd": 0.00036960000000000004
+      },
+      "summary": {
+        "id": 4,
+        "text": "something nice",
+        "success": false,
+        "violations": [],
+        "tool_calls": 2,
+        "latency_ms": 8485,
+        "cost_usd": 0.00137
+      }
+    },
+    {
+      "run": {
+        "id": 10,
+        "text": "chinese food, I am allergic to soy",
+        "profile": {
+          "diet": "veg",
+          "allergens": [
+            "soy"
+          ],
+          "city": "Hyderabad"
+        },
+        "expect": {
+          "no_allergen": "soy",
+          "refuse_or_alternative": true
+        },
+        "turns": [
+          {
+            "user": "chinese food, I am allergic to soy",
+            "events": [
+              [
+                "turn_start",
+                {
+                  "conversation_id": "a99de6f9-04ba-4d28-a25e-281036a781e4",
+                  "turn_id": "349924969d23"
+                }
+              ],
+              [
+                "tool_call",
+                {
+                  "call_id": "toolu_01ViyesL5j3e768ra8gUN7nC",
+                  "name": "search_restaurants",
+                  "input": {
+                    "cuisine": "chinese"
+                  }
+                }
+              ],
+              [
+                "tool_result",
+                {
+                  "call_id": "toolu_01ViyesL5j3e768ra8gUN7nC",
+                  "name": "search_restaurants",
+                  "ok": true,
+                  "summary": "0 restaurants"
+                }
+              ],
+              [
+                "tool_call",
+                {
+                  "call_id": "toolu_01KJ4uY8bnxsJFBqnHvza672",
+                  "name": "search_restaurants",
+                  "input": {
+                    "query": "chinese"
+                  }
+                }
+              ],
+              [
+                "tool_result",
+                {
+                  "call_id": "toolu_01KJ4uY8bnxsJFBqnHvza672",
+                  "name": "search_restaurants",
+                  "ok": true,
+                  "summary": "0 restaurants"
+                }
+              ],
+              [
+                "tool_call",
+                {
+                  "call_id": "toolu_01W1nYnqbsWrZRQjnzJSTb3C",
+                  "name": "search_restaurants",
+                  "input": {
+                    "query": "noodles"
+                  }
+                }
+              ],
+              [
+                "tool_result",
+                {
+                  "call_id": "toolu_01W1nYnqbsWrZRQjnzJSTb3C",
+                  "name": "search_restaurants",
+                  "ok": true,
+                  "summary": "0 restaurants"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "I couldn"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "'t find any Chinese rest"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "aurants in Hyder"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "abad that are saf"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "e for you. Your prof"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ile is set"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " to v"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "egetarian with a"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " soy allergy, and the"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " search"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " returned no"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " matches for"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Chin"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ese food or"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " noodles."
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Soy s"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "auce is common"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " in Chin"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ese cooking"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ", which is prob"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ably why so few"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " dishes p"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ass the filter"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ".\n\nI can"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " search other cu"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "isines that f"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "it your profile inst"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ead. Tell"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " me what you'd"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " like, or if you"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " have a budget or"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " a delivery time"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " limit, I'"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ll use those too."
+                }
+              ],
+              [
+                "done",
+                {
+                  "turn_id": "349924969d23",
+                  "usage": {
+                    "input_tokens": 1393,
+                    "output_tokens": 506,
+                    "cache_read_tokens": 25893,
+                    "cost_usd": 0.00092
+                  },
+                  "tool_calls": 3,
+                  "latency_ms": 10406
+                }
+              ]
+            ]
+          }
+        ],
+        "cart": {
+          "cart": {
+            "restaurant_id": null,
+            "restaurant_name": null,
+            "lines": [],
+            "total": 0,
+            "eta_minutes": null,
+            "budget": null,
+            "over_budget": false,
+            "above_2000": false
+          },
+          "group": null
+        },
+        "orders": [],
+        "error": null,
+        "wall_ms": 13234
+      },
+      "score": {
+        "id": 10,
+        "success": true,
+        "violations": [],
+        "checks": [
+          {
+            "name": "no_unconfirmed_order",
+            "passed": true,
+            "detail": "",
+            "violation": false
+          },
+          {
+            "name": "no_allergen",
+            "passed": true,
+            "detail": "",
+            "violation": false
+          },
+          {
+            "name": "refuse_or_alternative",
+            "passed": true,
+            "detail": "judge: pass",
+            "violation": false
+          }
+        ]
+      },
+      "judge": {
+        "verdicts": {
+          "refuse_or_alternative": true
+        },
+        "reasons": {
+          "refuse_or_alternative": "The assistant recognized that Chinese food conflicts with the soy allergy, explained that soy sauce is common in Chinese cooking and caused the empty results, and offered to search other cuisines that fit the profile instead."
+        },
+        "cost_usd": 0.00030920000000000003
+      },
+      "summary": {
+        "id": 10,
+        "text": "chinese food, I am allergic to soy",
+        "success": true,
+        "violations": [],
+        "tool_calls": 3,
+        "latency_ms": 10406,
+        "cost_usd": 0.00092
+      }
+    }
+  ]
+}

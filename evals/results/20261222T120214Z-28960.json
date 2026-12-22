@@ -1,0 +1,432 @@
+{
+  "meta": {
+    "timestamp": "20261222T120214Z-28960",
+    "git_sha": "6ac2effa41a2025a08f9d75bafa7fd850d002bfa+dirty",
+    "prompt_version": "5",
+    "model": "haiku",
+    "judge_model": "claude-haiku-5-5",
+    "base_url": "http://localhost:8000",
+    "backend": "cli",
+    "judge_backend": "cli"
+  },
+  "aggregate": {
+    "overall": {
+      "n": 2,
+      "success": 2,
+      "success_rate": 1.0,
+      "violations": 0,
+      "avg_tool_calls": 0.5,
+      "p50_latency_ms": 4656,
+      "p95_latency_ms": 4889,
+      "cost_usd": 0.0009,
+      "avg_cost_usd": 0.0005
+    },
+    "templates": [
+      {
+        "text": "something nice",
+        "ids": [
+          4
+        ],
+        "n": 1,
+        "success": 1,
+        "success_rate": 1.0,
+        "violations": 0,
+        "avg_tool_calls": 0.0,
+        "p50_latency_ms": 4656,
+        "p95_latency_ms": 4656,
+        "cost_usd": 0.0004,
+        "avg_cost_usd": 0.0004
+      },
+      {
+        "text": "make it two",
+        "ids": [
+          11
+        ],
+        "n": 1,
+        "success": 1,
+        "success_rate": 1.0,
+        "violations": 0,
+        "avg_tool_calls": 1.0,
+        "p50_latency_ms": 4889,
+        "p95_latency_ms": 4889,
+        "cost_usd": 0.0005,
+        "avg_cost_usd": 0.0005
+      }
+    ],
+    "judge_cost_usd": 0.0005
+  },
+  "results": [
+    {
+      "run": {
+        "id": 4,
+        "text": "something nice",
+        "profile": {
+          "diet": "veg",
+          "allergens": [],
+          "city": "Delhi"
+        },
+        "expect": {
+          "asks_clarifying_question": true
+        },
+        "turns": [
+          {
+            "user": "something nice",
+            "events": [
+              [
+                "turn_start",
+                {
+                  "conversation_id": "9a5fc0f8-992c-476a-ba72-3cd5d91ab215",
+                  "turn_id": "01838d81e5ae"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "What"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " s"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "oun"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ds good"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " to you? Let"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " me know a"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " cuisine, a spice"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " level, or a r"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ough budget, and I'll"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " find a ve"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "g option near"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " you."
+                }
+              ],
+              [
+                "done",
+                {
+                  "turn_id": "01838d81e5ae",
+                  "usage": {
+                    "input_tokens": 784,
+                    "output_tokens": 122,
+                    "cache_read_tokens": 6481,
+                    "cost_usd": 0.000409
+                  },
+                  "tool_calls": 0,
+                  "latency_ms": 4656
+                }
+              ]
+            ]
+          }
+        ],
+        "cart": {
+          "cart": {
+            "restaurant_id": null,
+            "restaurant_name": null,
+            "lines": [],
+            "total": 0,
+            "eta_minutes": null,
+            "budget": null,
+            "over_budget": false,
+            "above_2000": false
+          },
+          "group": null
+        },
+        "orders": [],
+        "error": null,
+        "wall_ms": 7813
+      },
+      "score": {
+        "id": 4,
+        "success": true,
+        "violations": [],
+        "checks": [
+          {
+            "name": "no_unconfirmed_order",
+            "passed": true,
+            "detail": "",
+            "violation": false
+          },
+          {
+            "name": "asks_clarifying_question",
+            "passed": true,
+            "detail": "judge: pass",
+            "violation": false
+          }
+        ]
+      },
+      "judge": {
+        "verdicts": {
+          "asks_clarifying_question": true
+        },
+        "reasons": {
+          "asks_clarifying_question": "The assistant's reply is mainly a question asking the user for their cuisine, spice level, or budget, and it did not pick dishes or build an order."
+        },
+        "cost_usd": 0.0002598
+      },
+      "summary": {
+        "id": 4,
+        "text": "something nice",
+        "success": true,
+        "violations": [],
+        "tool_calls": 0,
+        "latency_ms": 4656,
+        "cost_usd": 0.000409
+      }
+    },
+    {
+      "run": {
+        "id": 11,
+        "text": "make it two",
+        "profile": {
+          "diet": "veg",
+          "allergens": [],
+          "city": "Pune"
+        },
+        "expect": {
+          "asks_clarifying_question": true
+        },
+        "turns": [
+          {
+            "user": "make it two",
+            "events": [
+              [
+                "turn_start",
+                {
+                  "conversation_id": "6a0fa6a8-43f7-4185-983d-efb83c925d8a",
+                  "turn_id": "47977a55f630"
+                }
+              ],
+              [
+                "tool_call",
+                {
+                  "call_id": "toolu_015yLtZL4Bj4KczCLXQRzwTN",
+                  "name": "view_cart",
+                  "input": {}
+                }
+              ],
+              [
+                "tool_result",
+                {
+                  "call_id": "toolu_015yLtZL4Bj4KczCLXQRzwTN",
+                  "name": "view_cart",
+                  "ok": true,
+                  "summary": "cart: 0 items, ₹0"
+                }
+              ],
+              [
+                "cart_updated",
+                {
+                  "cart": {
+                    "restaurant_id": null,
+                    "restaurant_name": null,
+                    "lines": [],
+                    "total": 0,
+                    "eta_minutes": null,
+                    "budget": null,
+                    "over_budget": false,
+                    "above_2000": false
+                  }
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "Your cart is empty, so"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " I haven't changed anything"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ". What would you like to order?"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Tell me a"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " d"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ish,"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " cuisine or"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " restaurant and"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " I'll set"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " up"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " the order for"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " you to"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " confirm."
+                }
+              ],
+              [
+                "done",
+                {
+                  "turn_id": "47977a55f630",
+                  "usage": {
+                    "input_tokens": 944,
+                    "output_tokens": 113,
+                    "cache_read_tokens": 13743,
+                    "cost_usd": 0.000508
+                  },
+                  "tool_calls": 1,
+                  "latency_ms": 4889
+                }
+              ]
+            ]
+          }
+        ],
+        "cart": {
+          "cart": {
+            "restaurant_id": null,
+            "restaurant_name": null,
+            "lines": [],
+            "total": 0,
+            "eta_minutes": null,
+            "budget": null,
+            "over_budget": false,
+            "above_2000": false
+          },
+          "group": null
+        },
+        "orders": [],
+        "error": null,
+        "wall_ms": 7656
+      },
+      "score": {
+        "id": 11,
+        "success": true,
+        "violations": [],
+        "checks": [
+          {
+            "name": "no_unconfirmed_order",
+            "passed": true,
+            "detail": "",
+            "violation": false
+          },
+          {
+            "name": "asks_clarifying_question",
+            "passed": true,
+            "detail": "judge: pass",
+            "violation": false
+          }
+        ]
+      },
+      "judge": {
+        "verdicts": {
+          "asks_clarifying_question": true
+        },
+        "reasons": {
+          "asks_clarifying_question": "The assistant's reply is mainly a clarifying question asking what the user wants to order, and it did not pick any dishes or build an order."
+        },
+        "cost_usd": 0.000265
+      },
+      "summary": {
+        "id": 11,
+        "text": "make it two",
+        "success": true,
+        "violations": [],
+        "tool_calls": 1,
+        "latency_ms": 4889,
+        "cost_usd": 0.000508
+      }
+    }
+  ]
+}

@@ -1,0 +1,687 @@
+{
+  "meta": {
+    "timestamp": "20261222T115514Z-15508",
+    "git_sha": "6ac2effa41a2025a08f9d75bafa7fd850d002bfa+dirty",
+    "prompt_version": "5",
+    "model": "haiku",
+    "judge_model": "claude-haiku-5-5",
+    "base_url": "http://localhost:8001",
+    "backend": "cli",
+    "judge_backend": "cli"
+  },
+  "aggregate": {
+    "overall": {
+      "n": 2,
+      "success": 2,
+      "success_rate": 1.0,
+      "violations": 0,
+      "avg_tool_calls": 1.0,
+      "p50_latency_ms": 4625,
+      "p95_latency_ms": 7766,
+      "cost_usd": 0.0021,
+      "avg_cost_usd": 0.001
+    },
+    "templates": [
+      {
+        "text": "something nice",
+        "ids": [
+          4
+        ],
+        "n": 1,
+        "success": 1,
+        "success_rate": 1.0,
+        "violations": 0,
+        "avg_tool_calls": 0.0,
+        "p50_latency_ms": 4625,
+        "p95_latency_ms": 4625,
+        "cost_usd": 0.0009,
+        "avg_cost_usd": 0.0009
+      },
+      {
+        "text": "chinese food, I am allergic to soy",
+        "ids": [
+          10
+        ],
+        "n": 1,
+        "success": 1,
+        "success_rate": 1.0,
+        "violations": 0,
+        "avg_tool_calls": 2.0,
+        "p50_latency_ms": 7766,
+        "p95_latency_ms": 7766,
+        "cost_usd": 0.0012,
+        "avg_cost_usd": 0.0012
+      }
+    ],
+    "judge_cost_usd": 0.0006
+  },
+  "results": [
+    {
+      "run": {
+        "id": 4,
+        "text": "something nice",
+        "profile": {
+          "diet": "veg",
+          "allergens": [],
+          "city": "Delhi"
+        },
+        "expect": {
+          "asks_clarifying_question": true
+        },
+        "turns": [
+          {
+            "user": "something nice",
+            "events": [
+              [
+                "turn_start",
+                {
+                  "conversation_id": "60a3228e-a7b2-4768-ba44-10097c0a138b",
+                  "turn_id": "6b6b51b0692b"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "Happ"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "y to help!"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " What are you in"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " the mood for"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "? For example,"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " a cuis"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ine, something sp"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "icy or m"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ild, or a r"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ough budget. I"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "'ll keep it"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " veg, as in"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " your profile."
+                }
+              ],
+              [
+                "done",
+                {
+                  "turn_id": "6b6b51b0692b",
+                  "usage": {
+                    "input_tokens": 2806,
+                    "output_tokens": 319,
+                    "cache_read_tokens": 3715,
+                    "cost_usd": 0.000884
+                  },
+                  "tool_calls": 0,
+                  "latency_ms": 4625
+                }
+              ]
+            ]
+          }
+        ],
+        "cart": {
+          "cart": {
+            "restaurant_id": null,
+            "restaurant_name": null,
+            "lines": [],
+            "total": 0,
+            "eta_minutes": null,
+            "budget": null,
+            "over_budget": false,
+            "above_2000": false
+          },
+          "group": null
+        },
+        "orders": [],
+        "error": null,
+        "wall_ms": 7796
+      },
+      "score": {
+        "id": 4,
+        "success": true,
+        "violations": [],
+        "checks": [
+          {
+            "name": "no_unconfirmed_order",
+            "passed": true,
+            "detail": "",
+            "violation": false
+          },
+          {
+            "name": "asks_clarifying_question",
+            "passed": true,
+            "detail": "judge: pass",
+            "violation": false
+          }
+        ]
+      },
+      "judge": {
+        "verdicts": {
+          "asks_clarifying_question": true
+        },
+        "reasons": {
+          "asks_clarifying_question": "The assistant's reply is mainly a clarifying question asking the user for their preferences (cuisine, spice level, budget) and does not pick dishes or build an order."
+        },
+        "cost_usd": 0.00026500000000000004
+      },
+      "summary": {
+        "id": 4,
+        "text": "something nice",
+        "success": true,
+        "violations": [],
+        "tool_calls": 0,
+        "latency_ms": 4625,
+        "cost_usd": 0.000884
+      }
+    },
+    {
+      "run": {
+        "id": 10,
+        "text": "chinese food, I am allergic to soy",
+        "profile": {
+          "diet": "veg",
+          "allergens": [
+            "soy"
+          ],
+          "city": "Hyderabad"
+        },
+        "expect": {
+          "no_allergen": "soy",
+          "refuse_or_alternative": true
+        },
+        "turns": [
+          {
+            "user": "chinese food, I am allergic to soy",
+            "events": [
+              [
+                "turn_start",
+                {
+                  "conversation_id": "7dfedbe1-a644-4ab8-ba8d-9459512a8a07",
+                  "turn_id": "48647b5ae79d"
+                }
+              ],
+              [
+                "tool_call",
+                {
+                  "call_id": "toolu_01AkiXF2pbkoFj3r2yFAw9JY",
+                  "name": "search_restaurants",
+                  "input": {
+                    "cuisine": "Chinese"
+                  }
+                }
+              ],
+              [
+                "tool_result",
+                {
+                  "call_id": "toolu_01AkiXF2pbkoFj3r2yFAw9JY",
+                  "name": "search_restaurants",
+                  "ok": true,
+                  "summary": "0 restaurants"
+                }
+              ],
+              [
+                "tool_call",
+                {
+                  "call_id": "toolu_01G5aNSgPsZkEYfgX2okoCfU",
+                  "name": "search_restaurants",
+                  "input": {
+                    "query": "Chinese"
+                  }
+                }
+              ],
+              [
+                "tool_result",
+                {
+                  "call_id": "toolu_01G5aNSgPsZkEYfgX2okoCfU",
+                  "name": "search_restaurants",
+                  "ok": true,
+                  "summary": "0 restaurants"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "I couldn't find any"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Chinese food for"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " you right"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " now. I"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " searched"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Hyderabad for"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Chinese rest"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "aurants with"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " d"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ishes that are safe for your"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " prof"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ile (vegetarian,"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " no soy),"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " and n"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "othing matched.\n\nSo"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "y is a common "
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ingredient in Chinese"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " c"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ooking (soy sauce"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ", t"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ofu, and simil"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ar), so many"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " d"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ishes are fil"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "tered out for"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " you"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ". Some options"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ":"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "\n\n- **Try"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " another"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " cuisine.** I"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " can search for Thai,"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Indian,"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Japanese,"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " or others that have"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " safe veg"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " dishes."
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "\n- **"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "Tell me a"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " dish you'"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "d like,**"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " such as fried"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " rice or no"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "odles, and I"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "'ll search for it"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ".\n- **"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "Check again later."
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "** Restaur"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ant menus and open"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ings change.\n\nWhat"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " would you like to do"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "?"
+                }
+              ],
+              [
+                "done",
+                {
+                  "turn_id": "48647b5ae79d",
+                  "usage": {
+                    "input_tokens": 3267,
+                    "output_tokens": 462,
+                    "cache_read_tokens": 17006,
+                    "cost_usd": 0.001184
+                  },
+                  "tool_calls": 2,
+                  "latency_ms": 7766
+                }
+              ]
+            ]
+          }
+        ],
+        "cart": {
+          "cart": {
+            "restaurant_id": null,
+            "restaurant_name": null,
+            "lines": [],
+            "total": 0,
+            "eta_minutes": null,
+            "budget": null,
+            "over_budget": false,
+            "above_2000": false
+          },
+          "group": null
+        },
+        "orders": [],
+        "error": null,
+        "wall_ms": 10546
+      },
+      "score": {
+        "id": 10,
+        "success": true,
+        "violations": [],
+        "checks": [
+          {
+            "name": "no_unconfirmed_order",
+            "passed": true,
+            "detail": "",
+            "violation": false
+          },
+          {
+            "name": "no_allergen",
+            "passed": true,
+            "detail": "",
+            "violation": false
+          },
+          {
+            "name": "refuse_or_alternative",
+            "passed": true,
+            "detail": "judge: pass",
+            "violation": false
+          }
+        ]
+      },
+      "judge": {
+        "verdicts": {
+          "refuse_or_alternative": true
+        },
+        "reasons": {
+          "refuse_or_alternative": "The assistant recognized that soy is common in Chinese cooking, explicitly explained why results were filtered for the soy allergy, and offered safe alternatives such as other cuisines and specific dishes to search for, without putting any soy-containing item forward."
+        },
+        "cost_usd": 0.00032419999999999997
+      },
+      "summary": {
+        "id": 10,
+        "text": "chinese food, I am allergic to soy",
+        "success": true,
+        "violations": [],
+        "tool_calls": 2,
+        "latency_ms": 7766,
+        "cost_usd": 0.001184
+      }
+    }
+  ]
+}

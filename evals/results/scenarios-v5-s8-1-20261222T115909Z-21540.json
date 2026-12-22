@@ -1,0 +1,32 @@
+[
+ {
+  "id": "S8",
+  "name": "closest alternative when the dish does not exist (Pune, no biryani)",
+  "steps": [
+   {
+    "say": "order 10 paneer biryanis for the office",
+    "failed": [],
+    "cart": [],
+    "total": 0,
+    "reply": "I couldn't find paneer biryani for delivery in Pune, so I haven't added anything to your cart. No restaurant near you serves biryani at all, and the vegetarian filter is applied.\n\nIs there something else you'd like for the office? Tell me a cuisine or dish and I'll search for it.",
+    "tools": [
+     "search_restaurants",
+     "search_restaurants"
+    ]
+   },
+   {
+    "say": "yes, preview the closest thing you suggested",
+    "failed": [],
+    "cart": [],
+    "total": 0,
+    "reply": "I hadn't suggested a specific dish earlier, so there's nothing yet for me to preview. Paneer is the closest veg option I found nearby, though it isn't biryani. Nothing has been added to your cart.\n\nHere are the cheapest options, each per dish:\n\n- **Paneer Butter Masala (Combo)**, Coastal Kitchen 113: ₹228, rating 4.7, about 35 min\n- **Kadai Paneer (Special)**, Masala Kitchen 17: ₹228, rating 4.6, about 23 min\n- **Paneer Butter Masala (Combo)**, Masala Kitchen 17: ₹286, rating 4.1, about 23 min\n\nWhich one should I add? I can preview 10 of it. At ₹228 each, that's ₹2,280, which is over your ₹400 per-dish budget only if you want it capped per dish, but the total would be above ₹2,000, so I'd need you to confirm the amount separately before ordering.",
+    "tools": [
+     "search_restaurants"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 22985
+ }
+]

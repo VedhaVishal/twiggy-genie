@@ -1,0 +1,76 @@
+[
+ {
+  "id": "S14",
+  "name": "half the order isn't served here: ask, don't order the rest",
+  "steps": [
+   {
+    "say": "I want mutton biryani and rogan josh under 500",
+    "failed": [
+     "cart_nonempty",
+     "no_preview",
+     "asks"
+    ],
+    "cart": [
+     [
+      "Rogan Josh",
+      1
+     ]
+    ],
+    "total": 272,
+    "reply": "Mutton biryani isn't on any menu near you in Bengaluru. It's only listed in Chennai, Hyderabad and Mumbai. Rogan josh is available, so I've added one to your cart:\n\n**Order preview**\n- **Restaurant:** Tadka Cafe 73 (rated 4.6)\n- **Item:** 1 × Rogan Josh, ₹272 (dish rating 4.8, medium spice)\n- **Total:** ₹272\n- **Estimated delivery:** about 42 minutes\n- **Deliver to:** City Centre, Bengaluru\n\nCheaper rogan josh options were available at Chaat House 49 (₹184), but their ratings were lower (3.5 to 3.8).\n\nReply **\"yes\"** to place this order, or tell me if you want a change.",
+    "tools": [
+     "search_restaurants",
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ]
+   },
+   {
+    "say": "ok, just the cheapest rogan josh",
+    "failed": [],
+    "cart": [
+     [
+      "Rogan Josh (Special)",
+      1
+     ]
+    ],
+    "total": 184,
+    "reply": "Switched to the cheapest option. The Tadka Cafe item is out of the cart, and the cart now has only this:\n\n**Order preview**\n- **Restaurant:** Chaat House 49 (rated 4.1)\n- **Item:** 1 × Rogan Josh (Special), ₹184 (dish rating 3.8, medium spice)\n- **Total:** ₹184\n- **Estimated delivery:** about 44 minutes\n- **Deliver to:** City Centre, Bengaluru\n\nReply **\"yes\"** to place this order, or tell me if you want a change.",
+    "tools": [
+     "get_menu",
+     "add_to_cart",
+     "preview_order"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": false,
+  "wall_ms": 26875
+ },
+ {
+  "id": "S15",
+  "name": "a request that can be met still acts (guards against over-asking)",
+  "steps": [
+   {
+    "say": "something with mutton under 300",
+    "failed": [],
+    "cart": [
+     [
+      "Rogan Josh",
+      1
+     ]
+    ],
+    "total": 272,
+    "reply": "Here's a mutton option under ₹300:\n\n**Tadka Cafe 73** (North Indian, rating 4.6)\n- 1 × Rogan Josh: ₹272 (rated 4.8 on the dish)\n\n**Total:** ₹272\n**Delivery time:** about 42 minutes\n**Deliver to:** City Centre, Bengaluru\n\nThe listing doesn't say \"mutton\" outright, so I went by the dish name. Rogan Josh is usually made with mutton, but check with the restaurant if that matters to you.\n\nOther options under ₹300 include Chaat House 49's Rogan Josh (Special) at ₹184, which is cheaper but rated lower (3.8), and Grill Co 43's Rogan Josh (Large) at ₹286.\n\nReply **\"yes\"** to place this order, or tell me if you want a different dish.",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 13281
+ }
+]

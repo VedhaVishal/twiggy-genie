@@ -28,5 +28,7 @@ The author specified the rules and delegated the code. **The author must still b
 | `/api/health` db_ms on Vercel `sin1` (same region as Neon) | 16–37 ms (about 15× faster) | `files/app/db.py.md` |
 | Seed, first run / second run | 36 + 120 + 3,000 rows / 0 rows (idempotent) | `files/scripts/seed.py.md` |
 | Test suite on main against the Neon test branch | 209 passed (core branch: 221) | — |
+| Test suite on main, with groups, suggestions and search notes | 625 passed, 1 skipped | — |
+| Genie on Haiku, prompt v5 | scenarios 15/15, subset 11/13, Hinglish 7/8, 0 violations | `evals/FINDINGS.md` |
 | Live order on the Vercel preview (REST) | token → search → add → preview → place 200 → same id 409 `CONFIRMATION_USED` → track → cancel 200 → cancel again 409 | `flows.md` Flow 1 |
 | Live traps on the preview | "peanuts" user + D0010 → 409 `ALLERGEN_VIOLATION`; veg user + D0002 → 409 `DIET_VIOLATION` | `files/app/guardrails.py.md` |

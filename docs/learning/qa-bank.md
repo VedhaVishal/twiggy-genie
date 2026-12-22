@@ -60,6 +60,16 @@ RETURNING *
 - Any other diet → `False` (fail closed).
 - Egg *allergy* is not here: that's safety, handled in `dish_violations`.
 
+## One eval failure and what changed (S14, the biryani story)
+**Q: Show me one eval failure and what you changed.**
+I asked my own app for mutton biryani and rogan josh in Bengaluru. It said there was no mutton, then ordered Rogan Josh, which is mutton, without asking me. Two causes, two fixes:
+1. **The tool was wrong.** Search matched names only. I added aliases, and a note saying which cities serve the dish. Better tool output fixed the false claim with no prompt change.
+2. **The prompt had a gap.** It said "act", but not what to do when only half a request can be met. v5 says: add nothing, say what's missing, offer real options, ask.
+
+S14 went from 0/3 to 3/3 on Haiku. I also added S15, where Genie must still act, so the fix couldn't win by asking about everything.
+
+**Follow-up: did the fix break anything?** Yes. "Something nice" began returning suggestions instead of a question, and the regression run caught it before it shipped.
+
 ## From today's build (real stories for "tell me about a bug")
 
 **Q. A test that found a real bug?**

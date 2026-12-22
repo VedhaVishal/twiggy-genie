@@ -54,15 +54,17 @@ def git_sha() -> str:
         return "unknown"
 
 
-def meta(base_url: str, backend: str) -> dict:
+def meta(base_url: str, backend: str, model: str | None = None) -> dict:
     from app.config import settings
     from app.genie.agent import load_prompt
 
     return {
-        "timestamp": time.strftime("%Y%m%dT%H%M%SZ", time.gmtime()),
+        # The pid keeps parallel runs from overwriting each other's results.
+        "timestamp": f"{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}-{os.getpid()}",
         "git_sha": git_sha(),
         "prompt_version": load_prompt()[0],
-        "model": settings.genie_model,
+        # The CLI backend's model is the server's GENIE_CLI_MODEL, which this process can't see.
+        "model": model or (settings.genie_model if backend == "api" else "cli, not recorded"),
         "judge_model": settings.judge_model,
         "base_url": base_url,
         "backend": backend,
@@ -180,6 +182,7 @@ def main() -> int:
     ap.add_argument("--dataset-dir", default=os.environ.get("DATASET_DIR", DEFAULT_DATASET))
     ap.add_argument("--concurrency", type=int, default=2)
     ap.add_argument("--no-judge", action="store_true", help="skip Haiku (judged keys then fail)")
+    ap.add_argument("--model", help="model the target runs; recorded in the results")
     ap.add_argument(
         "--backend",
         help="Genie backend the target runs (api or cli); recorded in the results. "
@@ -207,7 +210,7 @@ def main() -> int:
     backend = args.backend or resolve_backend(
         os.environ.get("GENIE_BACKEND"), os.environ.get("ANTHROPIC_API_KEY")
     )
-    meta_ = meta(args.base_url, backend)
+    meta_ = meta(args.base_url, backend, args.model)
     print(
         f"Running {len(intents)} intents against {args.base_url} "
         + "(prompt v"

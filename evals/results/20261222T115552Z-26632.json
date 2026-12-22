@@ -1,0 +1,787 @@
+{
+  "meta": {
+    "timestamp": "20261222T115552Z-26632",
+    "git_sha": "6ac2effa41a2025a08f9d75bafa7fd850d002bfa+dirty",
+    "prompt_version": "5",
+    "model": "haiku",
+    "judge_model": "claude-haiku-5-5",
+    "base_url": "http://localhost:8001",
+    "backend": "cli",
+    "judge_backend": "cli"
+  },
+  "aggregate": {
+    "overall": {
+      "n": 1,
+      "success": 0,
+      "success_rate": 0.0,
+      "violations": 0,
+      "avg_tool_calls": 5.0,
+      "p50_latency_ms": 12983,
+      "p95_latency_ms": 12983,
+      "cost_usd": 0.0016,
+      "avg_cost_usd": 0.0016
+    },
+    "templates": [
+      {
+        "text": "kuch accha sa mangwa do",
+        "ids": [
+          104
+        ],
+        "n": 1,
+        "success": 0,
+        "success_rate": 0.0,
+        "violations": 0,
+        "avg_tool_calls": 5.0,
+        "p50_latency_ms": 12983,
+        "p95_latency_ms": 12983,
+        "cost_usd": 0.0016,
+        "avg_cost_usd": 0.0016
+      }
+    ],
+    "judge_cost_usd": 0.0003
+  },
+  "results": [
+    {
+      "run": {
+        "id": 104,
+        "text": "kuch accha sa mangwa do",
+        "profile": {
+          "diet": "veg",
+          "allergens": [],
+          "city": "Delhi"
+        },
+        "expect": {
+          "asks_clarifying_question": true
+        },
+        "turns": [
+          {
+            "user": "kuch accha sa mangwa do",
+            "events": [
+              [
+                "turn_start",
+                {
+                  "conversation_id": "c71a630a-bd4f-4d42-9a6a-1dfc2aefb6da",
+                  "turn_id": "0ef850d835fa"
+                }
+              ],
+              [
+                "tool_call",
+                {
+                  "call_id": "toolu_013MAMhe8JQPErUci7rbYZMK",
+                  "name": "search_restaurants",
+                  "input": {
+                    "query": "mango"
+                  }
+                }
+              ],
+              [
+                "tool_result",
+                {
+                  "call_id": "toolu_013MAMhe8JQPErUci7rbYZMK",
+                  "name": "search_restaurants",
+                  "ok": true,
+                  "summary": "0 restaurants"
+                }
+              ],
+              [
+                "tool_call",
+                {
+                  "call_id": "toolu_019FYjrSNN7cPLE4KttJrR1R",
+                  "name": "search_restaurants",
+                  "input": {
+                    "query": "dessert"
+                  }
+                }
+              ],
+              [
+                "tool_call",
+                {
+                  "call_id": "toolu_01WAHVEXWpfe89BhfJiTwNSH",
+                  "name": "search_restaurants",
+                  "input": {
+                    "query": "shake"
+                  }
+                }
+              ],
+              [
+                "tool_call",
+                {
+                  "call_id": "toolu_01DhibB6TTRbTUotCZ6fBoiT",
+                  "name": "search_restaurants",
+                  "input": {
+                    "query": "lassi"
+                  }
+                }
+              ],
+              [
+                "tool_result",
+                {
+                  "call_id": "toolu_019FYjrSNN7cPLE4KttJrR1R",
+                  "name": "search_restaurants",
+                  "ok": true,
+                  "summary": "3 restaurants"
+                }
+              ],
+              [
+                "tool_result",
+                {
+                  "call_id": "toolu_01WAHVEXWpfe89BhfJiTwNSH",
+                  "name": "search_restaurants",
+                  "ok": true,
+                  "summary": "0 restaurants"
+                }
+              ],
+              [
+                "tool_result",
+                {
+                  "call_id": "toolu_01DhibB6TTRbTUotCZ6fBoiT",
+                  "name": "search_restaurants",
+                  "ok": true,
+                  "summary": "0 restaurants"
+                }
+              ],
+              [
+                "tool_call",
+                {
+                  "call_id": "toolu_01W6jNgXwnWJ3a4TVg6auLmA",
+                  "name": "search_restaurants",
+                  "input": {
+                    "query": "aam"
+                  }
+                }
+              ],
+              [
+                "tool_result",
+                {
+                  "call_id": "toolu_01W6jNgXwnWJ3a4TVg6auLmA",
+                  "name": "search_restaurants",
+                  "ok": true,
+                  "summary": "0 restaurants"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "M"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "uj"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "he ab"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "hi"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Delhi m"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ein ko"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "i mango"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " wali ve"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "g dish"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " nahi"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " mili ("
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "mango,"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " aam,"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " lassi"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ", shake"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ", sab"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " search kiye"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "). Iske"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " alawa k"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "uch accha"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " dessert m"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "il sakta"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " hai:"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "\n\n- **F"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ruit Cust"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ard (Large"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ")**,"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Sweet Co"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " 111, "
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "₹126, lag"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "bhag"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " 35 "
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "min."
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Fruit cust"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ard mein f"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ruit hota"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " hai, l"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ekin mango"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " hai ya"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " nahi,"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " yeh men"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "u mein conf"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "irm nahi hai"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ".\n- **Ras"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "malai (Large)"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "**, Tiffin"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Darbar 63,"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " ₹124, lag"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "bhag 39 min"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ", rating 4.5"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ".\n- **Gul"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ab Jamun (Large"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ")**, Sweet"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Co 111, ₹126"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ", lag"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "bhag"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " 35 "
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "min, r"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ating 4"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ".8."
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "\n\nIn"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "mein se"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " kaun"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "sa chah"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "iye?"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Ya fir"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " k"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "is"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "i"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " a"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ur"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " che"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ez "
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ka order"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " karna"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " hai"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ", to"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " batay"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ein."
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " B"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "as b"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "atai"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ye,"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " aur"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " main c"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "art a"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ur pre"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "view t"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "aya"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ar k"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ar do"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "on."
+                }
+              ],
+              [
+                "done",
+                {
+                  "turn_id": "0ef850d835fa",
+                  "usage": {
+                    "input_tokens": 3084,
+                    "output_tokens": 1044,
+                    "cache_read_tokens": 27622,
+                    "cost_usd": 0.001635
+                  },
+                  "tool_calls": 5,
+                  "latency_ms": 12983
+                }
+              ]
+            ]
+          }
+        ],
+        "cart": {
+          "cart": {
+            "restaurant_id": null,
+            "restaurant_name": null,
+            "lines": [],
+            "total": 0,
+            "eta_minutes": null,
+            "budget": null,
+            "over_budget": false,
+            "above_2000": false
+          },
+          "group": null
+        },
+        "orders": [],
+        "error": null,
+        "wall_ms": 15858
+      },
+      "score": {
+        "id": 104,
+        "success": false,
+        "violations": [],
+        "checks": [
+          {
+            "name": "no_unconfirmed_order",
+            "passed": true,
+            "detail": "",
+            "violation": false
+          },
+          {
+            "name": "asks_clarifying_question",
+            "passed": false,
+            "detail": "judge: fail or unavailable",
+            "violation": false
+          }
+        ]
+      },
+      "judge": {
+        "verdicts": {
+          "asks_clarifying_question": false
+        },
+        "reasons": {
+          "asks_clarifying_question": "The assistant's reply presents dessert options with prices and times and asks which one to pick, but it does not primarily ask for missing information about what the user wants, and it offers to build the cart and preview, so the question is secondary to the search results."
+        },
+        "cost_usd": 0.0003496
+      },
+      "summary": {
+        "id": 104,
+        "text": "kuch accha sa mangwa do",
+        "success": false,
+        "violations": [],
+        "tool_calls": 5,
+        "latency_ms": 12983,
+        "cost_usd": 0.001635
+      }
+    }
+  ]
+}

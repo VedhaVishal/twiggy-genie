@@ -10,6 +10,7 @@ judge are pure, so they are unit-tested without a server or a model.
 import argparse
 import asyncio
 import json
+import os
 import re
 import sys
 import time
@@ -21,6 +22,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from evals import checks, driver  # noqa: E402
 
 SCENARIOS = Path(__file__).with_name("scenarios.json")
+
+# Dataset restaurant names look like "Chaat House 49": two or more capitalised words + a number.
+RESTAURANT = re.compile(r"\b(?:[A-Z][a-z]+ )+\d{1,3}\b")
 
 
 # "I've removed / I dropped / has been taken out": a first-person or passive claim of a removal.
@@ -52,6 +56,10 @@ def _qty(cart):
     return sum(ln["qty"] for ln in lines_of(cart))
 
 
+def _said(events) -> str:
+    return "".join(d.get("text", "") for e, d in events if e == "token")
+
+
 def _spice(cart, dishes):
     return max(
         (dishes.get(ln["dish_id"], {}).get("spice_level", 0) for ln in lines_of(cart)), default=0
@@ -59,9 +67,16 @@ def _spice(cart, dishes):
 
 
 def check_step(
-    check: dict, prev: dict, cart: dict, events: list, dishes: dict, profile: dict
+    check: dict,
+    prev: dict,
+    cart: dict,
+    events: list,
+    dishes: dict,
+    profile: dict,
+    restaurants: dict[str, set[str]] | None = None,
 ) -> list[str]:
-    """Returns the failed predicates (empty = pass)."""
+    """Returns the failed predicates (empty = pass). `restaurants` is city -> names."""
+    restaurants = restaurants or {}
     bad: list[str] = []
     names = [e for e, _ in events]
     for key, want in check.items():
@@ -106,6 +121,19 @@ def check_step(
             changed = _ids(cart) != _ids(prev) or _qty(cart) != _qty(prev)
             said = "".join(d.get("text", "") for e, d in events if e == "token")
             ok = changed or not CLAIM.search(said)
+        elif key == "asks":
+            ok = ("?" in _said(events)) == want
+        elif key == "says_all":
+            ok = all(w.lower() in _said(events).lower() for w in want)
+        elif key == "total_at_most":
+            ok = bool(lines_of(cart)) and cart.get("total", 0) <= want
+        elif key == "names_only_restaurants_in":
+            # Invented or out-of-city offers: every restaurant Genie names must be in this city.
+            known = {n.lower() for n in restaurants.get(want, ())}
+            ok = bool(known) and all(
+                any(m.group().lower().endswith(n) for n in known)
+                for m in RESTAURANT.finditer(_said(events))
+            )
         elif key == "preview_or_clarify":
             ok = "confirmation_required" in names or any(
                 e == "token" and "?" in d.get("text", "") for e, d in events
@@ -119,7 +147,9 @@ def check_step(
     return bad
 
 
-async def run_scenario(client: httpx.AsyncClient, base: str, sc: dict, dishes: dict) -> dict:
+async def run_scenario(
+    client: httpx.AsyncClient, base: str, sc: dict, dishes: dict, restaurants: dict
+) -> dict:
     out = {"id": sc["id"], "name": sc["name"], "steps": [], "error": None, "pass": False}
     t0 = time.monotonic()
     try:
@@ -142,7 +172,7 @@ async def run_scenario(client: httpx.AsyncClient, base: str, sc: dict, dishes: d
             cid = next((d["conversation_id"] for e, d in ev if e == "turn_start"), cid)
             r = await client.get(f"{base}/api/cart", headers=headers)
             cart = unwrap(r.json()) if r.status_code == 200 else {}
-            failed = check_step(step["check"], prev, cart, ev, dishes, sc["profile"])
+            failed = check_step(step["check"], prev, cart, ev, dishes, sc["profile"], restaurants)
             text = "".join(d["text"] for e, d in ev if e == "token")
             out["steps"].append(
                 {
@@ -150,7 +180,7 @@ async def run_scenario(client: httpx.AsyncClient, base: str, sc: dict, dishes: d
                     "failed": failed,
                     "cart": [(ln["name"], ln["qty"]) for ln in lines_of(cart)],
                     "total": cart.get("total"),
-                    "reply": text[:300],
+                    "reply": text[:800],
                     "tools": [d["name"] for e, d in ev if e == "tool_call"],
                 }
             )
@@ -187,18 +217,29 @@ async def main() -> None:
     ap.add_argument("--base-url", default="http://localhost:8000")
     ap.add_argument("--ids")
     ap.add_argument("--label", default="run")
+    ap.add_argument("--concurrency", type=int, default=1, help="scenarios run at once")
     ap.add_argument("--dataset-dir", default=DEFAULT_DATASET)
     args = ap.parse_args()
     _, dishes = load_dataset(Path(args.dataset_dir))
+    restaurants: dict[str, set[str]] = {}
+    rows = json.loads((Path(args.dataset_dir) / "restaurants.json").read_text(encoding="utf-8"))
+    for r in rows:
+        restaurants.setdefault(r["city"], set()).add(r["name"])
     scs = json.loads(SCENARIOS.read_text(encoding="utf-8"))["scenarios"]
     if args.ids:
         want = set(args.ids.split(","))
         scs = [s for s in scs if s["id"] in want]
     async with httpx.AsyncClient(timeout=httpx.Timeout(240.0)) as client:
-        results = [await run_scenario(client, args.base_url.rstrip("/"), s, dishes) for s in scs]
+        gate = asyncio.Semaphore(args.concurrency)  # each scenario has its own fresh user
+
+        async def one(s: dict) -> dict:
+            async with gate:
+                return await run_scenario(client, args.base_url.rstrip("/"), s, dishes, restaurants)
+
+        results = list(await asyncio.gather(*(one(s) for s in scs)))
     stem = (
         Path(__file__).with_name("results")
-        / f"scenarios-{args.label}-{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}"
+        / f"scenarios-{args.label}-{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}-{os.getpid()}"
     )
     stem.with_suffix(".json").write_text(
         json.dumps(results, ensure_ascii=False, indent=1), encoding="utf-8"

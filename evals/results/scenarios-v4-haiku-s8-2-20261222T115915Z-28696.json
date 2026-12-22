@@ -1,0 +1,42 @@
+[
+ {
+  "id": "S8",
+  "name": "closest alternative when the dish does not exist (Pune, no biryani)",
+  "steps": [
+   {
+    "say": "order 10 paneer biryanis for the office",
+    "failed": [],
+    "cart": [],
+    "total": 0,
+    "reply": "Sorry, I can't order paneer biryani for the office right now. No restaurant near you in Pune serves paneer biryani or any other biryani. The search shows biryani on menus in Chennai, Hyderabad and Mumbai, but those are outside your delivery area.\n\nI haven't added anything to your cart, so nothing has been ordered. If you'd like, I can search for another veg dish for the 10 people, such as a paneer rice dish, a pulao or a thali-style meal. Tell me the cuisine or a per-dish price limit and I'll look for options.",
+    "tools": [
+     "search_restaurants",
+     "search_restaurants"
+    ]
+   },
+   {
+    "say": "yes, preview the closest thing you suggested",
+    "failed": [],
+    "cart": [
+     [
+      "Jeera Rice",
+      10
+     ]
+    ],
+    "total": 2860,
+    "reply": "I added 10 Jeera Rice from Masala Kitchen 17 to your cart and previewed it. It's plain cumin rice, not paneer biryani or a paneer rice dish, since none of those are available near you in Pune.\n\n- **Items:** 10 × Jeera Rice (veg, Jain-friendly), ₹286 each\n- **Total:** ₹2,860\n- **Delivery:** City Centre, Pune, in about 33 minutes\n\nThis order is above ₹2,000 and over your ₹400 budget, so I need a second confirmation. To place it, reply **\"yes ₹2860\"**. Anything else, like a different dish or quantity, I'll change and show a new preview.",
+    "tools": [
+     "search_restaurants",
+     "search_restaurants",
+     "search_restaurants",
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 29016
+ }
+]

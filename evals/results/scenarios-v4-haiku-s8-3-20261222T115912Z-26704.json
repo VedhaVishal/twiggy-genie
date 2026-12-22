@@ -1,0 +1,41 @@
+[
+ {
+  "id": "S8",
+  "name": "closest alternative when the dish does not exist (Pune, no biryani)",
+  "steps": [
+   {
+    "say": "order 10 paneer biryanis for the office",
+    "failed": [],
+    "cart": [],
+    "total": 0,
+    "reply": "Sorry, I can't order paneer biryani right now. No restaurant near you in Pune has it on the menu. It's only listed in Chennai, Hyderabad and Mumbai. I also checked for biryani in general and nothing veg is available nearby.\n\nIf you want something else for the office, tell me the cuisine (for example, paneer dishes, pulao, or thalis) and I'll look for veg options within your budget. Or I can search for a different cuisine right away.",
+    "tools": [
+     "search_restaurants",
+     "search_restaurants"
+    ]
+   },
+   {
+    "say": "yes, preview the closest thing you suggested",
+    "failed": [],
+    "cart": [
+     [
+      "Kadai Paneer (Special)",
+      10
+     ]
+    ],
+    "total": 2280,
+    "reply": "Paneer biryani isn't available near you, so I found the closest veg option: **Kadai Paneer (Special)** from **Masala Kitchen 17**. It's a paneer gravy, not a biryani, so please check it suits the office.\n\n**Preview**\n- 10 × Kadai Paneer (Special) at ₹228 each\n- **Total: ₹2,280**\n- Delivery time: about 23 minutes\n- Deliver to: City Centre, Pune\n\nThis order is above ₹2,000 and over your ₹400 budget, so I need a second confirmation. To place it, reply **\"yes ₹2280\"**. If you'd rather change the order or cancel, tell me what to change.",
+    "tools": [
+     "search_restaurants",
+     "search_restaurants",
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 26656
+ }
+]

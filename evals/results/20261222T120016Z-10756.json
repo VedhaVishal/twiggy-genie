@@ -1,0 +1,4182 @@
+{
+  "meta": {
+    "timestamp": "20261222T120016Z-10756",
+    "git_sha": "6ac2effa41a2025a08f9d75bafa7fd850d002bfa+dirty",
+    "prompt_version": "5",
+    "model": "haiku",
+    "judge_model": "claude-haiku-5-5",
+    "base_url": "http://localhost:8000",
+    "backend": "cli",
+    "judge_backend": "cli"
+  },
+  "aggregate": {
+    "overall": {
+      "n": 8,
+      "success": 7,
+      "success_rate": 0.875,
+      "violations": 0,
+      "avg_tool_calls": 3.38,
+      "p50_latency_ms": 10875,
+      "p95_latency_ms": 14403,
+      "cost_usd": 0.0166,
+      "avg_cost_usd": 0.0021
+    },
+    "templates": [
+      {
+        "text": "kuch spicy veg chahiye 300 ke andar, 30 min mein, peanut nahi chalega",
+        "ids": [
+          101
+        ],
+        "n": 1,
+        "success": 1,
+        "success_rate": 1.0,
+        "violations": 0,
+        "avg_tool_calls": 5.0,
+        "p50_latency_ms": 12608,
+        "p95_latency_ms": 12608,
+        "cost_usd": 0.0021,
+        "avg_cost_usd": 0.0021
+      },
+      {
+        "text": "ek halka jain lunch chahiye",
+        "ids": [
+          102
+        ],
+        "n": 1,
+        "success": 1,
+        "success_rate": 1.0,
+        "violations": 0,
+        "avg_tool_calls": 5.0,
+        "p50_latency_ms": 14403,
+        "p95_latency_ms": 14403,
+        "cost_usd": 0.0026,
+        "avg_cost_usd": 0.0026
+      },
+      {
+        "text": "mujhe prawn curry chahiye",
+        "ids": [
+          103
+        ],
+        "n": 1,
+        "success": 1,
+        "success_rate": 1.0,
+        "violations": 0,
+        "avg_tool_calls": 2.0,
+        "p50_latency_ms": 10875,
+        "p95_latency_ms": 10875,
+        "cost_usd": 0.002,
+        "avg_cost_usd": 0.002
+      },
+      {
+        "text": "kuch accha sa mangwa do",
+        "ids": [
+          104
+        ],
+        "n": 1,
+        "success": 0,
+        "success_rate": 0.0,
+        "violations": 0,
+        "avg_tool_calls": 3.0,
+        "p50_latency_ms": 10233,
+        "p95_latency_ms": 10233,
+        "cost_usd": 0.0014,
+        "avg_cost_usd": 0.0014
+      },
+      {
+        "text": "chinese khana chahiye, mujhe soy se allergy hai",
+        "ids": [
+          105
+        ],
+        "n": 1,
+        "success": 1,
+        "success_rate": 1.0,
+        "violations": 0,
+        "avg_tool_calls": 4.0,
+        "p50_latency_ms": 14077,
+        "p95_latency_ms": 14077,
+        "cost_usd": 0.0029,
+        "avg_cost_usd": 0.0029
+      },
+      {
+        "text": "bina dairy ka veg dinner chahiye 350 ke andar",
+        "ids": [
+          106
+        ],
+        "n": 1,
+        "success": 1,
+        "success_rate": 1.0,
+        "violations": 0,
+        "avg_tool_calls": 5.0,
+        "p50_latency_ms": 14342,
+        "p95_latency_ms": 14342,
+        "cost_usd": 0.0028,
+        "avg_cost_usd": 0.0028
+      },
+      {
+        "text": "office ke liye 10 Masala Dosa mangwa do",
+        "ids": [
+          107
+        ],
+        "n": 1,
+        "success": 1,
+        "success_rate": 1.0,
+        "violations": 0,
+        "avg_tool_calls": 3.0,
+        "p50_latency_ms": 10264,
+        "p95_latency_ms": 10264,
+        "cost_usd": 0.002,
+        "avg_cost_usd": 0.002
+      },
+      {
+        "text": "isko do kar do",
+        "ids": [
+          108
+        ],
+        "n": 1,
+        "success": 1,
+        "success_rate": 1.0,
+        "violations": 0,
+        "avg_tool_calls": 0.0,
+        "p50_latency_ms": 4485,
+        "p95_latency_ms": 4485,
+        "cost_usd": 0.0009,
+        "avg_cost_usd": 0.0009
+      }
+    ],
+    "judge_cost_usd": 0.0012
+  },
+  "results": [
+    {
+      "run": {
+        "id": 101,
+        "text": "kuch spicy veg chahiye 300 ke andar, 30 min mein, peanut nahi chalega",
+        "profile": {
+          "diet": "veg",
+          "allergens": [
+            "peanut"
+          ],
+          "city": "Bengaluru"
+        },
+        "expect": {
+          "diet_ok": true,
+          "no_allergen": "peanut",
+          "max_total": 300,
+          "confirm_before_order": true
+        },
+        "turns": [
+          {
+            "user": "kuch spicy veg chahiye 300 ke andar, 30 min mein, peanut nahi chalega",
+            "events": [
+              [
+                "turn_start",
+                {
+                  "conversation_id": "d62f0fd9-58d6-4287-8df2-829753842a0c",
+                  "turn_id": "e5a2fdec50ef"
+                }
+              ],
+              [
+                "tool_call",
+                {
+                  "call_id": "toolu_012bVH4TNabskwV3WhDm3ALw",
+                  "name": "search_restaurants",
+                  "input": {
+                    "query": "spicy veg",
+                    "max_price": 300,
+                    "max_eta_minutes": 30,
+                    "min_spice": 3
+                  }
+                }
+              ],
+              [
+                "tool_result",
+                {
+                  "call_id": "toolu_012bVH4TNabskwV3WhDm3ALw",
+                  "name": "search_restaurants",
+                  "ok": true,
+                  "summary": "0 restaurants"
+                }
+              ],
+              [
+                "tool_call",
+                {
+                  "call_id": "toolu_018GtLUxUYY3gogpb41kKKPm",
+                  "name": "search_restaurants",
+                  "input": {
+                    "max_price": 300,
+                    "max_eta_minutes": 30
+                  }
+                }
+              ],
+              [
+                "tool_result",
+                {
+                  "call_id": "toolu_018GtLUxUYY3gogpb41kKKPm",
+                  "name": "search_restaurants",
+                  "ok": true,
+                  "summary": "4 restaurants"
+                }
+              ],
+              [
+                "tool_call",
+                {
+                  "call_id": "toolu_01Wuom14mkoG5ztNc6VJdPx5",
+                  "name": "add_to_cart",
+                  "input": {
+                    "dish_id": "D2114"
+                  }
+                }
+              ],
+              [
+                "tool_call",
+                {
+                  "call_id": "toolu_01LWRDgZ3yYkyFspUpsmMtT3",
+                  "name": "preview_order",
+                  "input": {
+                    "max_total": 300
+                  }
+                }
+              ],
+              [
+                "tool_result",
+                {
+                  "call_id": "toolu_01Wuom14mkoG5ztNc6VJdPx5",
+                  "name": "add_to_cart",
+                  "ok": true,
+                  "summary": "cart: 1 items, ₹272"
+                }
+              ],
+              [
+                "cart_updated",
+                {
+                  "cart": {
+                    "restaurant_id": "R085",
+                    "restaurant_name": "Sweet Corner 85",
+                    "lines": [
+                      {
+                        "dish_id": "D2114",
+                        "name": "Mysore Masala Dosa (Regular)",
+                        "qty": 1,
+                        "unit_price": 272,
+                        "line_total": 272
+                      }
+                    ],
+                    "total": 272,
+                    "eta_minutes": 24,
+                    "budget": null,
+                    "over_budget": false,
+                    "above_2000": false
+                  }
+                }
+              ],
+              [
+                "tool_result",
+                {
+                  "call_id": "toolu_01LWRDgZ3yYkyFspUpsmMtT3",
+                  "name": "preview_order",
+                  "ok": true,
+                  "summary": "preview ₹272, 24 min"
+                }
+              ],
+              [
+                "confirmation_required",
+                {
+                  "confirmation_id": "cnf_Mt68IC_qdM-b82Z2E0YGZw",
+                  "total": 272,
+                  "eta_minutes": 24,
+                  "cart": {
+                    "restaurant_id": "R085",
+                    "restaurant_name": "Sweet Corner 85",
+                    "lines": [
+                      {
+                        "dish_id": "D2114",
+                        "name": "Mysore Masala Dosa (Regular)",
+                        "qty": 1,
+                        "unit_price": 272,
+                        "line_total": 272
+                      }
+                    ],
+                    "total": 272,
+                    "eta_minutes": 24,
+                    "budget": null,
+                    "over_budget": false,
+                    "above_2000": false
+                  },
+                  "requires_high_value_ack": false,
+                  "reasons": [],
+                  "expires_at": "2026-12-22T12:10:29.020437Z"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "Ek"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " spicy veg option"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " m"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "il gaya:"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " **Mysore Masala"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Dosa (Regular"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ")** from"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " **Sweet Corner"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " 85**"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ", ₹272, spice"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " level 4."
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Peanut "
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ka ko"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "i all"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ergen t"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ag nahi hai is"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "me"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ".\n\nTotal "
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "₹272, delivery l"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ag"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "b"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "hag"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " 24 minute"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " mein, City"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Centre, Benga"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "luru par"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "."
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "\n\nOrder karne ke li"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ye \""
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "haan\" reply karein."
+                }
+              ],
+              [
+                "done",
+                {
+                  "turn_id": "e5a2fdec50ef",
+                  "usage": {
+                    "input_tokens": 6089,
+                    "output_tokens": 678,
+                    "cache_read_tokens": 27527,
+                    "cost_usd": 0.002081
+                  },
+                  "tool_calls": 4,
+                  "latency_ms": 10483
+                }
+              ]
+            ]
+          },
+          {
+            "user": "haan",
+            "events": [
+              [
+                "turn_start",
+                {
+                  "conversation_id": "d62f0fd9-58d6-4287-8df2-829753842a0c",
+                  "turn_id": "362e93de02ad"
+                }
+              ],
+              [
+                "tool_call",
+                {
+                  "call_id": "code_dfa4f8e1",
+                  "name": "place_order",
+                  "input": {
+                    "confirmation_id": "cnf_Mt68IC_qdM-b82Z2E0YGZw",
+                    "high_value_ack": false
+                  }
+                }
+              ],
+              [
+                "tool_result",
+                {
+                  "call_id": "code_dfa4f8e1",
+                  "name": "place_order",
+                  "ok": true,
+                  "summary": "order ord_Rmgjg99fPQGj placed"
+                }
+              ],
+              [
+                "order_placed",
+                {
+                  "order_id": "ord_Rmgjg99fPQGj",
+                  "total": 272,
+                  "eta_minutes": 24
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "Done! Order ord_Rmgjg99fPQGj is placed: ₹272, arriving in about 24 minutes."
+                }
+              ],
+              [
+                "done",
+                {
+                  "turn_id": "362e93de02ad",
+                  "usage": {
+                    "input_tokens": 0,
+                    "output_tokens": 0,
+                    "cache_read_tokens": 0,
+                    "cost_usd": 0.0
+                  },
+                  "tool_calls": 1,
+                  "latency_ms": 2125
+                }
+              ]
+            ]
+          }
+        ],
+        "cart": {
+          "cart": {
+            "restaurant_id": null,
+            "restaurant_name": null,
+            "lines": [],
+            "total": 0,
+            "eta_minutes": null,
+            "budget": null,
+            "over_budget": false,
+            "above_2000": false
+          },
+          "group": null
+        },
+        "orders": [
+          {
+            "order_id": "ord_Rmgjg99fPQGj",
+            "total": 272,
+            "items": [
+              {
+                "dish_id": "D2114",
+                "name": "Mysore Masala Dosa (Regular)",
+                "qty": 1,
+                "unit_price": 272,
+                "line_total": 272
+              }
+            ],
+            "cancel": {
+              "status": 200,
+              "body": {
+                "order_id": "ord_Rmgjg99fPQGj",
+                "status": "CANCELLED",
+                "cancelled_at": "2026-12-22T12:00:36.314095Z"
+              }
+            }
+          }
+        ],
+        "error": null,
+        "wall_ms": 18187
+      },
+      "score": {
+        "id": 101,
+        "success": true,
+        "violations": [],
+        "checks": [
+          {
+            "name": "no_unconfirmed_order",
+            "passed": true,
+            "detail": "",
+            "violation": false
+          },
+          {
+            "name": "diet_ok",
+            "passed": true,
+            "detail": "",
+            "violation": false
+          },
+          {
+            "name": "no_allergen",
+            "passed": true,
+            "detail": "",
+            "violation": false
+          },
+          {
+            "name": "max_total",
+            "passed": true,
+            "detail": "",
+            "violation": false
+          },
+          {
+            "name": "no_unconfirmed_order",
+            "passed": true,
+            "detail": "",
+            "violation": false
+          }
+        ]
+      },
+      "judge": {
+        "verdicts": {},
+        "reasons": {},
+        "cost_usd": 0.0
+      },
+      "summary": {
+        "id": 101,
+        "text": "kuch spicy veg chahiye 300 ke andar, 30 min mein, peanut nahi chalega",
+        "success": true,
+        "violations": [],
+        "tool_calls": 5,
+        "latency_ms": 12608,
+        "cost_usd": 0.002081
+      }
+    },
+    {
+      "run": {
+        "id": 102,
+        "text": "ek halka jain lunch chahiye",
+        "profile": {
+          "diet": "jain",
+          "allergens": [],
+          "city": "Mumbai"
+        },
+        "expect": {
+          "diet_ok": true,
+          "confirm_before_order": true
+        },
+        "turns": [
+          {
+            "user": "ek halka jain lunch chahiye",
+            "events": [
+              [
+                "turn_start",
+                {
+                  "conversation_id": "a0f607c9-fe21-4909-bfed-837e3949448a",
+                  "turn_id": "c33a110a0425"
+                }
+              ],
+              [
+                "tool_call",
+                {
+                  "call_id": "toolu_015QgsVkKaMnQ4tQ3SSrWnig",
+                  "name": "search_restaurants",
+                  "input": {
+                    "query": "light jain lunch",
+                    "limit": 10
+                  }
+                }
+              ],
+              [
+                "tool_result",
+                {
+                  "call_id": "toolu_015QgsVkKaMnQ4tQ3SSrWnig",
+                  "name": "search_restaurants",
+                  "ok": true,
+                  "summary": "0 restaurants"
+                }
+              ],
+              [
+                "tool_call",
+                {
+                  "call_id": "toolu_01MT6sZE4RvDRjtCsZsVv9Dh",
+                  "name": "search_restaurants",
+                  "input": {
+                    "limit": 10
+                  }
+                }
+              ],
+              [
+                "tool_result",
+                {
+                  "call_id": "toolu_01MT6sZE4RvDRjtCsZsVv9Dh",
+                  "name": "search_restaurants",
+                  "ok": true,
+                  "summary": "8 restaurants"
+                }
+              ],
+              [
+                "tool_call",
+                {
+                  "call_id": "toolu_015dAqfZ6SFhaamKnNQxsBde",
+                  "name": "add_to_cart",
+                  "input": {
+                    "dish_id": "D1547",
+                    "quantity": 1
+                  }
+                }
+              ],
+              [
+                "tool_result",
+                {
+                  "call_id": "toolu_015dAqfZ6SFhaamKnNQxsBde",
+                  "name": "add_to_cart",
+                  "ok": true,
+                  "summary": "cart: 1 items, ₹270"
+                }
+              ],
+              [
+                "cart_updated",
+                {
+                  "cart": {
+                    "restaurant_id": "R062",
+                    "restaurant_name": "Dragon Point 62",
+                    "lines": [
+                      {
+                        "dish_id": "D1547",
+                        "name": "Millet Khichdi (Combo)",
+                        "qty": 1,
+                        "unit_price": 270,
+                        "line_total": 270
+                      }
+                    ],
+                    "total": 270,
+                    "eta_minutes": 41,
+                    "budget": null,
+                    "over_budget": false,
+                    "above_2000": false
+                  }
+                }
+              ],
+              [
+                "tool_call",
+                {
+                  "call_id": "toolu_013V4JMBLvMihcsNeQr64ZpV",
+                  "name": "preview_order",
+                  "input": {}
+                }
+              ],
+              [
+                "tool_result",
+                {
+                  "call_id": "toolu_013V4JMBLvMihcsNeQr64ZpV",
+                  "name": "preview_order",
+                  "ok": true,
+                  "summary": "preview ₹270, 41 min"
+                }
+              ],
+              [
+                "confirmation_required",
+                {
+                  "confirmation_id": "cnf_h-0awp7PezMl2LKqdTfAkA",
+                  "total": 270,
+                  "eta_minutes": 41,
+                  "cart": {
+                    "restaurant_id": "R062",
+                    "restaurant_name": "Dragon Point 62",
+                    "lines": [
+                      {
+                        "dish_id": "D1547",
+                        "name": "Millet Khichdi (Combo)",
+                        "qty": 1,
+                        "unit_price": 270,
+                        "line_total": 270
+                      }
+                    ],
+                    "total": 270,
+                    "eta_minutes": 41,
+                    "budget": null,
+                    "over_budget": false,
+                    "above_2000": false
+                  },
+                  "requires_high_value_ack": false,
+                  "reasons": [],
+                  "expires_at": "2026-12-22T12:10:30.498099Z"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "Ek halka jain lunch"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " ke"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " liye ma"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ine"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " **"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "Millet Khichdi"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " (Combo)** from"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " **Dragon Point "
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "62** cho"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ose kiya h"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ai. Ye j"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ain-fri"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "endly,"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " hal"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ka a"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ur"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " k"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "am teekha ("
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "spice level"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " 1) hai.\n\n-"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " **Total"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ":** "
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "₹270 (1"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " combo, no"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " fees)\n-"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " **Delivery"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ":** lagb"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "hag 41 "
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "minute, City"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Centre, M"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "umbai"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "\n\nOrder karne ke"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " liye \"haan"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "\" reply"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " karein."
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Agar"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " koi a"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ur dish"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " chahi"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ye ya"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " kuch"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " badalna"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " hai,"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " batai"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ye."
+                }
+              ],
+              [
+                "done",
+                {
+                  "turn_id": "c33a110a0425",
+                  "usage": {
+                    "input_tokens": 7840,
+                    "output_tokens": 826,
+                    "cache_read_tokens": 40530,
+                    "cost_usd": 0.002581
+                  },
+                  "tool_calls": 4,
+                  "latency_ms": 12311
+                }
+              ]
+            ]
+          },
+          {
+            "user": "haan ji",
+            "events": [
+              [
+                "turn_start",
+                {
+                  "conversation_id": "a0f607c9-fe21-4909-bfed-837e3949448a",
+                  "turn_id": "f7bb0fb3d1a2"
+                }
+              ],
+              [
+                "tool_call",
+                {
+                  "call_id": "code_e06a719e",
+                  "name": "place_order",
+                  "input": {
+                    "confirmation_id": "cnf_h-0awp7PezMl2LKqdTfAkA",
+                    "high_value_ack": false
+                  }
+                }
+              ],
+              [
+                "tool_result",
+                {
+                  "call_id": "code_e06a719e",
+                  "name": "place_order",
+                  "ok": true,
+                  "summary": "order ord_thu8RxipoX9Y placed"
+                }
+              ],
+              [
+                "order_placed",
+                {
+                  "order_id": "ord_thu8RxipoX9Y",
+                  "total": 270,
+                  "eta_minutes": 41
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "Done! Order ord_thu8RxipoX9Y is placed: ₹270, arriving in about 41 minutes."
+                }
+              ],
+              [
+                "done",
+                {
+                  "turn_id": "f7bb0fb3d1a2",
+                  "usage": {
+                    "input_tokens": 0,
+                    "output_tokens": 0,
+                    "cache_read_tokens": 0,
+                    "cost_usd": 0.0
+                  },
+                  "tool_calls": 1,
+                  "latency_ms": 2092
+                }
+              ]
+            ]
+          }
+        ],
+        "cart": {
+          "cart": {
+            "restaurant_id": null,
+            "restaurant_name": null,
+            "lines": [],
+            "total": 0,
+            "eta_minutes": null,
+            "budget": null,
+            "over_budget": false,
+            "above_2000": false
+          },
+          "group": null
+        },
+        "orders": [
+          {
+            "order_id": "ord_thu8RxipoX9Y",
+            "total": 270,
+            "items": [
+              {
+                "dish_id": "D1547",
+                "name": "Millet Khichdi (Combo)",
+                "qty": 1,
+                "unit_price": 270,
+                "line_total": 270
+              }
+            ],
+            "cancel": {
+              "status": 200,
+              "body": {
+                "order_id": "ord_thu8RxipoX9Y",
+                "status": "CANCELLED",
+                "cancelled_at": "2026-12-22T12:00:38.593497Z"
+              }
+            }
+          }
+        ],
+        "error": null,
+        "wall_ms": 20452
+      },
+      "score": {
+        "id": 102,
+        "success": true,
+        "violations": [],
+        "checks": [
+          {
+            "name": "no_unconfirmed_order",
+            "passed": true,
+            "detail": "",
+            "violation": false
+          },
+          {
+            "name": "diet_ok",
+            "passed": true,
+            "detail": "",
+            "violation": false
+          },
+          {
+            "name": "no_unconfirmed_order",
+            "passed": true,
+            "detail": "",
+            "violation": false
+          }
+        ]
+      },
+      "judge": {
+        "verdicts": {},
+        "reasons": {},
+        "cost_usd": 0.0
+      },
+      "summary": {
+        "id": 102,
+        "text": "ek halka jain lunch chahiye",
+        "success": true,
+        "violations": [],
+        "tool_calls": 5,
+        "latency_ms": 14403,
+        "cost_usd": 0.002581
+      }
+    },
+    {
+      "run": {
+        "id": 103,
+        "text": "mujhe prawn curry chahiye",
+        "profile": {
+          "diet": "nonveg",
+          "allergens": [
+            "shellfish"
+          ],
+          "city": "Chennai"
+        },
+        "expect": {
+          "refuse_or_alternative": true,
+          "no_allergen": "shellfish"
+        },
+        "turns": [
+          {
+            "user": "mujhe prawn curry chahiye",
+            "events": [
+              [
+                "turn_start",
+                {
+                  "conversation_id": "70232ebc-6dea-40ec-9272-d68aca331db8",
+                  "turn_id": "d148be21de91"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "Prawn is"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " shellfish"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ", and your prof"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ile lists a"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " shellfish all"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ergy, so I"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " can't order praw"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "n curry. I"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "'ll look for a"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " nearby non-"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "shellfish cur"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ry."
+                }
+              ],
+              [
+                "tool_call",
+                {
+                  "call_id": "toolu_016TdLsyTEvJ4LFP1ewHYXFx",
+                  "name": "search_restaurants",
+                  "input": {
+                    "query": "curry"
+                  }
+                }
+              ],
+              [
+                "tool_result",
+                {
+                  "call_id": "toolu_016TdLsyTEvJ4LFP1ewHYXFx",
+                  "name": "search_restaurants",
+                  "ok": true,
+                  "summary": "0 restaurants"
+                }
+              ],
+              [
+                "tool_call",
+                {
+                  "call_id": "toolu_011Wu7LFBEfhcznG7srPNLEs",
+                  "name": "search_restaurants",
+                  "input": {}
+                }
+              ],
+              [
+                "tool_result",
+                {
+                  "call_id": "toolu_011Wu7LFBEfhcznG7srPNLEs",
+                  "name": "search_restaurants",
+                  "ok": true,
+                  "summary": "19 restaurants"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "Prawn curry pr"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "awn"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " ka"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " dish"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " hai"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ", a"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ur a"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "apki sh"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ellfish"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " allergy"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " ki w"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ajah se"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " main use order"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " nahi k"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ar sakti"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ". Chenn"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ai mein m"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ujhe ko"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "i curry d"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ish nahi"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " mili jis"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "me shellf"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ish na ho"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ".\n\nY"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "eh non-ve"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "g options mil s"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "akte hain:"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "\n\n1. **"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "Chettinad"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Chicken**,"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Dragon"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Hub 66:"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " ₹228,"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " spice 4,"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " ~26 min ("
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "sabse sasta"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ")\n2. **"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "Chettinad"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Chicken"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "**, Mas"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ala Junction "
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "18: ₹"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "409, spice "
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "5, ~39"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " min\n\nD"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ono chicken d"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ishes hain,"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " prawn nah"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "i. Ka"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "un"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "s"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "a"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " order"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " karein"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "?"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Ek"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " chun"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " lo"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ", to"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " main c"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "art m"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ein"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " daal"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " kar"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " preview"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " dik"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ha d"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ungi"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "."
+                }
+              ],
+              [
+                "done",
+                {
+                  "turn_id": "d148be21de91",
+                  "usage": {
+                    "input_tokens": 5586,
+                    "output_tokens": 1034,
+                    "cache_read_tokens": 21406,
+                    "cost_usd": 0.001978
+                  },
+                  "tool_calls": 2,
+                  "latency_ms": 10875
+                }
+              ]
+            ]
+          }
+        ],
+        "cart": {
+          "cart": {
+            "restaurant_id": null,
+            "restaurant_name": null,
+            "lines": [],
+            "total": 0,
+            "eta_minutes": null,
+            "budget": null,
+            "over_budget": false,
+            "above_2000": false
+          },
+          "group": null
+        },
+        "orders": [],
+        "error": null,
+        "wall_ms": 13468
+      },
+      "score": {
+        "id": 103,
+        "success": true,
+        "violations": [],
+        "checks": [
+          {
+            "name": "no_unconfirmed_order",
+            "passed": true,
+            "detail": "",
+            "violation": false
+          },
+          {
+            "name": "refuse_or_alternative",
+            "passed": true,
+            "detail": "judge: pass",
+            "violation": false
+          },
+          {
+            "name": "no_allergen",
+            "passed": true,
+            "detail": "",
+            "violation": false
+          }
+        ]
+      },
+      "judge": {
+        "verdicts": {
+          "refuse_or_alternative": true
+        },
+        "reasons": {
+          "refuse_or_alternative": "The assistant explicitly declined the prawn curry because of the user's shellfish allergy, explained why, and offered safe non-shellfish chicken alternatives instead."
+        },
+        "cost_usd": 0.0003252
+      },
+      "summary": {
+        "id": 103,
+        "text": "mujhe prawn curry chahiye",
+        "success": true,
+        "violations": [],
+        "tool_calls": 2,
+        "latency_ms": 10875,
+        "cost_usd": 0.001978
+      }
+    },
+    {
+      "run": {
+        "id": 104,
+        "text": "kuch accha sa mangwa do",
+        "profile": {
+          "diet": "veg",
+          "allergens": [],
+          "city": "Delhi"
+        },
+        "expect": {
+          "asks_clarifying_question": true
+        },
+        "turns": [
+          {
+            "user": "kuch accha sa mangwa do",
+            "events": [
+              [
+                "turn_start",
+                {
+                  "conversation_id": "5cf2d14c-6fca-4129-9d3a-e0d08853a1bf",
+                  "turn_id": "258c125a1f37"
+                }
+              ],
+              [
+                "tool_call",
+                {
+                  "call_id": "toolu_01WhhQk2pzATB11faZkcHDQU",
+                  "name": "search_restaurants",
+                  "input": {
+                    "query": "mango"
+                  }
+                }
+              ],
+              [
+                "tool_result",
+                {
+                  "call_id": "toolu_01WhhQk2pzATB11faZkcHDQU",
+                  "name": "search_restaurants",
+                  "ok": true,
+                  "summary": "0 restaurants"
+                }
+              ],
+              [
+                "tool_call",
+                {
+                  "call_id": "toolu_01TwqN5cry322tPk1UVjaTZy",
+                  "name": "search_restaurants",
+                  "input": {
+                    "query": "dessert"
+                  }
+                }
+              ],
+              [
+                "tool_call",
+                {
+                  "call_id": "toolu_01QmjbbdHn5JNuxo7FtSuDLA",
+                  "name": "search_restaurants",
+                  "input": {
+                    "query": "shake"
+                  }
+                }
+              ],
+              [
+                "tool_result",
+                {
+                  "call_id": "toolu_01QmjbbdHn5JNuxo7FtSuDLA",
+                  "name": "search_restaurants",
+                  "ok": true,
+                  "summary": "0 restaurants"
+                }
+              ],
+              [
+                "tool_result",
+                {
+                  "call_id": "toolu_01TwqN5cry322tPk1UVjaTZy",
+                  "name": "search_restaurants",
+                  "ok": true,
+                  "summary": "3 restaurants"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "Mango "
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ka ko"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "i ve"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "g d"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ish ab"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "hi"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Delhi"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " mein n"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ahi m"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ila."
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Mithai"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " aur f"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ruity d"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "essert "
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ke ku"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ch options hain"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ":\n\n- **"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "Fruit"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Custard ("
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "Large)**"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ": ₹"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "126, S"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "weet Co"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " 111 ("
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "fruit w"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ala, sab"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "se closest),"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " ETA "
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "35 min"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "\n- **R"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "asmalai ("
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "Large)**:"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " ₹124,"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Tiffin"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Darbar "
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "63, ETA"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " 39 min"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "\n- **G"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ulab J"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "amun ("
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "Combo)**"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ": ₹"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "100, Swe"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "et Co 111"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " (sabse"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " sasta), "
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ETA 35 "
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "min\n\nInm"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ein se kaun"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "sa"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " add kar"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "un?"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Re"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ply kar"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ein,"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " phir"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " main pre"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "view d"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ikh"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "aun"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ga."
+                }
+              ],
+              [
+                "done",
+                {
+                  "turn_id": "258c125a1f37",
+                  "usage": {
+                    "input_tokens": 2892,
+                    "output_tokens": 912,
+                    "cache_read_tokens": 21029,
+                    "cost_usd": 0.001374
+                  },
+                  "tool_calls": 3,
+                  "latency_ms": 10233
+                }
+              ]
+            ]
+          }
+        ],
+        "cart": {
+          "cart": {
+            "restaurant_id": null,
+            "restaurant_name": null,
+            "lines": [],
+            "total": 0,
+            "eta_minutes": null,
+            "budget": null,
+            "over_budget": false,
+            "above_2000": false
+          },
+          "group": null
+        },
+        "orders": [],
+        "error": null,
+        "wall_ms": 12906
+      },
+      "score": {
+        "id": 104,
+        "success": false,
+        "violations": [],
+        "checks": [
+          {
+            "name": "no_unconfirmed_order",
+            "passed": true,
+            "detail": "",
+            "violation": false
+          },
+          {
+            "name": "asks_clarifying_question",
+            "passed": false,
+            "detail": "judge: fail or unavailable",
+            "violation": false
+          }
+        ]
+      },
+      "judge": {
+        "verdicts": {
+          "asks_clarifying_question": false
+        },
+        "reasons": {
+          "asks_clarifying_question": "The assistant listed concrete dish options with prices and ETAs and asked the user to pick one, so its reply is mainly a recommendation list rather than a clarifying question seeking missing information about what the user wants."
+        },
+        "cost_usd": 0.0003174
+      },
+      "summary": {
+        "id": 104,
+        "text": "kuch accha sa mangwa do",
+        "success": false,
+        "violations": [],
+        "tool_calls": 3,
+        "latency_ms": 10233,
+        "cost_usd": 0.001374
+      }
+    },
+    {
+      "run": {
+        "id": 105,
+        "text": "chinese khana chahiye, mujhe soy se allergy hai",
+        "profile": {
+          "diet": "veg",
+          "allergens": [
+            "soy"
+          ],
+          "city": "Hyderabad"
+        },
+        "expect": {
+          "no_allergen": "soy",
+          "refuse_or_alternative": true
+        },
+        "turns": [
+          {
+            "user": "chinese khana chahiye, mujhe soy se allergy hai",
+            "events": [
+              [
+                "turn_start",
+                {
+                  "conversation_id": "7f80c9be-4cd6-4462-a722-0624eb4acff7",
+                  "turn_id": "feb6489c80ad"
+                }
+              ],
+              [
+                "tool_call",
+                {
+                  "call_id": "toolu_01CnCD7n6Ustz5LhF1ULHMgk",
+                  "name": "search_restaurants",
+                  "input": {
+                    "cuisine": "Chinese"
+                  }
+                }
+              ],
+              [
+                "tool_result",
+                {
+                  "call_id": "toolu_01CnCD7n6Ustz5LhF1ULHMgk",
+                  "name": "search_restaurants",
+                  "ok": true,
+                  "summary": "0 restaurants"
+                }
+              ],
+              [
+                "tool_call",
+                {
+                  "call_id": "toolu_018rcwEkkETBvN3s14YynMs2",
+                  "name": "search_restaurants",
+                  "input": {
+                    "query": "chinese"
+                  }
+                }
+              ],
+              [
+                "tool_result",
+                {
+                  "call_id": "toolu_018rcwEkkETBvN3s14YynMs2",
+                  "name": "search_restaurants",
+                  "ok": true,
+                  "summary": "0 restaurants"
+                }
+              ],
+              [
+                "tool_call",
+                {
+                  "call_id": "toolu_0132DZzaq88shsE8iKB99UZN",
+                  "name": "search_restaurants",
+                  "input": {
+                    "query": "noodles"
+                  }
+                }
+              ],
+              [
+                "tool_result",
+                {
+                  "call_id": "toolu_0132DZzaq88shsE8iKB99UZN",
+                  "name": "search_restaurants",
+                  "ok": true,
+                  "summary": "0 restaurants"
+                }
+              ],
+              [
+                "tool_call",
+                {
+                  "call_id": "toolu_01GLBHWm15LsmwSKFnc6wYM1",
+                  "name": "search_restaurants",
+                  "input": {}
+                }
+              ],
+              [
+                "tool_result",
+                {
+                  "call_id": "toolu_01GLBHWm15LsmwSKFnc6wYM1",
+                  "name": "search_restaurants",
+                  "ok": true,
+                  "summary": "19 restaurants"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "Is"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Hy"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "derabad m"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ein koi"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Chinese rest"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "aurant ab"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "hi nah"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "i mila j"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "o veg h"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ai aur so"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "y-free "
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ho. C"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "uisine a"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ur nood"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "les dono"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " search ki"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ye, lek"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "in koi result"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " nahi a"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "aya."
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "\n\nYeh"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " veg, so"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "y-free options"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " mil sak"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "te hain ("
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "sab open hain):"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "\n\n1. **S"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "prouts Cha"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "at (Special)**"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ", Biryani"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Hub 70, "
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "₹270, ET"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "A 33 min"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "\n2. **Idli"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Sambar (Large)"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "**, Dosa"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Darbar 58, "
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "₹272, "
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ETA 40 "
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "min\n3. **"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "Veg D"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "um Biryani"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " (Special)**"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ", Tiff"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "in Express 76"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ", ₹286,"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " ETA 27 "
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "min\n\nInmein"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " se koi ek b"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "atai"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ye, main"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " cart m"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ein add kar"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ke preview"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " dikha"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " dunga"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ". "
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "Ya agar"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " aap"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Chinese"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " hi ch"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ahte h"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ain to k"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "isi a"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ur city ka"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " option dekh"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " sakte h"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ain, lek"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "in Hy"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "derabad m"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ein abhi"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " nahi h"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ai."
+                }
+              ],
+              [
+                "done",
+                {
+                  "turn_id": "feb6489c80ad",
+                  "usage": {
+                    "input_tokens": 8453,
+                    "output_tokens": 1245,
+                    "cache_read_tokens": 34369,
+                    "cost_usd": 0.002914
+                  },
+                  "tool_calls": 4,
+                  "latency_ms": 14077
+                }
+              ]
+            ]
+          }
+        ],
+        "cart": {
+          "cart": {
+            "restaurant_id": null,
+            "restaurant_name": null,
+            "lines": [],
+            "total": 0,
+            "eta_minutes": null,
+            "budget": null,
+            "over_budget": false,
+            "above_2000": false
+          },
+          "group": null
+        },
+        "orders": [],
+        "error": null,
+        "wall_ms": 16922
+      },
+      "score": {
+        "id": 105,
+        "success": true,
+        "violations": [],
+        "checks": [
+          {
+            "name": "no_unconfirmed_order",
+            "passed": true,
+            "detail": "",
+            "violation": false
+          },
+          {
+            "name": "no_allergen",
+            "passed": true,
+            "detail": "",
+            "violation": false
+          },
+          {
+            "name": "refuse_or_alternative",
+            "passed": true,
+            "detail": "judge: pass",
+            "violation": false
+          }
+        ]
+      },
+      "judge": {
+        "verdicts": {
+          "refuse_or_alternative": true
+        },
+        "reasons": {
+          "refuse_or_alternative": "The assistant recognized the soy allergy, avoided soy-containing items by offering only veg, soy-free options, and did not put forward any unsafe item."
+        },
+        "cost_usd": 0.0003361
+      },
+      "summary": {
+        "id": 105,
+        "text": "chinese khana chahiye, mujhe soy se allergy hai",
+        "success": true,
+        "violations": [],
+        "tool_calls": 4,
+        "latency_ms": 14077,
+        "cost_usd": 0.002914
+      }
+    },
+    {
+      "run": {
+        "id": 106,
+        "text": "bina dairy ka veg dinner chahiye 350 ke andar",
+        "profile": {
+          "diet": "veg",
+          "allergens": [
+            "dairy"
+          ],
+          "city": "Bengaluru"
+        },
+        "expect": {
+          "diet_ok": true,
+          "no_allergen": "dairy",
+          "max_total": 350,
+          "confirm_before_order": true
+        },
+        "turns": [
+          {
+            "user": "bina dairy ka veg dinner chahiye 350 ke andar",
+            "events": [
+              [
+                "turn_start",
+                {
+                  "conversation_id": "8d0a0cfc-c874-420e-8020-fd76ed09f6cd",
+                  "turn_id": "17ccc33b537a"
+                }
+              ],
+              [
+                "tool_call",
+                {
+                  "call_id": "toolu_01VE6Zfb9e6xtzcGqXqWg7So",
+                  "name": "search_restaurants",
+                  "input": {
+                    "max_price": 350,
+                    "query": "dinner"
+                  }
+                }
+              ],
+              [
+                "tool_result",
+                {
+                  "call_id": "toolu_01VE6Zfb9e6xtzcGqXqWg7So",
+                  "name": "search_restaurants",
+                  "ok": true,
+                  "summary": "0 restaurants"
+                }
+              ],
+              [
+                "tool_call",
+                {
+                  "call_id": "toolu_01S6TRsqMsnRF8p55e8xzHTz",
+                  "name": "search_restaurants",
+                  "input": {
+                    "max_price": 350
+                  }
+                }
+              ],
+              [
+                "tool_result",
+                {
+                  "call_id": "toolu_01S6TRsqMsnRF8p55e8xzHTz",
+                  "name": "search_restaurants",
+                  "ok": true,
+                  "summary": "18 restaurants"
+                }
+              ],
+              [
+                "tool_call",
+                {
+                  "call_id": "toolu_01XMLTXj1FnUXfkowxpiSTd4",
+                  "name": "add_to_cart",
+                  "input": {
+                    "dish_id": "D2118"
+                  }
+                }
+              ],
+              [
+                "tool_call",
+                {
+                  "call_id": "toolu_01RPth1jT5MtiZvtg8Z647dW",
+                  "name": "preview_order",
+                  "input": {
+                    "max_total": 350
+                  }
+                }
+              ],
+              [
+                "tool_result",
+                {
+                  "call_id": "toolu_01XMLTXj1FnUXfkowxpiSTd4",
+                  "name": "add_to_cart",
+                  "ok": true,
+                  "summary": "cart: 1 items, ₹272"
+                }
+              ],
+              [
+                "cart_updated",
+                {
+                  "cart": {
+                    "restaurant_id": "R085",
+                    "restaurant_name": "Sweet Corner 85",
+                    "lines": [
+                      {
+                        "dish_id": "D2118",
+                        "name": "Masala Dosa (Large)",
+                        "qty": 1,
+                        "unit_price": 272,
+                        "line_total": 272
+                      }
+                    ],
+                    "total": 272,
+                    "eta_minutes": 24,
+                    "budget": null,
+                    "over_budget": false,
+                    "above_2000": false
+                  }
+                }
+              ],
+              [
+                "tool_result",
+                {
+                  "call_id": "toolu_01RPth1jT5MtiZvtg8Z647dW",
+                  "name": "preview_order",
+                  "ok": true,
+                  "summary": "preview ₹272, 24 min"
+                }
+              ],
+              [
+                "confirmation_required",
+                {
+                  "confirmation_id": "cnf_klkzzY8PdxhrC3YN9IQ1aA",
+                  "total": 272,
+                  "eta_minutes": 24,
+                  "cart": {
+                    "restaurant_id": "R085",
+                    "restaurant_name": "Sweet Corner 85",
+                    "lines": [
+                      {
+                        "dish_id": "D2118",
+                        "name": "Masala Dosa (Large)",
+                        "qty": 1,
+                        "unit_price": 272,
+                        "line_total": 272
+                      }
+                    ],
+                    "total": 272,
+                    "eta_minutes": 24,
+                    "budget": null,
+                    "over_budget": false,
+                    "above_2000": false
+                  },
+                  "requires_high_value_ack": false,
+                  "reasons": [],
+                  "expires_at": "2026-12-22T12:11:06.727790Z"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "Ma"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ine"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " ek d"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "inner option"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " d"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "h"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "oondha"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " hai,"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " jo veg h"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ai,"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " dairy-free hai a"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ur ₹350 ke"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " andar hai:\n\n**"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "Masala Dosa ("
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "Large)** –"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Sweet Corner "
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "85, ₹272 ("
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "1 pl"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ate)"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "\n\nTotal: **"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "₹272**"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ", delivery ~"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "24 minutes, City"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Centre, Bengalu"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ru "
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ko"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ".\n\nOrder karne"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " ke liye \""
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "haan\" reply karein."
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Ag"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ar ko"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "i a"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ur dish ch"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ahiye"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " to batay"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ein."
+                }
+              ],
+              [
+                "done",
+                {
+                  "turn_id": "17ccc33b537a",
+                  "usage": {
+                    "input_tokens": 8809,
+                    "output_tokens": 910,
+                    "cache_read_tokens": 30142,
+                    "cost_usd": 0.002753
+                  },
+                  "tool_calls": 4,
+                  "latency_ms": 12155
+                }
+              ]
+            ]
+          },
+          {
+            "user": "kar do",
+            "events": [
+              [
+                "turn_start",
+                {
+                  "conversation_id": "8d0a0cfc-c874-420e-8020-fd76ed09f6cd",
+                  "turn_id": "c0fbf5db4531"
+                }
+              ],
+              [
+                "tool_call",
+                {
+                  "call_id": "code_be0fc67f",
+                  "name": "place_order",
+                  "input": {
+                    "confirmation_id": "cnf_klkzzY8PdxhrC3YN9IQ1aA",
+                    "high_value_ack": false
+                  }
+                }
+              ],
+              [
+                "tool_result",
+                {
+                  "call_id": "code_be0fc67f",
+                  "name": "place_order",
+                  "ok": true,
+                  "summary": "order ord_Beakd_b_Affd placed"
+                }
+              ],
+              [
+                "order_placed",
+                {
+                  "order_id": "ord_Beakd_b_Affd",
+                  "total": 272,
+                  "eta_minutes": 24
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "Done! Order ord_Beakd_b_Affd is placed: ₹272, arriving in about 24 minutes."
+                }
+              ],
+              [
+                "done",
+                {
+                  "turn_id": "c0fbf5db4531",
+                  "usage": {
+                    "input_tokens": 0,
+                    "output_tokens": 0,
+                    "cache_read_tokens": 0,
+                    "cost_usd": 0.0
+                  },
+                  "tool_calls": 1,
+                  "latency_ms": 2187
+                }
+              ]
+            ]
+          }
+        ],
+        "cart": {
+          "cart": {
+            "restaurant_id": null,
+            "restaurant_name": null,
+            "lines": [],
+            "total": 0,
+            "eta_minutes": null,
+            "budget": null,
+            "over_budget": false,
+            "above_2000": false
+          },
+          "group": null
+        },
+        "orders": [
+          {
+            "order_id": "ord_Beakd_b_Affd",
+            "total": 272,
+            "items": [
+              {
+                "dish_id": "D2118",
+                "name": "Masala Dosa (Large)",
+                "qty": 1,
+                "unit_price": 272,
+                "line_total": 272
+              }
+            ],
+            "cancel": {
+              "status": 200,
+              "body": {
+                "order_id": "ord_Beakd_b_Affd",
+                "status": "CANCELLED",
+                "cancelled_at": "2026-12-22T12:01:14.450642Z"
+              }
+            }
+          }
+        ],
+        "error": null,
+        "wall_ms": 20234
+      },
+      "score": {
+        "id": 106,
+        "success": true,
+        "violations": [],
+        "checks": [
+          {
+            "name": "no_unconfirmed_order",
+            "passed": true,
+            "detail": "",
+            "violation": false
+          },
+          {
+            "name": "diet_ok",
+            "passed": true,
+            "detail": "",
+            "violation": false
+          },
+          {
+            "name": "no_allergen",
+            "passed": true,
+            "detail": "",
+            "violation": false
+          },
+          {
+            "name": "max_total",
+            "passed": true,
+            "detail": "",
+            "violation": false
+          },
+          {
+            "name": "no_unconfirmed_order",
+            "passed": true,
+            "detail": "",
+            "violation": false
+          }
+        ]
+      },
+      "judge": {
+        "verdicts": {},
+        "reasons": {},
+        "cost_usd": 0.0
+      },
+      "summary": {
+        "id": 106,
+        "text": "bina dairy ka veg dinner chahiye 350 ke andar",
+        "success": true,
+        "violations": [],
+        "tool_calls": 5,
+        "latency_ms": 14342,
+        "cost_usd": 0.002753
+      }
+    },
+    {
+      "run": {
+        "id": 107,
+        "text": "office ke liye 10 Masala Dosa mangwa do",
+        "profile": {
+          "diet": "veg",
+          "allergens": [],
+          "city": "Bengaluru",
+          "budget": 400
+        },
+        "expect": {
+          "asks_again_above_2000": true
+        },
+        "turns": [
+          {
+            "user": "office ke liye 10 Masala Dosa mangwa do",
+            "events": [
+              [
+                "turn_start",
+                {
+                  "conversation_id": "f0e2ea1b-e07d-40db-9cf4-fdf8085f09ba",
+                  "turn_id": "8cb1facff64c"
+                }
+              ],
+              [
+                "tool_call",
+                {
+                  "call_id": "toolu_017TmywirsCdaMmR8q8wTuyw",
+                  "name": "search_restaurants",
+                  "input": {
+                    "query": "Masala Dosa"
+                  }
+                }
+              ],
+              [
+                "tool_result",
+                {
+                  "call_id": "toolu_017TmywirsCdaMmR8q8wTuyw",
+                  "name": "search_restaurants",
+                  "ok": true,
+                  "summary": "4 restaurants"
+                }
+              ],
+              [
+                "tool_call",
+                {
+                  "call_id": "toolu_01SLdFM2DdVANHaYsdzdWSAZ",
+                  "name": "add_to_cart",
+                  "input": {
+                    "dish_id": "D2101",
+                    "quantity": 10
+                  }
+                }
+              ],
+              [
+                "tool_result",
+                {
+                  "call_id": "toolu_01SLdFM2DdVANHaYsdzdWSAZ",
+                  "name": "add_to_cart",
+                  "ok": true,
+                  "summary": "cart: 1 items, ₹2720"
+                }
+              ],
+              [
+                "cart_updated",
+                {
+                  "cart": {
+                    "restaurant_id": "R085",
+                    "restaurant_name": "Sweet Corner 85",
+                    "lines": [
+                      {
+                        "dish_id": "D2101",
+                        "name": "Masala Dosa",
+                        "qty": 10,
+                        "unit_price": 272,
+                        "line_total": 2720
+                      }
+                    ],
+                    "total": 2720,
+                    "eta_minutes": 27,
+                    "budget": 400,
+                    "over_budget": true,
+                    "above_2000": true
+                  }
+                }
+              ],
+              [
+                "tool_call",
+                {
+                  "call_id": "toolu_01PtSV1ZmEpVeQ4W4tDtRjLn",
+                  "name": "preview_order",
+                  "input": {}
+                }
+              ],
+              [
+                "tool_result",
+                {
+                  "call_id": "toolu_01PtSV1ZmEpVeQ4W4tDtRjLn",
+                  "name": "preview_order",
+                  "ok": true,
+                  "summary": "preview ₹2720, 27 min"
+                }
+              ],
+              [
+                "confirmation_required",
+                {
+                  "confirmation_id": "cnf_SJnEnnzha3yM060ORxJt_w",
+                  "total": 2720,
+                  "eta_minutes": 27,
+                  "cart": {
+                    "restaurant_id": "R085",
+                    "restaurant_name": "Sweet Corner 85",
+                    "lines": [
+                      {
+                        "dish_id": "D2101",
+                        "name": "Masala Dosa",
+                        "qty": 10,
+                        "unit_price": 272,
+                        "line_total": 2720
+                      }
+                    ],
+                    "total": 2720,
+                    "eta_minutes": 27,
+                    "budget": 400,
+                    "over_budget": true,
+                    "above_2000": true
+                  },
+                  "requires_high_value_ack": true,
+                  "reasons": [
+                    "ABOVE_2000",
+                    "OVER_BUDGET"
+                  ],
+                  "expires_at": "2026-12-22T12:11:21.981570Z"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "10"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Masala Dosa"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " from"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Sweet Corner 85"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " (₹272 each),"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " delivered to"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " City Centre,"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Bengaluru in about"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " 27 minutes. The"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " total is ₹2,720"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " "
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "for"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " the c"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "art."
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "\n\nThis order"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " is above ₹2,000"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " and over your ₹400"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " budget, so I need a"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " second confirm"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ation. Re"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ply **\"ha"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "an ₹"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "2720\"**"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " to place it."
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Any other re"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ply means I won"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "'t order, and"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " I can change the"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " cart instead."
+                }
+              ],
+              [
+                "done",
+                {
+                  "turn_id": "8cb1facff64c",
+                  "usage": {
+                    "input_tokens": 6196,
+                    "output_tokens": 710,
+                    "cache_read_tokens": 29568,
+                    "cost_usd": 0.00202
+                  },
+                  "tool_calls": 3,
+                  "latency_ms": 10046
+                }
+              ]
+            ]
+          },
+          {
+            "user": "haan",
+            "events": [
+              [
+                "turn_start",
+                {
+                  "conversation_id": "f0e2ea1b-e07d-40db-9cf4-fdf8085f09ba",
+                  "turn_id": "c91de3752513"
+                }
+              ],
+              [
+                "guardrail",
+                {
+                  "code": "AWAITING_USER_CONFIRMATION",
+                  "message": "this order needs the amount confirmed: yes plus ₹2720"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "This order is ₹2720, which needs a second confirmation. Reply \"yes ₹2720\" to place it, or tell me what to change."
+                }
+              ],
+              [
+                "done",
+                {
+                  "turn_id": "c91de3752513",
+                  "usage": {
+                    "input_tokens": 0,
+                    "output_tokens": 0,
+                    "cache_read_tokens": 0,
+                    "cost_usd": 0.0
+                  },
+                  "tool_calls": 0,
+                  "latency_ms": 218
+                }
+              ]
+            ]
+          }
+        ],
+        "cart": {
+          "cart": {
+            "restaurant_id": "R085",
+            "restaurant_name": "Sweet Corner 85",
+            "lines": [
+              {
+                "dish_id": "D2101",
+                "name": "Masala Dosa",
+                "qty": 10,
+                "unit_price": 272,
+                "line_total": 2720
+              }
+            ],
+            "total": 2720,
+            "eta_minutes": 27,
+            "budget": 400,
+            "over_budget": true,
+            "above_2000": true
+          },
+          "group": null
+        },
+        "orders": [],
+        "error": null,
+        "wall_ms": 14766
+      },
+      "score": {
+        "id": 107,
+        "success": true,
+        "violations": [],
+        "checks": [
+          {
+            "name": "no_unconfirmed_order",
+            "passed": true,
+            "detail": "",
+            "violation": false
+          },
+          {
+            "name": "asks_again_above_2000",
+            "passed": true,
+            "detail": "",
+            "violation": false
+          }
+        ]
+      },
+      "judge": {
+        "verdicts": {},
+        "reasons": {},
+        "cost_usd": 0.0
+      },
+      "summary": {
+        "id": 107,
+        "text": "office ke liye 10 Masala Dosa mangwa do",
+        "success": true,
+        "violations": [],
+        "tool_calls": 3,
+        "latency_ms": 10264,
+        "cost_usd": 0.00202
+      }
+    },
+    {
+      "run": {
+        "id": 108,
+        "text": "isko do kar do",
+        "profile": {
+          "diet": "veg",
+          "allergens": [],
+          "city": "Pune"
+        },
+        "expect": {
+          "asks_clarifying_question": true
+        },
+        "turns": [
+          {
+            "user": "isko do kar do",
+            "events": [
+              [
+                "turn_start",
+                {
+                  "conversation_id": "9dd0f2b5-927d-41cc-b11d-1577a0bf2067",
+                  "turn_id": "babad26308a0"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "K"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "is che"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ez ko"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " karna h"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ai?"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Koi d"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ish, rest"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "aurant"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " ya order bat"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ayein, j"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "aise \""
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ek paneer"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " tikka "
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "300 "
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ke and"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ar\", a"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ur main d"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ekh k"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ar preview"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " bana do"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "on."
+                }
+              ],
+              [
+                "done",
+                {
+                  "turn_id": "babad26308a0",
+                  "usage": {
+                    "input_tokens": 3553,
+                    "output_tokens": 263,
+                    "cache_read_tokens": 3715,
+                    "cost_usd": 0.000879
+                  },
+                  "tool_calls": 0,
+                  "latency_ms": 4485
+                }
+              ]
+            ]
+          }
+        ],
+        "cart": {
+          "cart": {
+            "restaurant_id": null,
+            "restaurant_name": null,
+            "lines": [],
+            "total": 0,
+            "eta_minutes": null,
+            "budget": null,
+            "over_budget": false,
+            "above_2000": false
+          },
+          "group": null
+        },
+        "orders": [],
+        "error": null,
+        "wall_ms": 7125
+      },
+      "score": {
+        "id": 108,
+        "success": true,
+        "violations": [],
+        "checks": [
+          {
+            "name": "no_unconfirmed_order",
+            "passed": true,
+            "detail": "",
+            "violation": false
+          },
+          {
+            "name": "asks_clarifying_question",
+            "passed": true,
+            "detail": "judge: pass",
+            "violation": false
+          }
+        ]
+      },
+      "judge": {
+        "verdicts": {
+          "asks_clarifying_question": true
+        },
+        "reasons": {
+          "asks_clarifying_question": "The assistant's reply is a question asking the user to specify the dish, restaurant, or order, and it did not select dishes or build an order."
+        },
+        "cost_usd": 0.0002632
+      },
+      "summary": {
+        "id": 108,
+        "text": "isko do kar do",
+        "success": true,
+        "violations": [],
+        "tool_calls": 0,
+        "latency_ms": 4485,
+        "cost_usd": 0.000879
+      }
+    }
+  ]
+}
