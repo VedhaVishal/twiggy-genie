@@ -32,6 +32,14 @@ async def validation_error(_: Request, exc: RequestValidationError) -> JSONRespo
     return JSONResponse(err.to_dict(), status_code=err.http_status)
 
 
+@app.exception_handler(Exception)
+async def unexpected_error(_: Request, exc: Exception) -> JSONResponse:
+    """Any unhandled fault: the contract's INTERNAL envelope, with no details leaked
+    (mcp_tools.md). The traceback still goes to the server log."""
+    err = TwiggyError("INTERNAL", "Something went wrong on our side.")
+    return JSONResponse(err.to_dict(), status_code=err.http_status)
+
+
 app.include_router(auth_routes.router)
 
 

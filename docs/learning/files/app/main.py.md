@@ -14,6 +14,8 @@ Called by: uvicorn locally, `api/index.py` on Vercel · Calls: `app.db.connect` 
 
 - `@app.exception_handler(RequestValidationError)`: FastAPI's own 422 body is `{"detail": [...]}`, which doesn't match the contract's `{error: {code: "VALIDATION", ...}}`. The handler keeps only `loc` and `msg` from each pydantic error, because pydantic also includes the rejected `input`, which for signup would echo the password back (tested).
 
+- `@app.exception_handler(Exception)`: any unhandled fault becomes the contract's `INTERNAL` envelope (500) with a fixed message, never the exception text, which could contain a connection string (tested). Without it, Starlette returns a plain-text 500 that no client can parse as a contract error.
+
 ## Local run on Windows
 `uv run uvicorn app.main:app --loop asyncio:SelectorEventLoop`. uvicorn 0.58 has no `selector` loop name, and its `asyncio` loop is Proactor on Windows, which psycopg async refuses. (`--reload` happens to work because the reloader's subprocess mode picks the selector loop.)
 
