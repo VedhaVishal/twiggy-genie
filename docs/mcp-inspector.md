@@ -93,8 +93,75 @@ Optional extra checks:
 - **High-value ack:** add D0001 ×6 (₹2,058). The preview says `requires_high_value_ack`; `place_order` without `high_value_ack: true` gives `HIGH_VALUE_ACK_REQUIRED`, and the same id with the ack works.
 - **Unknown tool:** calling a tool that doesn't exist gives a JSON-RPC error `-32602`, not a tool result.
 
+## Other clients: Cursor and Claude Desktop
+
+`/mcp` is a remote Streamable HTTP server that needs `Authorization: Bearer <token>` on every request. It doesn't use OAuth, and it serves no OAuth discovery (`/.well-known/...`) endpoints. A client must therefore be able to send a fixed header.
+
+Use the deployed HTTPS URL (`https://<deployment>/mcp`). A token from `/api/eval/token` lasts 24 hours (D4), so expect to replace it.
+
+| Client | Method | Status |
+|---|---|---|
+| MCP Inspector 2.20.0 | Custom Headers (above) | Documented from the package; **run after the core merge** |
+| Claude Desktop and Cursor via `mcp-remote` 0.19.0 (**primary**) | stdio bridge with `--header` | **Documented only**, from the package README (verified text); not yet run |
+| Cursor, native (alternative) | `mcp.json` with `url` + `headers` | **Documented only, NOT verified** (see note) |
+
+Nothing in this section has been tested against our server yet. After the core merge we test at least one client for real and record the result here.
+
+### Primary route for Claude Desktop and Cursor: the `mcp-remote` bridge
+
+This is the one route verified from a primary source, so use it for both clients. (I haven't verified whether Claude Desktop's custom connectors accept an arbitrary `Authorization` header.) It runs locally as a stdio server and forwards to our URL with the header. This is from the [`mcp-remote` 0.19.0 README](https://www.npmjs.com/package/mcp-remote) on npm. In `claude_desktop_config.json` (Settings → Developer → Edit Config), or in Cursor's `mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "twiggy": {
+      "command": "npx",
+      "args": [
+        "mcp-remote@0.19.0",
+        "https://<deployment>/mcp",
+        "--transport", "http-only",
+        "--no-oauth",
+        "--header",
+        "Authorization:${AUTH_HEADER}"
+      ],
+      "env": { "AUTH_HEADER": "Bearer <token from /api/eval/token>" }
+    }
+  }
+}
+```
+
+Why each flag, per the README:
+- **`Authorization:${AUTH_HEADER}`, no spaces:** Cursor and Claude Desktop on Windows don't escape spaces inside `args`, which mangles `"Authorization: Bearer x"`. The space lives in the env var instead.
+- **`--no-oauth`:** by default a 401 starts an OAuth sign-in in a browser. With this flag, a 401 is reported as an error instead, which is what we want for a bad or expired token.
+- **`--transport http-only`:** we serve Streamable HTTP only, so there's no SSE fallback to try.
+- **Local testing:** `http://localhost:8000/mcp` may need `--allow-http`. The README allows plain HTTP only with that flag ("trusted private networks"); we haven't checked whether loopback needs it.
+- **Keeping the token out of the process list:** the README also offers `--header-file <path>` with a line `Authorization: Bearer <token>`. Never commit that file.
+
+Restart Claude Desktop after editing. The `twiggy` server should then list the 9 tools. Ask it the headline request; it should preview and wait for your yes before `place_order`.
+
+### Unverified alternative: Cursor's native remote server
+
+Put this in `.cursor/mcp.json` (project) or `~/.cursor/mcp.json` (global):
+
+```json
+{
+  "mcpServers": {
+    "twiggy": {
+      "url": "https://<deployment>/mcp",
+      "headers": { "Authorization": "Bearer ${env:TWIGGY_TOKEN}" }
+    }
+  }
+}
+```
+
+Set `TWIGGY_TOKEN` in the environment Cursor starts from, then restart Cursor.
+
+> **Not verified.** Cursor's docs URLs (`cursor.com/docs/mcp`, `cursor.com/docs/context/mcp`) answered with a permanent redirect off Cursor's domain when fetched on 2026-12-22, so the page couldn't be read. The shape above (`url`, `headers`, `${env:NAME}`, file locations) comes from a web search summary of that page and third-party guides. Check it against Cursor's own docs in a browser before relying on it.
+>
+> Forum reports say Cursor may ignore static headers when a server advertises OAuth discovery. Ours doesn't, but if the header seems ignored, go back to `mcp-remote` above.
+
 ## What to record for the README
 
-- The Inspector version and the date of the run.
+- The Inspector version and the date of the run, and which of the clients above were tested, with their versions.
 - Screenshots of steps 3 and 7.
 - Any step that didn't match this table, with the actual output.
