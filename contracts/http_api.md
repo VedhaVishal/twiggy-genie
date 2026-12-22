@@ -56,3 +56,22 @@ The same service functions as the MCP tools, so guardrails behave identically.
 | Method | Path | Notes |
 |---|---|---|
 | GET | `/api/health` | runs `SELECT 1`; → `{ ok, db_ms, version }` |
+
+## Bonus: usual, suggestions, group orders (D42-D48)
+
+| Method | Path | Same as tool / notes |
+|---|---|---|
+| GET | `/api/me/usual` | `get_my_usual` |
+| GET | `/api/suggestions/now?limit` | `suggest_for_now` |
+| POST | `/api/groups` | `create_group_order` → `{ group, join_code, join_url, expires_at }`; idempotent (an owner's OPEN group comes back with its code) |
+| POST | `/api/groups/join` `{ code }` | `join_group_order` → `{ group }`; idempotent for a member |
+| GET | `/api/groups/{code}` | `{ cart, group }`, same as `view_cart` with `group_code`; members only, others get `GROUP_NOT_FOUND` |
+| DELETE | `/api/groups/{code}` | owner closes an OPEN group → `{ group }` (status `CLOSED`); later joins and adds get `GROUP_CLOSED` |
+| GET | `/api/groups/{code}/events` | SSE for members: `group_updated { group, cart }` on every change, `group_closed { status, order_id }` at PLACED, CLOSED or EXPIRED; closes after 25 s and the browser reopens it. Auth as `/api/orders/{id}/events`: fetch with `Authorization: Bearer`, never a token in the URL |
+
+Existing routes take an optional `group_code` (body for writes, query for reads), mapped to the same tool inputs:
+`POST /api/cart/items { dish_id, quantity, replace_cart, group_code? }`,
+`PATCH /api/cart/items/{dish_id} { quantity, group_code?, member_no? }`, `GET /api/cart?group_code=`,
+`POST /api/orders/preview { max_total?, group_code? }`. `POST /api/orders` is unchanged: the confirmation already records which cart it covers.
+
+Guests joining a group get a token from the existing `POST /api/eval/token` (diet, allergens, the group's city). `join_url` is the web route `/g/<code>`, served by the frontend fallback (outside `/api`).

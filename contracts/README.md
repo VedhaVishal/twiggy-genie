@@ -8,6 +8,7 @@ Frozen on `main` before the three worktrees start. Every branch builds against t
 | [mcp_tools.md](mcp_tools.md) | mcp | genie, evals |
 | [http_api.md](http_api.md) | core (REST), genie (chat) | web UI, evals |
 | [sse_events.md](sse_events.md) | genie | web UI, evals |
+| [migrations/](migrations/) | core | all; additive changes applied after `schema.sql` (D42) |
 
 ## Proposals (all approved by the author on 2026-12-21; recorded as D31–D36 in docs/decisions.md)
 

@@ -103,16 +103,26 @@ class GetMenuInput(BaseModel):
 class AddToCartInput(BaseModel):
     dish_id: str
     quantity: int = Field(1, ge=1, le=50)
-    replace_cart: bool = False
+    replace_cart: bool = Field(False, description="Not allowed with group_code")
+    group_code: str | None = Field(None, description="Act on this group cart (D43)")
 
 
 class UpdateCartItemInput(BaseModel):
     dish_id: str
     quantity: int = Field(..., ge=0, le=50, description="0 removes the line")
+    group_code: str | None = Field(None, description="Act on this group cart (D43)")
+    member_no: int | None = Field(
+        None, ge=1, description="Group owner only: remove this member's line (quantity must be 0)"
+    )
+
+
+class ViewCartInput(BaseModel):
+    group_code: str | None = Field(None, description="Act on this group cart (D43)")
 
 
 class PreviewInput(BaseModel):
     max_total: int | None = Field(None, gt=0, description="User's stated limit; enforced (D11)")
+    group_code: str | None = Field(None, description="Group owner only: preview the group cart")
 
 
 class PlaceOrderInput(BaseModel):
@@ -126,6 +136,14 @@ class TrackInput(BaseModel):
 
 class CancelInput(BaseModel):
     order_id: str
+
+
+class JoinGroupInput(BaseModel):
+    code: str
+
+
+class SuggestInput(BaseModel):
+    limit: int = Field(5, ge=1, le=10)
 
 
 # --- tool outputs ------------------------------------------------------------------------
@@ -170,13 +188,55 @@ class MenuOutput(BaseModel):
     hidden_unsafe_count: int
 
 
+class GroupMember(BaseModel):
+    member_no: int
+    name: str
+    is_owner: bool
+    subtotal: int
+
+
+class GroupLine(CartLine):
+    """One member's line in a group cart (D43). The Cart itself merges lines per dish."""
+
+    member_no: int
+    added_by: str  # display name, or "Guest N"
+    mine: bool  # added by the caller
+
+
+class GroupInfo(BaseModel):
+    group_id: str
+    owner_name: str
+    you_are_owner: bool
+    restaurant_id: str | None = None
+    restaurant_name: str | None = None
+    status: Literal["OPEN", "PLACED", "CLOSED", "EXPIRED"]
+    expires_at: datetime
+    order_id: str | None = None
+    order_status: OrderStatus | None = None
+    members: list[GroupMember]
+    lines: list[GroupLine] = []  # who added what
+
+
 class CartOutput(BaseModel):
     cart: Cart
+    group: GroupInfo | None = None  # set when group_code was given
 
 
 class AddToCartOutput(BaseModel):
     cart: Cart
     added: CartLine
+    group: GroupInfo | None = None
+
+
+class CreateGroupOutput(BaseModel):
+    group: GroupInfo
+    join_code: str
+    join_url: str
+    expires_at: datetime
+
+
+class JoinGroupOutput(BaseModel):
+    group: GroupInfo
 
 
 class PreviewOutput(BaseModel):
@@ -218,3 +278,77 @@ class CancelOutput(BaseModel):
     order_id: str
     status: Literal["CANCELLED"]
     cancelled_at: datetime
+
+
+class UsualDish(BaseModel):
+    dish: DishSummary
+    restaurant_id: str
+    restaurant_name: str
+    times_ordered: int
+    total_qty: int
+    last_ordered_at: datetime
+
+
+class UsualRestaurant(BaseModel):
+    id: str
+    name: str
+    cuisine: str
+    rating: float
+    is_open: bool
+    eta_minutes: int
+    distance_km: float
+    orders: int
+    last_ordered_at: datetime
+
+
+class TypicalSpend(BaseModel):
+    median: int
+    min: int
+    max: int
+
+
+class UsualHidden(BaseModel):
+    unsafe_dishes: int
+    closed_restaurants: int
+    other_city: int
+
+
+class UsualOutput(BaseModel):
+    based_on_orders: int
+    dishes: list[UsualDish]
+    restaurants: list[UsualRestaurant]
+    typical_spend: TypicalSpend | None
+    hidden: UsualHidden
+
+
+MealSlot = Literal["breakfast", "lunch", "snacks", "dinner", "late_night"]
+
+
+class Suggestion(BaseModel):
+    id: str
+    name: str
+    cuisine: str
+    rating: float
+    is_open: bool
+    open_hours: str
+    open_now_by_hours: bool
+    eta_minutes: int
+    distance_km: float
+    untrusted_description: str
+    description_flagged: bool
+    why: str
+    suggested_dishes: list[DishSummary]
+
+
+class Weather(BaseModel):
+    temp_c: float
+    raining: bool
+    code: int
+
+
+class SuggestOutput(BaseModel):
+    slot: MealSlot
+    ist_time: str
+    restaurants: list[Suggestion]
+    weather: Weather | None
+    notes: list[str]
