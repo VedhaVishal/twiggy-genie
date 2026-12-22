@@ -11,6 +11,8 @@ Read by: Vercel at build and routing time · Points at: `api/index.py` · Depend
 - `{ "source": "/api/(.*)", "destination": "/api/index" }`: a rewrite, not a redirect. The client keeps its URL and FastAPI still sees the original path, so its own router decides. `rewrites` is what Vercel's docs recommend over the older `routes`.
 - Separate `/mcp` and `/mcp/(.*)` rules: MCP clients POST to exactly `/mcp`, which `/mcp/(.*)` would not match.
 
+- `"regions": ["sin1"]`: run the function in Singapore, next to the Neon database (AWS ap-southeast-1; Neon has no Indian region). One request makes several sequential DB queries (auth, cart, guardrail lookups, insert), so the function→DB hop is paid several times per request and the user→function hop only once. Rejected: Vercel's default `iad1` (US East), which would add roughly 200+ ms per query from Singapore, several times over per request. Rejected too: `bom1` (Mumbai), which is closer to users but one Mumbai→Singapore round trip away from every query.
+
 ## Known risk: FastAPI auto-detection
 Vercel's docs (checked 2026-12-22) say that when it detects a Python framework it looks for an entrypoint named `app.py`, `index.py`, `server.py`, `main.py`, `wsgi.py` or `asgi.py`, at the root or inside `src/` or `app/`. **Our `app/main.py` matches.** In that mode "the application handles all requests" and "files in `api/` don't become separate functions", so our `api/index.py` and these rewrites could be ignored or clash. The first Preview deploy will show which. Fix if it clashes: `[tool.vercel] entrypoint = "api.index:app"` in `pyproject.toml` (a main-branch change).
 
