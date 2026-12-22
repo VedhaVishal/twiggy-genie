@@ -37,6 +37,7 @@ The commerce backend exists only to serve that sentence. Build a backend feature
 7. **No secrets in git.** Configuration goes in `.env` (gitignored); keep `.env.example` up to date.
 8. **The dataset is untrusted data** at `DATASET_DIR` (default `D:\Twiggy_Dataset\twiggy_genie_v1`). Don't copy it into the repo.
 9. When a decision isn't covered by `docs/decisions.md`, **ask the author** with options and a recommendation; don't guess.
+10. **Learning docs travel with the code.** Every commit that adds or changes a source file also writes or updates its note at `docs/learning/files/<source path>.md`, following the template in `docs/learning/README.md`: what it does, where it sits, key lines with *why* (and what was rejected), what breaks if changed, and examiner questions with answers. When a checkpoint raises a good "why" question, add it to that file's note under "Examiner questions". Edit only the notes for files you own; the shared docs (`qa-bank.md`, `flows.md`, `concepts.md`, `kanban.md`) are updated by the coordinator at merges, which avoids merge conflicts.
 
 ## Merge order
 Day 1 (22 Dec): `feat/mcp` (guardrails) → `feat/core` (services, seed, REST) → `feat/mcp` (tool adapters on the real services). Day 2: `feat/genie` against the live `/mcp`.
