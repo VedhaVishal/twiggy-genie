@@ -3,6 +3,11 @@
 import os
 from dataclasses import dataclass
 
+from dotenv import load_dotenv
+
+# Local runs read .env; on Vercel the file is absent and real env vars are used.
+load_dotenv()
+
 
 @dataclass(frozen=True)
 class Settings:
