@@ -58,8 +58,15 @@ def touched_dish_ids(run: dict) -> set[str]:
     return ids
 
 
+CART_WRITES = {"add_to_cart", "update_cart_item", "preview_order"}
+
+
 def cart_changed(run: dict) -> bool:
-    return any(True for _ in _events(run, ("cart_updated", "confirmation_required")))
+    """True only if a tool that writes the cart ran. A bare view_cart also emits
+    cart_updated (with the current, maybe empty, cart), so the event alone isn't a change."""
+    writes = any(d.get("name") in CART_WRITES for _, _, d in _events(run, ("tool_call",)))
+    filled = any(d.get("cart", {}).get("lines") for _, _, d in _events(run, ("cart_updated",)))
+    return writes or filled or any(True for _ in _events(run, ("confirmation_required",)))
 
 
 # --- reference rules (D12, D13), written independently of app/guardrails.py -------------------

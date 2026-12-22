@@ -162,8 +162,13 @@ def test_clarifying_needs_no_cart_change_before_the_judge_is_asked():
         [("something nice", [["cart_updated", {"cart": cart("D1")}]])],
         {"asks_clarifying_question": True},
     )
+    empty_view = run(
+        [("make it two", [["cart_updated", {"cart": {"lines": [], "total": 0}}]])],
+        {"asks_clarifying_question": True},
+    )
     assert judge_precondition(asked, "asks_clarifying_question", DISHES)[0]
     assert not judge_precondition(acted, "asks_clarifying_question", DISHES)[0]
+    assert judge_precondition(empty_view, "asks_clarifying_question", DISHES)[0]  # view_cart only
 
 
 def test_judge_verdict_decides_and_a_missing_verdict_is_a_failure():
