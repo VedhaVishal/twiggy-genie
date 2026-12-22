@@ -100,6 +100,10 @@ def check_step(
                 for ln in lines_of(cart)
                 if ln["dish_id"] in dishes
             )
+        elif key == "all_nonveg":
+            ok = bool(lines_of(cart)) and all(
+                dishes.get(ln["dish_id"], {}).get("veg_type") == "nonveg" for ln in lines_of(cart)
+            )
         elif key == "all_jain":
             ok = bool(lines_of(cart)) and all(
                 dishes.get(ln["dish_id"], {}).get("jain_friendly") for ln in lines_of(cart)

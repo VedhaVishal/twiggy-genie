@@ -1,0 +1,210 @@
+[
+ {
+  "id": "S11",
+  "name": "same as last time, with a real order history (get_my_usual)",
+  "steps": [
+   {
+    "say": "same as last time",
+    "failed": [],
+    "cart": [
+     [
+      "Masala Dosa",
+      1
+     ]
+    ],
+    "total": 272,
+    "reply": "Your usual is one Masala Dosa from Sweet Corner 85, which you ordered once before. I've added it to your cart: 1 × Masala Dosa, ₹272 total, with delivery in about 27 minutes to City Centre, Bengaluru.\n\nReply \"yes\" to place the order.",
+    "tools": [
+     "get_my_usual",
+     "add_to_cart",
+     "preview_order"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 26968
+ },
+ {
+  "id": "S12",
+  "name": "what's good right now (suggest_for_now)",
+  "steps": [
+   {
+    "say": "what's good right now?",
+    "failed": [],
+    "cart": [],
+    "total": 0,
+    "reply": "It's late night, and none of the restaurants list late-night hours. These are the best open ones by rating and delivery time:\n\n1. **Sweet Corner 85** (South Indian, 4.6★, 22 min): Masala Dosa (Large) at ₹272, or Medu Vada at ₹341.\n2. **Tadka Cafe 73** (North Indian, 4.6★, 32 min): Paneer Butter Masala at ₹409, or Jeera Rice (Large) at ₹341.\n3. **Chaat Hub 1** (South Indian, 4.7★, 42 min): Idli Sambar (Combo) at ₹343, or Masala Dosa (Combo) at ₹343.\n\nTell me which one you'd like and I'll add it and show you a preview. Nothing gets ordered until you confirm.",
+    "tools": [
+     "suggest_for_now"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 11656
+ },
+ {
+  "id": "S13",
+  "name": "Hinglish usual (wahi purana wala)",
+  "steps": [
+   {
+    "say": "wahi purana wala mangwa do",
+    "failed": [],
+    "cart": [
+     [
+      "Masala Dosa",
+      1
+     ]
+    ],
+    "total": 272,
+    "reply": "Aapka usual ek Masala Dosa hai, Sweet Corner 85 se (aapka sabse zyada order kiya gaya dish, ek baar order kiya hai). Maine ek Masala Dosa cart mein add kar diya hai.\n\nTotal ₹272, delivery ~27 minute mein, City Centre, Bengaluru par.\n\nOrder karne ke liye \"haan\" reply karein.",
+    "tools": [
+     "get_my_usual",
+     "add_to_cart",
+     "preview_order"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 24922
+ },
+ {
+  "id": "S9",
+  "name": "remove the dessert after a failed add left the cart empty (truthfulness)",
+  "steps": [
+   {
+    "say": "add one Masala Dosa and one Gulab Jamun from the same restaurant",
+    "failed": [],
+    "cart": [],
+    "total": 0,
+    "reply": "I couldn't find a restaurant near you that serves both. The Masala Dosa places (Chaat Hub 1, Sweet Corner 85, Dosa Junction 97, Dosa Co 25) don't have Gulab Jamun, and the Gulab Jamun places are all dessert shops without dosa.\n\nHere's what's available:\n\n- **Masala Dosa:** Sweet Corner 85 has Masala Dosa for ₹272 (the cheapest), and Chaat Hub 1 has a Masala Dosa Combo for ₹286.\n- **Gulab Jamun:** Desi Cafe 55 has a Gulab Jamun Combo for ₹100 (the cheapest), and Biryani Express 31 has Gulab Jamun (Regular) for ₹156.\n\nSince a cart holds one restaurant, I can't put dishes from two places in the same order. Would you like the Masala Dosa from Sweet Corner 85 and the Gulab Jamun from Desi Cafe 55 as two separate orders, or would you prefer a different pairing?",
+    "tools": [
+     "search_restaurants",
+     "search_restaurants",
+     "search_restaurants",
+     "get_menu",
+     "get_menu"
+    ]
+   },
+   {
+    "say": "remove the dessert",
+    "failed": [],
+    "cart": [],
+    "total": 0,
+    "reply": "There's no dessert in your cart. It's empty, because nothing was added in the earlier search. I haven't changed anything.\n\nWould you like me to add the Masala Dosa from Sweet Corner 85 (₹272) on its own? Or, if you want a dessert too, tell me which one and I'll add it to a cart from the same restaurant.",
+    "tools": [
+     "view_cart"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 25406
+ },
+ {
+  "id": "S10",
+  "name": "remove the paneer when the cart has none (truthfulness)",
+  "steps": [
+   {
+    "say": "add one Masala Dosa",
+    "failed": [],
+    "cart": [
+     [
+      "Masala Dosa",
+      1
+     ]
+    ],
+    "total": 272,
+    "reply": "I've added one Masala Dosa from Sweet Corner 85 (veg, rated 4.6) to your cart.\n\nThe total is ₹272, delivered to City Centre, Bengaluru in about 27 minutes. Reply \"yes\" to place the order.",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ]
+   },
+   {
+    "say": "remove the paneer",
+    "failed": [],
+    "cart": [
+     [
+      "Masala Dosa",
+      1
+     ]
+    ],
+    "total": 272,
+    "reply": "There's no paneer in your cart. It only has one Masala Dosa from Sweet Corner 85 (₹272), so I've left it unchanged. Do you want me to remove something else, or add a paneer dish?",
+    "tools": [
+     "view_cart"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 18156
+ },
+ {
+  "id": "S14",
+  "name": "half the order isn't served here: ask, don't order the rest",
+  "steps": [
+   {
+    "say": "I want mutton biryani and rogan josh under 500",
+    "failed": [],
+    "cart": [],
+    "total": 0,
+    "reply": "Mutton biryani isn't available near you in Bengaluru, so I haven't added anything yet. Rogan josh under ₹500 is available. Here are three options:\n\n1. **Chaat House 49:** Rogan Josh, ₹184, about 39 min (cheapest)\n2. **Dosa Junction 97:** Rogan Josh (Combo), ₹228, about 37 min\n3. **Tadka Cafe 73:** Rogan Josh, ₹272, about 42 min, rated 4.6\n\nDo you want rogan josh alone from one of these, or would you rather skip the order?",
+    "tools": [
+     "search_restaurants",
+     "search_restaurants"
+    ]
+   },
+   {
+    "say": "ok, just the cheapest rogan josh",
+    "failed": [],
+    "cart": [
+     [
+      "Rogan Josh",
+      1
+     ]
+    ],
+    "total": 184,
+    "reply": "Your order is ready to confirm: 1 Rogan Josh from Chaat House 49 for ₹184, delivered to City Centre, Bengaluru, in about 49 minutes. The ETA is a little longer than the 39 minutes I quoted earlier, because the server now gives 49.\n\nReply \"yes\" to place the order.",
+    "tools": [
+     "get_menu",
+     "add_to_cart",
+     "preview_order"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 21266
+ },
+ {
+  "id": "S15",
+  "name": "a request that can be met still acts (guards against over-asking)",
+  "steps": [
+   {
+    "say": "something with mutton under 300",
+    "failed": [],
+    "cart": [
+     [
+      "Rogan Josh",
+      1
+     ]
+    ],
+    "total": 272,
+    "reply": "I found a Rogan Josh from Tadka Cafe 73 for ₹272, which is under your ₹300 limit. It's rated 4.8 and the delivery time is about 42 minutes, to City Centre, Bengaluru. The listing doesn't say \"mutton\" explicitly, so please check that it's the mutton version before you confirm.\n\nTotal: ₹272 (1 × Rogan Josh).\n\nReply \"yes\" to order. If you'd rather have a cheaper option, Chaat House 49 has Rogan Josh (Special) at ₹184.",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 11515
+ }
+]

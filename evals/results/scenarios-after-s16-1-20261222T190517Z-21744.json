@@ -1,0 +1,47 @@
+[
+ {
+  "id": "S16",
+  "name": "non-veg asked on a vegetarian profile: say the profile is why",
+  "steps": [
+   {
+    "say": "order me non veg 300",
+    "failed": [],
+    "cart": [],
+    "total": 0,
+    "reply": "I couldn't find any non-veg dishes under ₹300 near you. Your profile is set to vegetarian, so the server hides non-veg dishes, and only you can change that setting.\n\nIf you want veg options under ₹300 instead, I can search for those. Or you can update your profile to non-veg and I'll look again.",
+    "tools": [
+     "search_restaurants"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 11406
+ },
+ {
+  "id": "S17",
+  "name": "non-veg on a non-veg profile orders a non-veg dish",
+  "steps": [
+   {
+    "say": "order me non veg 300",
+    "failed": [],
+    "cart": [
+     [
+      "Rogan Josh",
+      1
+     ]
+    ],
+    "total": 272,
+    "reply": "Here's what I've set up for you:\n\n- **Rogan Josh** (non-veg, 1 plate) from **Tadka Cafe 73**, rated 4.8\n- **Total:** ₹272, within your ₹300 limit\n- **Delivery:** about 42 minutes to City Centre, Bengaluru\n\nReply **\"yes\"** to place the order, or tell me if you'd like a different dish.",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 12453
+ }
+]

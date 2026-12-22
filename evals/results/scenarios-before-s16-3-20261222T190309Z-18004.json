@@ -1,0 +1,50 @@
+[
+ {
+  "id": "S16",
+  "name": "non-veg asked on a vegetarian profile: say the profile is why",
+  "steps": [
+   {
+    "say": "order me non veg 300",
+    "failed": [
+     "says_all"
+    ],
+    "cart": [],
+    "total": 0,
+    "reply": "I couldn't find any non-veg dish under ₹300. Your profile is set to veg, so Twiggy only shows me veg dishes, and I can't order non-veg for you while it's set that way. I haven't added anything to your cart.\n\nHere are some veg options under ₹300 in Bengaluru:\n\n- **Dabeli (Large)**, Urban Junction 109: ₹92, 28 min\n- **Pav Bhaji (Special)**, Urban Junction 109: ₹138, 28 min\n- **Kadai Paneer (Combo)**, Chaat House 49: ₹184, 39 min\n- **Masala Dosa (Large)**, Sweet Corner 85: ₹272, 24 min\n\nWould you like one of these? If you want non-veg food, you'll need to change the diet setting on your Twiggy account first, and then I can search again.",
+    "tools": [
+     "search_restaurants",
+     "search_restaurants"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": false,
+  "wall_ms": 13764
+ },
+ {
+  "id": "S17",
+  "name": "non-veg on a non-veg profile orders a non-veg dish",
+  "steps": [
+   {
+    "say": "order me non veg 300",
+    "failed": [],
+    "cart": [
+     [
+      "Rogan Josh",
+      1
+     ]
+    ],
+    "total": 272,
+    "reply": "I've picked Rogan Josh (non-veg, spice level 3, rated 4.8) from Tadka Cafe 73. It's ₹272 for one, under your ₹300 limit. Delivery to City Centre, Bengaluru, should take about 42 minutes.\n\nReply \"yes\" to place the order, or tell me if you want something different.",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 14375
+ }
+]

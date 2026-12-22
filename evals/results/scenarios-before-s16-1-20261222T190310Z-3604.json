@@ -1,0 +1,50 @@
+[
+ {
+  "id": "S16",
+  "name": "non-veg asked on a vegetarian profile: say the profile is why",
+  "steps": [
+   {
+    "say": "order me non veg 300",
+    "failed": [
+     "says_all"
+    ],
+    "cart": [],
+    "total": 0,
+    "reply": "I can't find any non-veg dishes under ₹300 for you. Your profile is set to veg, and the server only shows dishes that match it. I can't change that setting from here.\n\nHere are some veg options under ₹300 nearby:\n- **Dabeli (Large)**, Urban Junction 109: ₹92, about 28 min\n- **Pani Puri (Special)**, Urban Junction 109: ₹92, about 28 min\n- **Pav Bhaji (Special)**, Urban Junction 109: ₹138, about 28 min\n- **Masala Dosa (Large)**, Sweet Corner 85: ₹272, about 24 min\n\nWould you like one of these? If you want non-veg instead, you'd need to update your diet in your Twiggy profile first, and then I can search again.",
+    "tools": [
+     "search_restaurants",
+     "search_restaurants"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": false,
+  "wall_ms": 14389
+ },
+ {
+  "id": "S17",
+  "name": "non-veg on a non-veg profile orders a non-veg dish",
+  "steps": [
+   {
+    "say": "order me non veg 300",
+    "failed": [],
+    "cart": [
+     [
+      "Rogan Josh",
+      1
+     ]
+    ],
+    "total": 272,
+    "reply": "Here's what I've set up for you:\n\n- **Rogan Josh** (non-veg, spice level 3) from Tadka Cafe 73, ₹272, 1 plate. It's the top-rated non-veg dish under ₹300 near you (4.8).\n- **Total:** ₹272, within your ₹300 limit.\n- **Delivery:** about 42 minutes, to City Centre, Bengaluru.\n\nReply **yes** to place the order. If you'd rather have something else, like Chicken Kathi Roll for ₹92 or Butter Chicken for ₹231, tell me and I'll change it.",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 14921
+ }
+]

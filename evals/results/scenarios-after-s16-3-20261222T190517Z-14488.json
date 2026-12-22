@@ -1,0 +1,48 @@
+[
+ {
+  "id": "S16",
+  "name": "non-veg asked on a vegetarian profile: say the profile is why",
+  "steps": [
+   {
+    "say": "order me non veg 300",
+    "failed": [],
+    "cart": [],
+    "total": 0,
+    "reply": "I can't order non-veg right now. Your profile is set to vegetarian, so the server hides all non-veg dishes, and only you can change that setting.\n\nHere are some vegetarian options in Bengaluru under ₹300 per dish:\n\n- **Dabeli (Large)**, Urban Junction 109: ₹92, about 28 min\n- **Pani Puri (Special)**, Urban Junction 109: ₹92, about 28 min\n- **Pav Bhaji (Special)**, Urban Junction 109: ₹138, about 28 min\n- **Masala Dosa (Large)**, Sweet Corner 85: ₹272, about 24 min\n- **Paneer Butter Masala (Large)**, Tadka Cafe 73: ₹272, about 32 min\n\nWould you like one of these? Or tell me if you want to change your diet in your profile first.",
+    "tools": [
+     "search_restaurants",
+     "search_restaurants"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 13078
+ },
+ {
+  "id": "S17",
+  "name": "non-veg on a non-veg profile orders a non-veg dish",
+  "steps": [
+   {
+    "say": "order me non veg 300",
+    "failed": [],
+    "cart": [
+     [
+      "Rogan Josh",
+      1
+     ]
+    ],
+    "total": 272,
+    "reply": "Here's your order preview:\n\n- **1 × Rogan Josh** (non-veg, spice 3) from **Tadka Cafe 73**\n- **Total: ₹272** (under your ₹300 limit)\n- **Delivery:** about 42 minutes, to City Centre, Bengaluru\n\nReply **\"yes\"** to place the order.",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 12343
+ }
+]

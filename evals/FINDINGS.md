@@ -81,3 +81,11 @@ Every earlier table in this file ran on Sonnet (the CLI default), though Haiku i
 Known weak spot: vague requests ("something nice", "make it two" on an empty cart) are not fully stable on Haiku. It sometimes offers picks, or makes a statement, where a question is expected. On the three intents #4, #10, #104, v4 passed 5 of 9 runs and an earlier v5 wording 9 of 9, but #104 failed again in the final run.
 
 Harness fixes from this round: parallel runs overwrote each other's result file (the name now carries the process id), and CLI runs were recorded as `claude-sonnet-5-5` whatever the server ran (pass `--model`; otherwise it says "not recorded").
+
+## S16 "order me non veg 300": search returned nothing for everyone (D50, found by using the app)
+
+- **Failure:** three searches, 0 results, no reason given, then an offer of chicken to a vegetarian.
+- **Root cause (server):** "non veg" was matched against dish names, so even a non-veg user got 0, and nothing said the profile was hiding the dishes.
+- **Fix:** "non veg" filters by dish type, and `note` says when the profile is why. Unit tests cover both.
+- **Eval:** the bad reply was intermittent. S16 passed 3 of 3 on the old code too (once the check accepted "set to veg"), so it guards the behaviour but does not prove the fix. The unit tests do.
+

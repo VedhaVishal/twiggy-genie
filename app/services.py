@@ -9,6 +9,7 @@ import difflib
 import hashlib
 import json
 import math
+import re
 import secrets
 from datetime import datetime, timedelta
 from typing import Any
@@ -111,6 +112,11 @@ QUERY_ALIASES: dict[str, tuple[str, ...]] = {
 }
 
 
+# "non veg" is a dish type, not words in a dish name (D50).
+NONVEG_WORDS = re.compile(r"\bnon[\s-]?veg(?:etarian)?\b", re.IGNORECASE)
+DIET_NAMES = {"veg": "vegetarian", "jain": "Jain", "eggetarian": "eggetarian"}
+
+
 def _word_in(word: str, text: str) -> bool:
     return any(alias in text for alias in QUERY_ALIASES.get(word, (word,)))
 
@@ -162,6 +168,9 @@ async def search_restaurants(conn: Conn, user: m.UserCtx, q: m.SearchInput) -> m
         r["dishes"].append(_dish(row))
 
     budget = user.default_budget
+    nonveg_only = bool(q.query and NONVEG_WORDS.search(q.query))
+    text = " ".join(NONVEG_WORDS.sub(" ", q.query or "").split()) or None
+    blocked = False  # a dish passed every filter and only the profile removed it
     hits: list[tuple[tuple, m.RestaurantHit]] = []
     dish_named = False  # some hit's dish name alone matches the query, not just its cuisine
     for r in by_restaurant.values():
@@ -176,8 +185,8 @@ async def search_restaurants(conn: Conn, user: m.UserCtx, q: m.SearchInput) -> m
             continue
         matching: list[tuple[m.Dish, int]] = []
         for d in r["dishes"]:
-            if _violations(user, d):
-                continue  # profile guardrails can't be turned off by any parameter
+            if nonveg_only and d.veg_type != "nonveg":
+                continue
             if q.max_price is not None and d.price > q.max_price:
                 continue
             if q.min_spice is not None and d.spice_level < q.min_spice:
@@ -187,12 +196,15 @@ async def search_restaurants(conn: Conn, user: m.UserCtx, q: m.SearchInput) -> m
             eta = eta_minutes(d.prep_minutes, dist)
             if q.max_eta_minutes is not None and eta > q.max_eta_minutes:
                 continue
-            if q.query and not _matches_query(q.query, r, d.name):
+            if text and not _matches_query(text, r, d.name):
                 continue
+            if _violations(user, d):
+                blocked = True
+                continue  # profile guardrails can't be turned off by any parameter
             matching.append((d, eta))
         if not matching:
             continue  # a restaurant with no safe, matching dish is left out
-        dish_named = dish_named or any(_names_dish(q.query, d.name) for d, _ in matching)
+        dish_named = dish_named or any(_names_dish(text, d.name) for d, _ in matching)
         # D10: the profile budget is a soft cap, so dishes within it rank first.
         matching.sort(key=lambda de: (budget is not None and de[0].price > budget,
                                       -de[0].rating, de[0].price))  # fmt: skip
@@ -216,16 +228,21 @@ async def search_restaurants(conn: Conn, user: m.UserCtx, q: m.SearchInput) -> m
     hits.sort(key=lambda h: h[0])
     did_you_mean: list[m.NameMatch] = []
     note = None
-    if q.query:
+    if nonveg_only and user.diet in DIET_NAMES:
+        note = (
+            f"Your profile is {DIET_NAMES[user.diet]}, so non-veg dishes are hidden. "
+            "Only you can change your profile."
+        )
+    if text:
         by_name = {_norm(r["name"]): r for r in by_restaurant.values()}
-        exact = by_name.get(_norm(q.query))
+        exact = by_name.get(_norm(text))
         if exact and exact["id"] not in {h.id for _, h in hits}:
             note = _why_not_listed(user, q, exact)
             did_you_mean.append(m.NameMatch(name=exact["name"], id=exact["id"]))
         if not hits:
             # Never auto-resolved: a near-miss name is only suggested (mcp_tools.md).
             names = [r["name"] for r in by_restaurant.values()]
-            for name in difflib.get_close_matches(q.query, names, n=3, cutoff=0.5):
+            for name in difflib.get_close_matches(text, names, n=3, cutoff=0.5):
                 r = by_name[_norm(name)]
                 if r is not exact:
                     did_you_mean.append(m.NameMatch(name=r["name"], id=r["id"]))
@@ -233,7 +250,9 @@ async def search_restaurants(conn: Conn, user: m.UserCtx, q: m.SearchInput) -> m
         # Checked even with hits: "mutton biryani" can hit Rogan Josh at a Biryani-cuisine
         # restaurant, and the client must not pass that off as the dish.
         if not dish_named and note is None:
-            note = await _served_elsewhere_note(conn, user, q.query)
+            note = await _served_elsewhere_note(conn, user, text)
+    if not hits and blocked and note is None:
+        note = "Matching dishes are near you, but your diet or allergy settings rule them out."
     return m.SearchOutput(
         restaurants=[h for _, h in hits[: q.limit]],
         applied_profile_filters={

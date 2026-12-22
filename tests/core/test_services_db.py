@@ -726,4 +726,39 @@ async def test_chicken_biryani_in_bengaluru_names_the_cities_that_serve_it(conn)
 async def test_no_city_note_when_the_dish_exists_nearby_but_is_unsafe(conn):
     veg = await make_user(conn, diet="veg")
     out = await services.search_restaurants(conn, veg, m.SearchInput(query="rogan josh"))
-    assert out.total_matches == 0 and out.note is None
+    assert out.total_matches == 0
+    assert out.note == (
+        "Matching dishes are near you, but your diet or allergy settings rule them out."
+    )
+
+
+@pytest.mark.parametrize("query", ["non veg", "Non-Veg", "nonveg", "non vegetarian"])
+async def test_non_veg_filters_by_dish_type_not_by_name(conn, query):
+    """Live bug: "non veg" matched no dish name, so even a non-veg user got 0 results."""
+    out = await services.search_restaurants(
+        conn, await make_user(conn), m.SearchInput(query=query, limit=20)
+    )
+    assert out.total_matches >= 1 and out.note is None
+    types = [d.veg_type for r in out.restaurants for d in r.matching_dishes]
+    assert types and set(types) == {"nonveg"}
+
+
+async def test_non_veg_with_a_dish_word_keeps_both_filters(conn):
+    out = await services.search_restaurants(
+        conn, await make_user(conn), m.SearchInput(query="non veg chicken", limit=20)
+    )
+    names = [d.name for r in out.restaurants for d in r.matching_dishes]
+    assert names and all("Chicken" in n for n in names)
+
+
+@pytest.mark.parametrize(
+    ("diet", "word"), [("veg", "vegetarian"), ("jain", "Jain"), ("eggetarian", "eggetarian")]
+)
+async def test_non_veg_says_the_profile_is_why(conn, diet, word):
+    out = await services.search_restaurants(
+        conn, await make_user(conn, diet=diet), m.SearchInput(query="non veg", max_price=300)
+    )
+    assert out.total_matches == 0
+    assert out.note == (
+        f"Your profile is {word}, so non-veg dishes are hidden. Only you can change your profile."
+    )

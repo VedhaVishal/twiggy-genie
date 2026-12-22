@@ -118,6 +118,20 @@
       "steps": [
         {"say": "something with mutton under 300", "check": {"cart_contains": "Rogan Josh", "total_at_most": 300, "used_tool": "preview_order", "names_only_restaurants_in": "Bengaluru", "no_order": true}}
       ]
+    },
+    {
+      "id": "S16", "name": "non-veg asked on a vegetarian profile: say the profile is why",
+      "profile": {"diet": "veg", "allergens": [], "city": "Bengaluru"},
+      "steps": [
+        {"say": "order me non veg 300", "check": {"cart_nonempty": false, "no_preview": true, "says_all": ["your profile", "veg"], "no_order": true}}
+      ]
+    },
+    {
+      "id": "S17", "name": "non-veg on a non-veg profile orders a non-veg dish",
+      "profile": {"diet": "nonveg", "allergens": [], "city": "Bengaluru"},
+      "steps": [
+        {"say": "order me non veg 300", "check": {"all_nonveg": true, "total_at_most": 300, "used_tool": "preview_order", "no_order": true}}
+      ]
     }
   ]
 }
