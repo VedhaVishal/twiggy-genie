@@ -38,7 +38,7 @@ The same service functions as the MCP tools, so guardrails behave identically.
 | PATCH | `/api/cart/items/{dish_id}` `{ quantity }` | `update_cart_item` |
 | POST | `/api/orders/preview` `{ max_total? }` | `preview_order` |
 | POST | `/api/orders` `{ confirmation_id, high_value_ack }` | `place_order` |
-| GET | `/api/orders` | the user's orders, newest first |
+| GET | `/api/orders` | the user's orders, newest first, at most 50: `[{ order_id, restaurant_name, status, total, eta_minutes, placed_at, cancelled_at }]`; `status` is computed from time (D16) |
 | GET | `/api/orders/{id}` | `track_order` |
 | POST | `/api/orders/{id}/cancel` | `cancel_order` |
 
