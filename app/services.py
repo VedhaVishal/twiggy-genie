@@ -93,10 +93,33 @@ def _distance_km(user: m.UserCtx, r: dict[str, Any]) -> float:
 # Catalogue --------------------------------------------------------------------------------
 
 
+# D49: a query word also matches these dish-name phrases. Small and explicit: it only widens
+# the name match; diet and allergen guardrails still apply to every dish afterwards.
+QUERY_ALIASES: dict[str, tuple[str, ...]] = {
+    "mutton": ("mutton", "rogan josh"),
+    "lamb": ("mutton", "rogan josh"),
+    "gosht": ("mutton", "rogan josh"),
+    "goat": ("mutton", "rogan josh"),
+    "chicken": ("chicken",),  # Butter Chicken, Chettinad Chicken, Kung Pao Chicken, ...
+    "murgh": ("chicken",),
+    "seafood": ("fish", "prawn", "crab"),
+    "fish": ("fish",),
+    "prawn": ("prawn",),
+    "prawns": ("prawn",),
+    "shrimp": ("prawn",),
+    "crab": ("crab",),
+}
+
+
+def _word_in(word: str, text: str) -> bool:
+    return any(alias in text for alias in QUERY_ALIASES.get(word, (word,)))
+
+
 def _matches_query(query: str, restaurant: dict[str, Any], dish_name: str) -> bool:
-    """Every word of the query appears in the restaurant name, its cuisine or the dish name."""
+    """Every word of the query (or one of its aliases) appears in the restaurant name, its
+    cuisine or the dish name."""
     text = f"{restaurant['name']} {restaurant['cuisine']} {dish_name}".lower()
-    return all(word in text for word in query.lower().split())
+    return all(_word_in(word, text) for word in query.lower().split())
 
 
 async def search_restaurants(conn: Conn, user: m.UserCtx, q: m.SearchInput) -> m.SearchOutput:
@@ -200,6 +223,8 @@ async def search_restaurants(conn: Conn, user: m.UserCtx, q: m.SearchInput) -> m
                 if r is not exact:
                     did_you_mean.append(m.NameMatch(name=r["name"], id=r["id"]))
         did_you_mean = did_you_mean[:3]
+        if not hits and note is None:
+            note = await _served_elsewhere_note(conn, user, q.query)
     return m.SearchOutput(
         restaurants=[h for _, h in hits[: q.limit]],
         applied_profile_filters={
@@ -211,6 +236,28 @@ async def search_restaurants(conn: Conn, user: m.UserCtx, q: m.SearchInput) -> m
         did_you_mean=did_you_mean,
         note=note,
     )
+
+
+async def _served_elsewhere_note(conn: Conn, user: m.UserCtx, query: str) -> str | None:
+    """When no dish NAME near the user matches the query at all (guardrails aside), say which
+    cities serve it, so a client never invents a nearby restaurant."""
+    words = query.lower().split()
+    rows = await (
+        await conn.execute(
+            "SELECT DISTINCT d.name, r.city, r.lat, r.lng"
+            " FROM dishes d JOIN restaurants r ON r.id = d.restaurant_id"
+        )
+    ).fetchall()
+    cities, nearby = set(), False
+    for r in rows:
+        if all(_word_in(w, r["name"].lower()) for w in words):
+            cities.add(r["city"])
+            if r["city"] == user.city and _distance_km(user, r) <= settings.delivery_radius_km:
+                nearby = True
+    if not cities or nearby:
+        return None  # unknown dish, or it exists nearby and something else filtered it
+    where = ", ".join(sorted(cities))
+    return f"No restaurant near you serves {query.strip()}; it's on menus in {where}."
 
 
 def _norm(name: str) -> str:

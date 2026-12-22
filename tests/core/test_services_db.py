@@ -676,3 +676,42 @@ async def test_user_b_cannot_see_a_cart_or_orders(conn):
     await refused(services.track_order(conn, b, m.TrackInput()), "ORDER_NOT_FOUND")
     await refused(services.cancel_order(conn, b, m.CancelInput(order_id=oid)), "ORDER_NOT_FOUND")
     assert (await services.view_cart(conn, a)).cart.total == 343
+
+
+@pytest.mark.parametrize(
+    ("word", "dish_word"),
+    [("mutton", "rogan josh"), ("lamb", "rogan josh"), ("gosht", "rogan josh"),
+     ("goat", "rogan josh"), ("chicken", "chicken"), ("murgh", "chicken"),
+     ("seafood", "prawn"), ("fish", "fish"), ("prawns", "prawn"), ("shrimp", "prawn"),
+     ("crab", "crab"), ("prawn", "prawn")],
+)  # fmt: skip
+def test_query_aliases(word, dish_word):
+    r = {"name": "X", "cuisine": "Y"}
+    assert services._matches_query(word, r, f"Some {dish_word.title()} (Large)")
+
+
+async def test_mutton_finds_rogan_josh_in_bengaluru(conn):
+    """Live bug: Genie said no mutton came up, then added Rogan Josh (which is mutton)."""
+    user = await make_user(conn)
+    out = await services.search_restaurants(conn, user, m.SearchInput(query="mutton", limit=20))
+    assert out.total_matches >= 1
+    assert all("Rogan Josh" in d.name for r in out.restaurants for d in r.matching_dishes)
+    veg = await make_user(conn, diet="veg")  # guardrails still apply after the alias
+    assert (await services.search_restaurants(conn, veg, m.SearchInput(query="mutton"))
+            ).total_matches == 0  # fmt: skip
+
+
+async def test_chicken_biryani_in_bengaluru_names_the_cities_that_serve_it(conn):
+    user = await make_user(conn)
+    out = await services.search_restaurants(conn, user, m.SearchInput(query="chicken biryani"))
+    assert out.total_matches == 0
+    assert out.note == (
+        "No restaurant near you serves chicken biryani; it's on menus in Chennai, Hyderabad,"
+        " Mumbai."
+    )
+
+
+async def test_no_city_note_when_the_dish_exists_nearby_but_is_unsafe(conn):
+    veg = await make_user(conn, diet="veg")
+    out = await services.search_restaurants(conn, veg, m.SearchInput(query="rogan josh"))
+    assert out.total_matches == 0 and out.note is None
