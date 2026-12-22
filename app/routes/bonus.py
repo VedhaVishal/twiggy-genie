@@ -10,10 +10,10 @@ import time
 from typing import Annotated
 
 import psycopg
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import StreamingResponse
 
-from app import auth, db, groups, usual
+from app import auth, db, groups, suggest, usual
 from app import models as m
 from app.genie.sse import fmt
 
@@ -31,6 +31,13 @@ POLL_SECONDS = 1.5
 @router.get("/me/usual")
 async def my_usual(user: User, conn: Conn) -> m.UsualOutput:
     return await usual.get_my_usual(conn, user)
+
+
+@router.get("/suggestions/now")
+async def suggestions_now(
+    user: User, conn: Conn, q: Annotated[m.SuggestInput, Query()]
+) -> m.SuggestOutput:
+    return await suggest.suggest_for_now(conn, user, q)
 
 
 @router.post("/groups")
