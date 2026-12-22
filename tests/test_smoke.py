@@ -11,5 +11,11 @@ def test_health():
 
 def test_dataset_allergen_vocabulary_is_frozen():
     assert models.CANONICAL_ALLERGENS == (
-        "dairy", "gluten", "soy", "peanut", "tree_nut", "egg", "shellfish",
+        "dairy",
+        "gluten",
+        "soy",
+        "peanut",
+        "tree_nut",
+        "egg",
+        "shellfish",
     )

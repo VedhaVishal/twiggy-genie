@@ -16,6 +16,7 @@ Conn = psycopg.AsyncConnection
 
 # Catalogue --------------------------------------------------------------------------------
 
+
 async def search_restaurants(conn: Conn, user: m.UserCtx, q: m.SearchInput) -> m.SearchOutput:
     raise NotImplementedError
 
@@ -25,6 +26,7 @@ async def get_menu(conn: Conn, user: m.UserCtx, q: m.GetMenuInput) -> m.MenuOutp
 
 
 # Cart -------------------------------------------------------------------------------------
+
 
 async def view_cart(conn: Conn, user: m.UserCtx) -> m.CartOutput:
     raise NotImplementedError
@@ -39,6 +41,7 @@ async def update_cart_item(conn: Conn, user: m.UserCtx, q: m.UpdateCartItemInput
 
 
 # Orders -----------------------------------------------------------------------------------
+
 
 async def preview_order(conn: Conn, user: m.UserCtx, q: m.PreviewInput) -> m.PreviewOutput:
     raise NotImplementedError

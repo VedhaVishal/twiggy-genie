@@ -17,7 +17,7 @@ Each entry records what was decided, why, and what it costs. Decided 2026-12-21 
 | D2 | Vercel serverless; MCP in stateless Streamable HTTP mode | Free and always reachable; stateless works because confirmation ids and lifecycle live in the DB | No long-lived connections: SSE streams are short and reopen |
 | D3 | Neon Postgres (chose this over Supabase) | Supabase free projects pause after 7 idle days; the live link must survive until 31 Jan. Relational schema fits carts and orders and the transactional confirm-once flow | Supabase's Auth and Realtime aren't available; neither is needed |
 | D4 | Own JWT: argon2 password hashes, HS256 tokens; one `verify_token` dependency guards both REST and `/mcp` | About 60 lines, all explainable, no vendor in the auth path | Token revocation is limited to expiry; eval tokens get a longer expiry so long test runs work |
-| D5 | uv + pytest + ruff; `requirements.txt` exported from the uv lock for Vercel | Pinned, reproducible installs make the eval numbers reproducible | Not yet verified: which Python version Vercel's runtime supports |
+| D5 | uv + pytest + ruff; `requirements.txt` exported from the uv lock for Vercel | Pinned, reproducible installs make the eval numbers reproducible | Verified 2026-12-22: Vercel's Python runtime supports 3.12 (default) to 3.15 and reads `.python-version`; we pin 3.12 |
 
 ## Ordering safety
 
