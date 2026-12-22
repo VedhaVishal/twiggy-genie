@@ -132,6 +132,15 @@ def summarize(name: str, res: ToolResult) -> str:
     return "ok"
 
 
+def high_value_ack(button_ack: bool) -> bool:
+    """The one place that decides the second (over ₹2,000 / over budget) ack, D9.
+
+    Today only the Confirm button carries it; a typed "yes" never does and the model can't
+    set it. Change this function if the author wants another rule.
+    """
+    return bool(button_ack)
+
+
 def _dump(block: Any) -> dict:
     return block.model_dump(mode="json", exclude_none=True)
 
@@ -170,11 +179,12 @@ class Agent:
         message: str | None = None,
         *,
         confirm_button: tuple[str, bool] | None = None,  # (confirmation_id, high_value_ack)
+        turn_id: str | None = None,
     ) -> AsyncIterator[tuple[str, dict]]:
         """One user turn. A typed message, or a Confirm click (equivalent to "yes", D34)."""
         t0 = time.monotonic()
         turn = _Turn()
-        turn_id = uuid.uuid4().hex[:12]
+        turn_id = turn_id or uuid.uuid4().hex[:12]
         button_id, button_ack = confirm_button or (None, False)
         text = message if message is not None else "yes"
         await self.store.append(conversation_id, "user", [{"type": "text", "text": text}])
@@ -341,8 +351,7 @@ class Agent:
                 yield "guardrail", {"code": AWAITING, "message": decision.reason}
                 yield _err(AWAITING, "Wait for the user's explicit yes to the latest preview.")
                 return
-            # Only the Confirm button can carry the second, amount-specific ack (open point).
-            args["high_value_ack"] = bool(button_ack)
+            args["high_value_ack"] = high_value_ack(button_ack)
         try:
             res = await self.mcp.call_tool(name, args)
         except McpUnavailable:
