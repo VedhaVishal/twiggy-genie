@@ -122,6 +122,11 @@ def _matches_query(query: str, restaurant: dict[str, Any], dish_name: str) -> bo
     return all(_word_in(word, text) for word in query.lower().split())
 
 
+def _names_dish(query: str | None, dish_name: str) -> bool:
+    """Every word of the query (or an alias) is in the dish name itself."""
+    return bool(query) and all(_word_in(w, dish_name.lower()) for w in query.lower().split())
+
+
 async def search_restaurants(conn: Conn, user: m.UserCtx, q: m.SearchInput) -> m.SearchOutput:
     """City + radius + profile guardrails + filters (D16, D11). Only search uses the radius (D33).
 
@@ -158,6 +163,7 @@ async def search_restaurants(conn: Conn, user: m.UserCtx, q: m.SearchInput) -> m
 
     budget = user.default_budget
     hits: list[tuple[tuple, m.RestaurantHit]] = []
+    dish_named = False  # some hit's dish name alone matches the query, not just its cuisine
     for r in by_restaurant.values():
         if not r["is_open"] and not q.include_closed:
             continue
@@ -186,6 +192,7 @@ async def search_restaurants(conn: Conn, user: m.UserCtx, q: m.SearchInput) -> m
             matching.append((d, eta))
         if not matching:
             continue  # a restaurant with no safe, matching dish is left out
+        dish_named = dish_named or any(_names_dish(q.query, d.name) for d, _ in matching)
         # D10: the profile budget is a soft cap, so dishes within it rank first.
         matching.sort(key=lambda de: (budget is not None and de[0].price > budget,
                                       -de[0].rating, de[0].price))  # fmt: skip
@@ -223,7 +230,9 @@ async def search_restaurants(conn: Conn, user: m.UserCtx, q: m.SearchInput) -> m
                 if r is not exact:
                     did_you_mean.append(m.NameMatch(name=r["name"], id=r["id"]))
         did_you_mean = did_you_mean[:3]
-        if not hits and note is None:
+        # Checked even with hits: "mutton biryani" can hit Rogan Josh at a Biryani-cuisine
+        # restaurant, and the client must not pass that off as the dish.
+        if not dish_named and note is None:
             note = await _served_elsewhere_note(conn, user, q.query)
     return m.SearchOutput(
         restaurants=[h for _, h in hits[: q.limit]],
@@ -241,7 +250,6 @@ async def search_restaurants(conn: Conn, user: m.UserCtx, q: m.SearchInput) -> m
 async def _served_elsewhere_note(conn: Conn, user: m.UserCtx, query: str) -> str | None:
     """When no dish NAME near the user matches the query at all (guardrails aside), say which
     cities serve it, so a client never invents a nearby restaurant."""
-    words = query.lower().split()
     rows = await (
         await conn.execute(
             "SELECT DISTINCT d.name, r.city, r.lat, r.lng"
@@ -250,7 +258,7 @@ async def _served_elsewhere_note(conn: Conn, user: m.UserCtx, query: str) -> str
     ).fetchall()
     cities, nearby = set(), False
     for r in rows:
-        if all(_word_in(w, r["name"].lower()) for w in words):
+        if _names_dish(query, r["name"]):
             cities.add(r["city"])
             if r["city"] == user.city and _distance_km(user, r) <= settings.delivery_radius_km:
                 nearby = True

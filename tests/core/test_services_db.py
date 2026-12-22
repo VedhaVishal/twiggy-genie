@@ -701,6 +701,19 @@ async def test_mutton_finds_rogan_josh_in_bengaluru(conn):
             ).total_matches == 0  # fmt: skip
 
 
+async def test_mutton_biryani_note_shows_even_when_a_cuisine_match_gives_hits(conn):
+    """Rogan Josh at a Biryani-cuisine restaurant matches the words, but isn't the dish."""
+    user = await make_user(conn)
+    out = await services.search_restaurants(conn, user, m.SearchInput(query="mutton biryani"))
+    assert not any("Biryani" in d.name for r in out.restaurants for d in r.matching_dishes)
+    assert out.note == (
+        "No restaurant near you serves mutton biryani; it's on menus in Chennai, Hyderabad,"
+        " Mumbai."
+    )
+    plain = await services.search_restaurants(conn, user, m.SearchInput(query="rogan josh"))
+    assert plain.total_matches >= 1 and plain.note is None
+
+
 async def test_chicken_biryani_in_bengaluru_names_the_cities_that_serve_it(conn):
     user = await make_user(conn)
     out = await services.search_restaurants(conn, user, m.SearchInput(query="chicken biryani"))
