@@ -7,11 +7,20 @@ import secrets
 
 import pytest
 
-from scripts.apply_schema import SCHEMA_FILE, SchemaError, apply, existing_tables, table_names
+from scripts.apply_schema import (
+    SCHEMA_FILE,
+    SchemaError,
+    apply,
+    existing_tables,
+    load_migrations,
+    table_names,
+)
 from tests.core.conftest import _same_database, needs_test_db
 
 SQL = SCHEMA_FILE.read_text(encoding="utf-8")
 TABLES = table_names(SQL)
+MIGS = load_migrations()
+GROUP_TABLES = ["group_carts", "group_members", "group_cart_items"]
 
 
 def test_table_names_read_from_the_frozen_schema():
@@ -103,3 +112,49 @@ async def test_reset_never_drops_a_table_outside_the_current_schema(scratch):
         )
     ).fetchone()
     assert public is not None
+
+
+def test_migration_tables_are_read_from_the_migration_files():
+    assert [t for m in MIGS for t in table_names(m)] == GROUP_TABLES
+
+
+async def _columns(conn, table: str) -> set[str]:
+    cur = await conn.execute(
+        "SELECT column_name FROM information_schema.columns"
+        " WHERE table_schema = current_schema() AND table_name = %s",
+        (table,),
+    )
+    return {r["column_name"] for r in await cur.fetchall()}
+
+
+@needs_test_db
+async def test_fresh_database_gets_base_and_migrations_and_rerun_is_a_no_op(scratch):
+    assert await apply(scratch, SQL, MIGS) == "created"
+    assert await existing_tables(scratch, GROUP_TABLES) == set(GROUP_TABLES)
+    assert await apply(scratch, SQL, MIGS) == "unchanged"
+
+
+@needs_test_db
+async def test_existing_database_is_migrated_in_place_keeping_its_data(scratch):
+    """Production's path (D42): the base schema with orders, then the migration, twice."""
+    await apply(scratch, SQL)
+    await _one_order(scratch)
+    assert await apply(scratch, SQL, MIGS) == "migrated"
+    assert "group_id" in await _columns(scratch, "orders")
+    assert "group_id" in await _columns(scratch, "confirmations")
+    assert await apply(scratch, SQL, MIGS) == "unchanged"  # the second run is a no-op
+    n = await (await scratch.execute("SELECT count(*) AS n FROM orders")).fetchone()
+    assert n["n"] == 1
+
+
+@needs_test_db
+async def test_reset_drops_migration_tables_too(scratch):
+    """Otherwise the recreated users table would leave group_members without its FK."""
+    await apply(scratch, SQL, MIGS)
+    await apply(scratch, SQL, MIGS, reset=True)
+    cur = await scratch.execute(
+        "SELECT count(*) AS n FROM information_schema.table_constraints"
+        " WHERE table_schema = current_schema() AND table_name = 'group_members'"
+        " AND constraint_type = 'FOREIGN KEY'"
+    )
+    assert (await cur.fetchone())["n"] == 2  # group_carts and users
