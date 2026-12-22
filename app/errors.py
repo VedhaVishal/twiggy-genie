@@ -11,6 +11,7 @@ HTTP_STATUS: dict[str, int] = {
     "NOT_IN_CART": 404,
     "VALIDATION": 422,
     "RATE_LIMITED": 429,
+    "INTERNAL": 500,  # mcp_tools.md: an unexpected server fault, never a business refusal
 }
 
 
