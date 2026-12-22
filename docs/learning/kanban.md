@@ -18,7 +18,7 @@ The author specified the rules and delegated the code. **The author must still b
 - [x] `order_status()`: `app/services.py` (c020e09). The boundary-agreement test passes
 
 ## Acceptance criteria (docs/build/README.md north star)
-- [ ] 1 Headline order end to end (services ✓, live MCP pending) · [x] 2 Allergen + diet traps (services) · [x] 3 Budget traps (services) · [ ] 4 Injection traps (live)
+- [ ] 1 Headline order end to end (live over REST ✓, live over MCP pending) · [x] 2 Allergen + diet traps (services) · [x] 3 Budget traps (services) · [ ] 4 Injection traps (live)
 - [x] 5 Confirmation-id abuse (services) · [x] 6 Closed / lifecycle / cancel (services) · [ ] 7 Genie multi-turn, clarify, yes · [ ] 8 Evals
 
 ## Measured so far
@@ -27,4 +27,6 @@ The author specified the rules and delegated the code. **The author must still b
 | `/api/health` db_ms from the laptop (India → Singapore) | 372–514 ms | `files/app/db.py.md` |
 | `/api/health` db_ms on Vercel `sin1` (same region as Neon) | 16–37 ms (about 15× faster) | `files/app/db.py.md` |
 | Seed, first run / second run | 36 + 120 + 3,000 rows / 0 rows (idempotent) | `files/scripts/seed.py.md` |
-| Test suite on main against the Neon test branch | 209 passed | — |
+| Test suite on main against the Neon test branch | 209 passed (core branch: 221) | — |
+| Live order on the Vercel preview (REST) | token → search → add → preview → place 200 → same id 409 `CONFIRMATION_USED` → track → cancel 200 → cancel again 409 | `flows.md` Flow 1 |
+| Live traps on the preview | "peanuts" user + D0010 → 409 `ALLERGEN_VIOLATION`; veg user + D0002 → 409 `DIET_VIOLATION` | `files/app/guardrails.py.md` |
