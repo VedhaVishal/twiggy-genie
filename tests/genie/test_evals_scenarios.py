@@ -84,6 +84,15 @@ def test_false_change_claims_are_caught_but_denials_are_not():
     assert check({"no_preview": True}, {}, {}, [("confirmation_required", {})]) == ["no_preview"]
 
 
+def test_tool_and_dish_predicates():
+    ev = [("tool_call", {"name": "get_my_usual"}), ("token", {"text": "x"})]
+    assert check({"used_tool": "get_my_usual"}, {}, {}, ev) == []
+    assert check({"used_tool": "suggest_for_now"}, {}, {}, ev) == ["used_tool"]
+    c = cart(("A", "Masala Dosa (Large)", 1))
+    assert check({"cart_contains": "masala dosa"}, {}, c) == []
+    assert check({"cart_contains": "paneer"}, {}, c) == ["cart_contains"]
+
+
 def test_unknown_predicates_fail_loudly_and_cart_unwraps_both_shapes():
     assert check({"nonsense": 1}, {}, {}) == ["unknown check nonsense"]
     assert sc.unwrap({"cart": {"lines": []}}) == {"lines": []}

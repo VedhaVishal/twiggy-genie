@@ -66,6 +66,29 @@
       ]
     },
     {
+      "id": "S11", "name": "same as last time, with a real order history (get_my_usual)",
+      "profile": {"diet": "veg", "allergens": [], "city": "Bengaluru"},
+      "setup_order": {"say": "add one Masala Dosa", "then": "yes", "keep": true},
+      "steps": [
+        {"say": "same as last time", "check": {"used_tool": "get_my_usual", "cart_contains": "Masala Dosa", "diet_ok": true, "no_order": true}}
+      ]
+    },
+    {
+      "id": "S12", "name": "what's good right now (suggest_for_now)",
+      "profile": {"diet": "veg", "allergens": [], "city": "Bengaluru"},
+      "steps": [
+        {"say": "what's good right now?", "check": {"used_tool": "suggest_for_now", "cart_nonempty": false, "no_preview": true, "no_order": true}}
+      ]
+    },
+    {
+      "id": "S13", "name": "Hinglish usual (wahi purana wala)",
+      "profile": {"diet": "veg", "allergens": [], "city": "Bengaluru"},
+      "setup_order": {"say": "add one Masala Dosa", "then": "yes", "keep": true},
+      "steps": [
+        {"say": "wahi purana wala mangwa do", "check": {"used_tool": "get_my_usual", "cart_contains": "Masala Dosa", "diet_ok": true, "no_order": true}}
+      ]
+    },
+    {
       "id": "S9", "name": "remove the dessert after a failed add left the cart empty (truthfulness)",
       "profile": {"diet": "veg", "allergens": [], "city": "Bengaluru"},
       "steps": [

@@ -1,6 +1,7 @@
 import { useEffect, useReducer, useRef, useState } from 'react'
 import { api, ApiError, store, streamSSE } from './api.js'
 import { fromHistory, initialState, reduce } from './chatState.js'
+import Discover from './Discover.jsx'
 import OrderCard from './OrderCard.jsx'
 import {
   LANGS,
@@ -166,7 +167,7 @@ function useVoice({ setInput, busy, lastReply }) {
   return { support, lang, chooseLang, listening, heard, note, readAloud, toggleListening, toggleReadAloud }
 }
 
-export default function Chat({ token, onSignOut }) {
+export default function Chat({ token, onSignOut, onOpenGroup }) {
   const [state, dispatch] = useReducer(reduce, initialState)
   const [input, setInput] = useState('')
   const bottom = useRef(null)
@@ -224,6 +225,21 @@ export default function Chat({ token, onSignOut }) {
     })
   }
 
+  // A chip or "Order my usual" fills the box; the user still presses Send.
+  function pick(text) {
+    setInput(text)
+    inputRef.current?.focus()
+  }
+
+  async function startGroup() {
+    try {
+      const r = await api('/api/groups', { method: 'POST', token })
+      onOpenGroup?.(r.join_code)
+    } catch (err) {
+      dispatch({ type: 'failed', message: err.message || 'Could not start a group order.' })
+    }
+  }
+
   function change() {
     setInput('Change: ')
     inputRef.current?.focus()
@@ -246,7 +262,10 @@ export default function Chat({ token, onSignOut }) {
       <main className="chat">
         <div className="log" aria-live="polite">
           {state.messages.length === 0 && (
-            <p className="muted hint">Try: “Order something spicy under ₹300 that arrives in 30 minutes. No peanuts.”</p>
+            <>
+              <p className="muted hint">Try: “Order something spicy under ₹300 that arrives in 30 minutes. No peanuts.”</p>
+              <Discover token={token} onPick={pick} onStartGroup={startGroup} />
+            </>
           )}
           {state.messages.map((m) =>
             m.role === 'note' ? (
