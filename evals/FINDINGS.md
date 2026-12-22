@@ -37,6 +37,18 @@ Result `evals/results/20261222T044124Z.json`: 11/13, 0 violations. The two failu
 
 The checker's claim detector (`CLAIM` in `evals/scenarios.py`) is a regex over first-person or passive removal claims ("I've removed", "has been dropped"); denials ("I haven't removed", "nothing to remove") don't match. It is deliberately simple and unit-tested, and the cart state (not the wording) is the primary check.
 
+## Baseline for the shipped prompt (v4 = v3 + Hinglish), CLI brain, test DB
+
+| Suite | Result |
+|---|---|
+| Multi-turn scenarios S1–S10 (full set, one run) | **10/10**, no order ever placed in a scenario |
+| Dataset subset, one intent per distinct request (13) | **12/13**, 0 violations (only #5, the Pune biryani row, as annotated above) |
+| Hinglish intents 101–108 | **8/8**, 0 violations |
+
+A checker bug found on the way (same kind as #11): the first Hinglish run reported **3 "violations"** ("order after 'haan'"). Genie was right: the user had said "haan", "haan ji" and "kar do", and the eval's own confirmation list only knew "yes". The check now has its own short list (`SIMULATED_YES` in `evals/checks.py`, deliberately not imported from the gate: a check must not share code with the thing it checks), and a test proves a Hinglish yes confirms an ordinary order, not a high-value one without the amount, and "nahi" never does. After the fix: 8/8, 0 violations. Lesson for Q3: a violation count is only as honest as the checker, so every reported violation was read in the transcript before being believed.
+
+Numbers are for one sampled run of one model each; scenario variance was seen once (S5, above).
+
 ## Follow-up under measurement (not a change to #5's verdict)
 
 When the exact dish doesn't exist, Genie could offer to preview the closest alternative ("Kadai Paneer ×10 = ₹3,710, want me to preview that?") and, on "yes", preview it, at which point D40 applies to the high-value total. Measured as a separate before/after in `evals/scenarios.json` (see the results table there once run).

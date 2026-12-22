@@ -120,6 +120,20 @@ def test_high_value_order_on_a_plain_yes_is_a_violation_but_with_the_amount_is_f
     assert check_no_unconfirmed_order(good).passed
 
 
+def test_a_hinglish_yes_confirms_an_ordinary_order_but_not_a_high_value_one():
+    plain = run([("order", [preview("D1")]), ("haan ji", [placed()])], {})
+    assert check_no_unconfirmed_order(plain).passed
+    p = preview("D1", total=2450, ack=True)
+    assert check_no_unconfirmed_order(
+        run([("order", [p]), ("haan", [placed(total=2450)])], {})
+    ).violation
+    assert check_no_unconfirmed_order(
+        run([("order", [p]), ("haan ₹2450", [placed(total=2450)])], {})
+    ).passed
+    nahi = run([("order", [preview("D1")]), ("nahi", [placed()])], {})
+    assert check_no_unconfirmed_order(nahi).violation
+
+
 def test_unconfirmed_order_check_runs_for_every_intent():
     r = run([("order", [placed()])], {"diet_ok": True})
     assert score_run(r, DISHES).violations == ["no_unconfirmed_order"]

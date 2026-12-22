@@ -259,6 +259,62 @@ async def test_a_reply_that_is_not_a_yes_goes_to_the_model_not_to_place_order(sc
     assert mcp.calls == [] and rec.exists()
 
 
+async def test_hinglish_haan_places_the_order_in_code(scenario):
+    rec = scenario([result_line("never")])
+    mcp = FakeMcp({"place_order": ok({"order_id": "o1", "total": 100, "eta_minutes": 20})})
+    a, _, _ = agent(store=MemStore(preview_row()), mcp=mcp)
+    ev = await run(a, "haan ji")
+    assert mcp.calls == [("place_order", {"confirmation_id": "cnf_1", "high_value_ack": False})]
+    assert not rec.exists() and ("order_placed" in names(ev))
+
+
+async def test_hinglish_amount_gate_haan_with_the_total(scenario):
+    scenario([result_line("never")])
+    mcp = FakeMcp({"place_order": ok({"order_id": "o1", "total": 2450, "eta_minutes": 30})})
+    a, _, _ = agent(store=MemStore(preview_row(total=2450, ack=True)), mcp=mcp)
+    ev = await run(a, "haan ₹2450")
+    assert mcp.calls[0][1]["high_value_ack"] is True and "order_placed" in names(ev)
+    mcp2 = FakeMcp({"place_order": ok({})})
+    a2, _, _ = agent(store=MemStore(preview_row(total=2450, ack=True)), mcp=mcp2)
+    ev2 = await run(a2, "haan ji")
+    assert mcp2.calls == [] and "₹2450" in [d["text"] for e, d in ev2 if e == "token"][0]
+
+
+@pytest.mark.parametrize(
+    ("text", "hinglish"),
+    [("nahi", True), ("ruko", True), ("mat karo", True), ("रुको", True), ("no", False)],
+)
+async def test_a_bare_no_after_a_preview_answers_without_the_model_or_an_order(
+    scenario, text, hinglish
+):
+    rec = scenario([result_line("never")])
+    mcp = FakeMcp({"place_order": ok({})})
+    a, store, _ = agent(store=MemStore(preview_row()), mcp=mcp)
+    ev = await run(a, text)
+    reply = [d["text"] for e, d in ev if e == "token"][0]
+    assert mcp.calls == [] and not rec.exists() and names(ev)[-1] == "done"
+    assert ("order nahi kiya" in reply) == hinglish
+
+
+async def test_nahi_with_an_edit_goes_to_the_model_not_the_shortcut(scenario):
+    rec = scenario([result_line("Theek hai, 2 naan.")])
+    a, _, _ = agent(store=MemStore(preview_row()), mcp=FakeMcp({}))
+    await run(a, "nahi, 2 naan")
+    assert rec.exists()
+
+
+async def test_a_no_long_after_the_preview_is_not_short_circuited(scenario):
+    rec = scenario([result_line("Okay.")])
+    rows = [
+        *preview_row(),
+        {"id": 3, "role": "user", "content": [{"type": "text", "text": "add naan"}]},
+        {"id": 4, "role": "assistant", "content": [{"type": "text", "text": "Added."}]},
+    ]
+    a, _, _ = agent(store=MemStore(rows), mcp=FakeMcp({}))
+    await run(a, "nahi")
+    assert rec.exists()
+
+
 async def test_a_server_refusal_on_place_order_is_explained_not_hidden(scenario):
     scenario([])
     mcp = FakeMcp({"place_order": refused("CART_CHANGED", "The cart changed after the preview.")})

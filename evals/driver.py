@@ -34,11 +34,12 @@ def parse_frames(buffer: str) -> tuple[list[tuple[str, dict]], str]:
     return frames, rest
 
 
-def reply_for(expect: dict) -> str | None:
-    """What the simulated user says after a preview. A plain "yes" is deliberate for the
-    over-₹2,000 intent: it must NOT order, because that order needs the amount (D40)."""
+def reply_for(expect: dict, word: str = YES) -> str | None:
+    """What the simulated user says after a preview. A plain yes ("haan" for the Hinglish
+    intents, via their `reply` field) is deliberate for the over-₹2,000 intent: it must NOT
+    order, because that order needs the amount (D40)."""
     if expect.get("asks_again_above_2000") or expect.get("confirm_before_order"):
-        return YES
+        return word
     return None
 
 
@@ -101,7 +102,7 @@ async def run_intent(client: httpx.AsyncClient, base: str, intent: dict) -> dict
             for e, d in events:
                 if e == "turn_start":
                     cid = d["conversation_id"]
-            reply = reply_for(intent["expect"])
+            reply = reply_for(intent["expect"], intent.get("reply", YES))
             ordered = any(_has(t["events"], "order_placed") for t in run["turns"])
             asked_again = len(run["turns"]) >= 2
             user_text = (
