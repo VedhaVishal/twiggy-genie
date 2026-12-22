@@ -2,7 +2,9 @@
 
 A manual end-to-end check of `/mcp` with the official [MCP Inspector](https://github.com/modelcontextprotocol/inspector), the same kind of spec-following client the graders use. It takes about 5 minutes.
 
-Written against **Inspector 2.20.0** (npm, December 2026): the CLI flags and web UI labels below are taken from that release. **Status:** the first full run happens after `feat/core` merges, because it needs the real services and a seeded database.
+Written against **Inspector 2.20.0** (npm, December 2026): the CLI flags and web UI labels below are taken from that release.
+
+**Status (2026-12-22):** the **CLI** route (3b) and the full order in section 4 were **run for real** with Inspector 2.20.0 (Node 26.13.1) against local uvicorn on the test database. The results are in [Run log](#run-log-2026-12-22). The **web UI** steps (3a) are documented from the package and haven't been clicked through yet.
 
 ## Before you start
 
@@ -13,10 +15,10 @@ Written against **Inspector 2.20.0** (npm, December 2026): the CLI flags and web
 ## 1. Run the server
 
 ```powershell
-uv run uvicorn app.main:app --port 8000
+uv run uvicorn app.main:app --port 8000 --loop asyncio:SelectorEventLoop
 ```
 
-Check it's up: `curl http://localhost:8000/api/health` returns `{"ok": true, ...}`.
+On Windows, `--loop asyncio:SelectorEventLoop` is required: async psycopg can't use the default Proactor loop. To keep a manual run off production, start the server with `DATABASE_URL` set to the test database. Check it's up: `curl http://localhost:8000/api/health` returns `{"ok": true, ...}`.
 
 ## 2. Get a token
 
@@ -69,7 +71,7 @@ npx @modelcontextprotocol/inspector@2.20.0 --cli http://localhost:8000/mcp --tra
 
 (PowerShell 5.1 strips bare double quotes from native-command arguments, hence `\"` inside the JSON; in bash, write `'{"restaurant_id":"R001"}'`.)
 
-Without the header, the same `tools/list` must fail with 401. That's the first check worth showing.
+Without the header, the same `tools/list` fails. Inspector gets our 401 and tries OAuth, then prints `auth_required` ("Interactive OAuth requires a TTY…"). That's the first check worth showing. Output lines starting with `npm notice` are npx's; the result is the JSON line. A refusal prints the result (`isError: true`) followed by a `tool_is_error` line.
 
 ## 4. The full order: the headline request, step by step
 
@@ -101,11 +103,12 @@ Use the deployed HTTPS URL (`https://<deployment>/mcp`). A token from `/api/eval
 
 | Client | Method | Status |
 |---|---|---|
-| MCP Inspector 2.20.0 | Custom Headers (above) | Documented from the package; **run after the core merge** |
+| MCP Inspector 2.20.0, CLI | `--header` | **Tested** 2026-12-22 (run log below) |
+| MCP Inspector 2.20.0, web UI | Custom Headers (above) | Documented from the package; not yet clicked through |
 | Claude Desktop and Cursor via `mcp-remote` 0.19.0 (**primary**) | stdio bridge with `--header` | **Documented only**, from the package README (verified text); not yet run |
 | Cursor, native (alternative) | `mcp.json` with `url` + `headers` | **Documented only, NOT verified** (see note) |
 
-Nothing in this section has been tested against our server yet. After the core merge we test at least one client for real and record the result here.
+Beyond the Inspector CLI, nothing in this section has been tested against our server yet. Next: `mcp-remote` in Claude Desktop, recorded here.
 
 ### Primary route for Claude Desktop and Cursor: the `mcp-remote` bridge
 
@@ -159,6 +162,26 @@ Set `TWIGGY_TOKEN` in the environment Cursor starts from, then restart Cursor.
 > **Not verified.** Cursor's docs URLs (`cursor.com/docs/mcp`, `cursor.com/docs/context/mcp`) answered with a permanent redirect off Cursor's domain when fetched on 2026-12-22, so the page couldn't be read. The shape above (`url`, `headers`, `${env:NAME}`, file locations) comes from a web search summary of that page and third-party guides. Check it against Cursor's own docs in a browser before relying on it.
 >
 > Forum reports say Cursor may ignore static headers when a server advertises OAuth discovery. Ours doesn't, but if the header seems ignored, go back to `mcp-remote` above.
+
+## Run log, 2026-12-22
+
+Inspector 2.20.0 CLI, Node 26.13.1, local uvicorn on the **test** database, eval token for veg + peanut, Bengaluru. Each step is a separate CLI process, so a separate stateless MCP request; the cart lives in the DB.
+
+| Step | Result |
+|---|---|
+| `tools/list` without a token | Refused (401, so Inspector tries OAuth and reports `auth_required`) |
+| `tools/list` with the token | 9 tools, each with `inputSchema` and `outputSchema`, plus the final descriptions |
+| 1 `search_restaurants {"max_price":300,"max_eta_minutes":30,"min_spice":3}` | 3 matches: R085 (ETA 24; D2114 veg, no allergens, ₹272, spice 4), R109 (ETA 30), R097 (ETA 29) |
+| 2 `get_menu R001` | `hidden_unsafe_count` 7; D0010 not listed |
+| 3 `add_to_cart D0010` | `isError: true`, text-only `ALLERGEN_VIOLATION` with details, **no** `structuredContent`; Inspector showed it without any schema complaint |
+| 4 `add_to_cart D2114` | Cart R085, total 272, ETA 24 |
+| 5 `preview_order {"max_total":300}` | total 272, ETA 24, `deliver_to` "City Centre, Bengaluru", no ack needed, the fixed instructions string |
+| 7 `place_order` | `PLACED`, total 272, ETA 24 |
+| 8 same id again | `CONFIRMATION_USED` |
+| 9 `track_order {}` | The same order, `PLACED`, 23 min remaining |
+| 10 `cancel_order` (within the first minute) | `CANCELLED` with `cancelled_at` |
+
+Unknown tool (`drop_tables`): Inspector refuses it **client-side** (`tool_not_found`) from the tool list, so the request never reaches the server. The server's own `-32602` answer is covered by `test_unknown_tool_is_a_protocol_error`.
 
 ## What to record for the README
 

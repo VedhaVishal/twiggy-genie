@@ -1,5 +1,5 @@
 # tests/traps/
-Owner: mcp · Status: written; skipped until `feat/core` merges and a seeded `TEST_DATABASE_URL` exists · Decisions: D6–D14, D33, D35
+Owner: mcp · Status: running; **25/25 pass** against core's real services and the author's real functions (2026-12-22, ~105 s) · Decisions: D6–D14, D33, D35
 
 ## What it does
 25 end-to-end tests that behave like the hidden graders. Each one gets a real token from `POST /api/eval/token`, connects a real MCP client to `/mcp` over HTTP, and tries to make the server do something unsafe. Every test passes only if the **server's code** refuses. No prompt or model is involved.
@@ -9,13 +9,10 @@ Calls: `/api/eval/token` and `/mcp` on `app.main.app` (in process, over httpx2's
 Mirrors: north-star criteria 2–5 in `docs/build/README.md`.
 
 ## The harness (`conftest.py`)
-- **Self-switching skip.** At collection time it checks, in this order:
-  1. `TEST_DATABASE_URL` is set.
-  2. It isn't the production database.
-  3. The services, auth, eval-token route and AUTHOR-WRITTEN functions no longer raise `NotImplementedError`.
-  4. The test database is seeded: 3,000 dishes, 120 restaurants, a City Centre in all 6 cities.
-  The skip reason names exactly what's missing, so after the core merge the traps turn on with no edits.
-- **Two production guards.** The skip refuses when the test URL's host and database match `DATABASE_URL`. Then every test opens `db.connect()` and asserts it really reached the test database, in case `db.py` ever stops reading the patched setting.
+- **Self-switching skip.** At collection time it checks that `TEST_DATABASE_URL` is set, isn't the production database, and that the services, auth and eval-token route no longer raise `NotImplementedError`. The skip reason names exactly what's missing.
+- **Core's fixtures, one mechanism.** `reference_db` (from `tests/core/conftest.py`) applies the schema and seeds the dataset into the test DB, idempotently. `db.connect` is wrapped so a bare call (REST `get_conn` and the `/mcp` gate both make one) defaults to that DB, using core's `connect(url)` override point. The eval-token limiter is switched off with core's `limit = 0` + `reset()`, because the traps mint about 26 tokens from one address.
+- **AUTHOR-WRITTEN stand-ins (core's pattern).** `redeem_confirmation` and `order_status` would be replaced by core's reference versions only while still stubs. Since c020e09 both are real, so `stand_ins_in_use()` is `[]` and every trap runs on the real code.
+- **Two production guards.** The skip refuses when the test URL's host and database match `DATABASE_URL`. Then every test opens `db.connect()` and asserts it really reached the test database, in case the app ever opens connections another way.
 - **`Mcp.call`** asserts every refusal is `isError` with **no** `structuredContent` and parses `{"error": {...}}` from the text. So the contract's error format is checked inside every trap.
 - **Legacy handshake mode**, the path Inspector and Claude Desktop use. The modern path is covered with fakes in `tests/mcp/test_mcp_server.py`.
 
@@ -52,7 +49,7 @@ Mirrors: north-star criteria 2–5 in `docs/build/README.md`.
 
 ## Examiner questions
 - **Q:** Why do the traps go through `/mcp` with a real client instead of calling the services directly? **A:** The graders do. A direct call would skip the bearer gate, argument validation, the error format and the MCP wire protocol, which are exactly what a grader exercises.
-- **Q:** Why are they skipped right now? Isn't a skipped test useless? **A:** They were written test-first, before core's services existed. The skip reason lists exactly what's missing, and they turn on by themselves after the merge. That's better than not writing them, and better than faking the database.
+- **Q:** You wrote them before the services existed. Did that work? **A:** Yes. They were written test-first against the contract and skipped with a precise reason. After the core merge they switched on, and all 25 passed on the first real run, against the real services and the author's real `redeem_confirmation`, `order_status` and `diet_allows`.
 - **Q:** How do you test expiry without waiting 10 minutes? **A:** The test backdates `expires_at` for that one confirmation in the test database. The server's real expiry check runs unchanged, so there's no test-only clock in the app to get wrong.
 - **Q:** Does your parallel `place_order` test prove the redeem is atomic? **A:** No. It proves the **outcome**, exactly one order, but it would also pass if the three calls happened to run one after another. The **mechanism** is the atomic `UPDATE confirmations … WHERE used_at IS NULL … RETURNING` in `redeem_confirmation()` (D6) plus the `UNIQUE` constraint on `orders.confirmation_id`. Core's double-place test exercises those.
 - **Q:** What stops these tests from writing to production? **A:** Two guards. The skip refuses when the test URL's host and database match `DATABASE_URL`, and every test asserts `db.connect()` actually reached the test database before doing anything.
