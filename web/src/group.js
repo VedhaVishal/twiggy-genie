@@ -43,6 +43,26 @@ export function statusLine(g) {
   return names[g.status] || g.status
 }
 
+/** The viewer's own quantity of a dish (their line, not the merged cart). */
+export function myQty(g, dishId) {
+  const l = (g?.lines || []).find((x) => x.mine && x.dish_id === dishId)
+  return l ? l.qty : 0
+}
+
+/** Only the organiser previews and confirms, and only while the group is open and has lines. */
+export function canPreview(g, closed) {
+  return Boolean(g && g.you_are_owner && g.status === 'OPEN' && !closed && (g.lines || []).length > 0)
+}
+
+/** A server refusal in words. A diet/allergen refusal says whose profile it was (D45). */
+export function refusalMessage(err) {
+  const who = err?.details?.profile
+  const base = groupError(err?.code, err?.message)
+  if (who === 'owner') return `${base} (This dish doesn’t suit the organiser’s profile, which applies to the whole group.)`
+  if (who === 'yours') return `${base} (This dish doesn’t suit your profile.)`
+  return base
+}
+
 /** Members with their dishes, for display. `mine` marks the viewer's own lines. */
 export function memberRows(g) {
   if (!g) return []

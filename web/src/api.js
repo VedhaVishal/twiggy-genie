@@ -12,10 +12,11 @@ const store = {
 export { store }
 
 export class ApiError extends Error {
-  constructor(code, message, status) {
+  constructor(code, message, status, details = {}) {
     super(message)
     this.code = code
     this.status = status
+    this.details = details
   }
 }
 
@@ -23,7 +24,12 @@ async function toError(res) {
   let body = null
   try { body = await res.json() } catch { /* not JSON */ }
   const e = body && body.error
-  return new ApiError(e?.code || 'ERROR', e?.message || `Request failed (${res.status})`, res.status)
+  return new ApiError(
+    e?.code || 'ERROR',
+    e?.message || `Request failed (${res.status})`,
+    res.status,
+    e?.details || {},
+  )
 }
 
 export async function api(path, { method = 'GET', body, token } = {}) {

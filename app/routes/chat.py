@@ -24,6 +24,7 @@ router = APIRouter(prefix="/api")
 
 User = Annotated[m.UserCtx, Depends(auth.current_user)]
 Conn = Annotated[psycopg.AsyncConnection, Depends(db.get_conn)]
+Connector = Annotated[db.Connector, Depends(db.get_connector)]
 Rt = Annotated[Runtime, Depends(get_runtime)]
 SSE_HEADERS = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
 
@@ -108,12 +109,16 @@ async def conversation(conversation_id: UUID, user: User, rt: Rt) -> dict:
 
 
 @router.get("/orders/{order_id}/events")
-async def order_status_events(order_id: str, user: User, conn: Conn) -> StreamingResponse:
+async def order_status_events(
+    order_id: str, user: User, conn: Conn, connect: Connector
+) -> StreamingResponse:
     q = m.TrackInput(order_id=order_id)
     await services.track_order(conn, user, q)  # 404 before the stream starts
 
     async def gen():
-        c = await db.connect()
+        # The stream outlives the request, so it opens its own connection, through the same
+        # dependency core's group stream uses (the test fixtures point it at the test DB).
+        c = await connect()
         try:
 
             async def track() -> dict:

@@ -1,7 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { chipsFrom, slotTitle, usualSummary, USUAL_PROMPT } from './discover.js'
-import { groupReduce, initialGroup, shareUrl, codeFromPath, groupError, memberRows, statusLine } from './group.js'
+import {
+  groupReduce, initialGroup, shareUrl, codeFromPath, groupError, memberRows, statusLine,
+  myQty, canPreview, refusalMessage,
+} from './group.js'
 import { SUGGESTIONS, USUAL, GROUP, GROUP_CART } from './fixtures.js'
 
 test('chips come from suggestions and ask for a named dish when there is one', () => {
@@ -53,6 +56,21 @@ test('share link, code parsing and friendly errors', () => {
   assert.match(groupError('GROUP_EXPIRED'), /expired/)
   assert.match(groupError('GROUP_FULL'), /10 people/)
   assert.match(groupError('WHAT', 'fallback'), /fallback/)
+})
+
+test('own quantity, who can preview, and refusal wording', () => {
+  assert.equal(myQty(GROUP, 'D0511'), 1) // Guest 2's own line
+  assert.equal(myQty(GROUP, 'D0510'), 0) // the organiser's line is not "mine"
+  assert.equal(canPreview(GROUP, null), false) // a member is not the owner
+  const owner = { ...GROUP, you_are_owner: true }
+  assert.equal(canPreview(owner, null), true)
+  assert.equal(canPreview(owner, { status: 'PLACED' }), false)
+  assert.equal(canPreview({ ...owner, status: 'CLOSED' }, null), false)
+  assert.equal(canPreview({ ...owner, lines: [] }, null), false)
+  const e = { code: 'ALLERGEN_VIOLATION', message: 'Contains peanut.', details: { profile: 'owner' } }
+  assert.match(refusalMessage(e), /Contains peanut\..*organiser’s profile/)
+  assert.match(refusalMessage({ ...e, details: { profile: 'yours' } }), /your profile/)
+  assert.equal(refusalMessage({ code: 'GROUP_FULL' }), 'This group is full (10 people).')
 })
 
 test('member rows attach each member their own lines', () => {
