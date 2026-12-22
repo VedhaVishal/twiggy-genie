@@ -38,6 +38,8 @@ class QuantityIn(BaseModel):
     """PATCH body; the 0–50 bound is checked by UpdateCartItemInput, in one place."""
 
     quantity: int
+    group_code: str | None = None  # D43
+    member_no: int | None = None  # group owner only: remove that member's line (D45)
 
 
 @router.get("/restaurants")
@@ -54,8 +56,8 @@ async def menu(
 
 
 @router.get("/cart")
-async def cart(user: User, conn: Conn) -> m.CartOutput:
-    return await services.view_cart(conn, user)
+async def cart(user: User, conn: Conn, group_code: str | None = None) -> m.CartOutput:
+    return await services.view_cart(conn, user, m.ViewCartInput(group_code=group_code))
 
 
 @router.post("/cart/items")
@@ -66,7 +68,7 @@ async def add_item(body: m.AddToCartInput, user: User, conn: Conn) -> m.AddToCar
 @router.patch("/cart/items/{dish_id}")
 async def update_item(dish_id: str, body: QuantityIn, user: User, conn: Conn) -> m.CartOutput:
     try:
-        q = m.UpdateCartItemInput(dish_id=dish_id, quantity=body.quantity)
+        q = m.UpdateCartItemInput(dish_id=dish_id, **body.model_dump())
     except ValidationError as e:  # the client's input: 422, not the catch-all 500
         raise RequestValidationError(e.errors()) from e
     return await services.update_cart_item(conn, user, q)
