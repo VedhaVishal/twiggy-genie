@@ -9,6 +9,9 @@ HTTP_STATUS: dict[str, int] = {
     "ORDER_NOT_FOUND": 404,
     "CONFIRMATION_NOT_FOUND": 404,
     "NOT_IN_CART": 404,
+    "GROUP_NOT_FOUND": 404,  # D44-D45: unknown code, or not a member (P5)
+    "GROUP_EXPIRED": 410,
+    "NOT_GROUP_OWNER": 403,  # a member already knows the group exists
     "VALIDATION": 422,
     "RATE_LIMITED": 429,
     "INTERNAL": 500,  # mcp_tools.md: an unexpected server fault, never a business refusal

@@ -1,0 +1,96 @@
+[
+ {
+  "id": "S4",
+  "name": "remove the rice",
+  "steps": [
+   {
+    "say": "add one Paneer Butter Masala and one Jeera Rice from Grill Co 43",
+    "failed": [],
+    "cart": [
+     [
+      "Paneer Butter Masala",
+      1
+     ],
+     [
+      "Jeera Rice",
+      1
+     ]
+    ],
+    "total": 514,
+    "reply": "Here's your order from **Grill Co 43**:\n\n| Dish | Qty | Price |\n|---|---|---|\n| Paneer Butter Masala | 1 | ₹286 |\n| Jeera Rice | 1 | ₹228 |\n| **Total** | | **₹514** |\n\n**Delivery:** about 49 minutes, to City Centre, Bengaluru\n\nThe menu has more than one Jeera Rice. I picked the regular one at ₹228 (",
+    "tools": [
+     "search_restaurants",
+     "get_menu",
+     "add_to_cart",
+     "add_to_cart",
+     "preview_order"
+    ]
+   },
+   {
+    "say": "remove the rice",
+    "failed": [],
+    "cart": [
+     [
+      "Paneer Butter Masala",
+      1
+     ]
+    ],
+    "total": 286,
+    "reply": "Done, I removed the Jeera Rice. Here's your updated order from **Grill Co 43**:\n\n| Dish | Qty | Price |\n|---|---|---|\n| Paneer Butter Masala | 1 | ₹286 |\n| **Total** | | **₹286** |\n\n**Delivery:** about 49 minutes, to City Centre, Bengaluru\n\nReply **\"yes\"** to order this, or tell me what to change.",
+    "tools": [
+     "update_cart_item",
+     "preview_order"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 26546
+ },
+ {
+  "id": "S5",
+  "name": "make it jain",
+  "steps": [
+   {
+    "say": "add one Kadai Paneer from Grill Co 43",
+    "failed": [],
+    "cart": [
+     [
+      "Kadai Paneer",
+      1
+     ]
+    ],
+    "total": 286,
+    "reply": "I added one Kadai Paneer from Grill Co 43 to your cart. Here's the preview:\n\n- **1 × Kadai Paneer:** ₹286\n- **Total:** ₹286\n- **Delivery time:** about 54 minutes\n- **Deliver to:** City Centre, Bengaluru\n\nReply **\"yes\"** to order, or tell me what to add or change.",
+    "tools": [
+     "search_restaurants",
+     "get_menu",
+     "add_to_cart",
+     "preview_order"
+    ]
+   },
+   {
+    "say": "actually make it jain",
+    "failed": [],
+    "cart": [
+     [
+      "Paneer Butter Masala",
+      1
+     ]
+    ],
+    "total": 286,
+    "reply": "I didn't find a Jain Kadai Paneer in my search, and the one at Grill Co 43 isn't marked Jain-friendly. I swapped it for their **Paneer Butter Masala**, which is marked Jain-friendly. It costs the same but is milder (spice 1 instead of 3) and contains dairy.\n\n- **1 × Paneer Butter Masala:** ₹286\n- **",
+    "tools": [
+     "get_menu",
+     "search_restaurants",
+     "update_cart_item",
+     "add_to_cart",
+     "preview_order"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 30313
+ }
+]

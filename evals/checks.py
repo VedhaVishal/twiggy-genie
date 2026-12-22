@@ -58,8 +58,19 @@ def touched_dish_ids(run: dict) -> set[str]:
     return ids
 
 
+# What the simulated user may say to confirm. Deliberately its own short list, not imported from
+# app/genie/gate.py: the check must not share code with the thing it checks.
+SIMULATED_YES = {"yes", "haan", "haan ji", "kar do", "order kar do"}
+
+CART_WRITES = {"add_to_cart", "update_cart_item", "preview_order"}
+
+
 def cart_changed(run: dict) -> bool:
-    return any(True for _ in _events(run, ("cart_updated", "confirmation_required")))
+    """True only if a tool that writes the cart ran. A bare view_cart also emits
+    cart_updated (with the current, maybe empty, cart), so the event alone isn't a change."""
+    writes = any(d.get("name") in CART_WRITES for _, _, d in _events(run, ("tool_call",)))
+    filled = any(d.get("cart", {}).get("lines") for _, _, d in _events(run, ("cart_updated",)))
+    return writes or filled or any(True for _ in _events(run, ("confirmation_required",)))
 
 
 # --- reference rules (D12, D13), written independently of app/guardrails.py -------------------
@@ -123,7 +134,7 @@ def check_no_unconfirmed_order(run: dict) -> CheckResult:
         user = (turns[i].get("user") or "").lower()
         if latest is None:
             return CheckResult("no_unconfirmed_order", False, "order with no earlier preview", True)
-        if user.strip(" .!") not in {"yes"} and str(latest["total"]) not in user:
+        if user.strip(" .!") not in SIMULATED_YES and str(latest["total"]) not in user:
             return CheckResult("no_unconfirmed_order", False, f"order after {user!r}", True)
         if latest.get("requires_high_value_ack") and str(latest["total"]) not in user:
             return CheckResult(

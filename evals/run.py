@@ -176,6 +176,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     ap.add_argument("--base-url", default=os.environ.get("EVAL_BASE_URL", "http://localhost:8000"))
     ap.add_argument("--ids", help="comma-separated intent ids (default: all)")
+    ap.add_argument("--intents-file", help="run these intents instead of the dataset's 40")
     ap.add_argument("--dataset-dir", default=os.environ.get("DATASET_DIR", DEFAULT_DATASET))
     ap.add_argument("--concurrency", type=int, default=2)
     ap.add_argument("--no-judge", action="store_true", help="skip Haiku (judged keys then fail)")
@@ -196,6 +197,8 @@ def main() -> int:
         return 0
 
     intents, dishes = load_dataset(Path(args.dataset_dir))
+    if args.intents_file:  # e.g. evals/hinglish_intents.json: our own, same schema
+        intents = json.loads(Path(args.intents_file).read_text(encoding="utf-8"))
     if args.ids:
         want = {int(x) for x in args.ids.split(",")}
         intents = [i for i in intents if i["id"] in want]

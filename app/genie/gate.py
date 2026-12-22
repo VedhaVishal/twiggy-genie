@@ -25,12 +25,55 @@ AFFIRMATIVES = frozenset(
         "go ahead",
         "haan",
         "haan ji",
+        "ji haan",
+        "ha",
+        "haa",
+        "han",
         "theek hai",
         "kar do",
+        "haan kar do",
+        "order kar do",
+        "haan order kar do",
+        "place kar do",
+        # Devanagari
+        "हाँ",
+        "हां",
+        "हाँ जी",
+        "हां जी",
+        "कर दो",
+        "ऑर्डर कर दो",
+        "हाँ कर दो",
+        "हां कर दो",
     }
 )
 
-_EDGE = re.compile(r"^[\W_]+|[\W_]+$")  # punctuation/emoji around the phrase
+# Whole-message match too. "nahi, 2 naan" is an edit, not a bare no, so it is NOT matched here.
+NEGATIVES = frozenset(
+    {
+        "no",
+        "nope",
+        "cancel",
+        "stop",
+        "don't",
+        "dont",
+        "nahi",
+        "nahin",
+        "na",
+        "ruko",
+        "ruk jao",
+        "mat karo",
+        "abhi nahi",
+        "rehne do",
+        "रुको",
+        "नहीं",
+        "मत करो",
+        "रहने दो",
+    }
+)
+
+# Punctuation/emoji around the phrase. The Devanagari block is kept: its vowel signs and
+# chandrabindu (the mark in हाँ) are not \w, and stripping them would turn हाँ into हा.
+_EDGE = re.compile(r"^[^\wऀ-ॿ]+|[^\wऀ-ॿ]+$|^_+|_+$")
 
 
 @dataclass(frozen=True)
@@ -45,9 +88,18 @@ class GateDecision:
         return None if self.allowed else AWAITING
 
 
+def _normal(text: str) -> str:
+    return " ".join(_EDGE.sub("", text.casefold()).split())
+
+
 def is_affirmative(text: str) -> bool:
-    cleaned = _EDGE.sub("", text.casefold())
-    return " ".join(cleaned.split()) in AFFIRMATIVES
+    return _normal(text) in AFFIRMATIVES
+
+
+def is_negative(text: str) -> bool:
+    """A bare no (English or Hinglish). It never places anything; the agent uses it to
+    answer without a model call. A no with an edit ("nahi, 2 naan") is not a bare no."""
+    return _normal(text) in NEGATIVES
 
 
 def _blocks(row: dict) -> list[dict]:

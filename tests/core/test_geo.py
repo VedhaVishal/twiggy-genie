@@ -54,7 +54,7 @@ def test_antipodes_is_half_the_circumference():
         (20, 4.0, 37),  # 4 km at 20 km/h = 12 min -> 20 + 5 + 12
         (15, 3.0, 29),  # 3 km = exactly 9 min: a whole number is not bumped up
         (20, 3.1, 35),  # 3.1 km = 9.3 min -> 34.3, rounded up
-        (10, 8.0, 39),  # edge of the 8 km radius: 24 min travel
+        (10, 8.0, 39),  # 8 km: 24 min travel
         (0, 0.01, 6),  # 0.03 min travel still rounds up to a whole minute
     ],
 )
