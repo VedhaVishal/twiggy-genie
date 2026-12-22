@@ -18,7 +18,7 @@ from mcp.shared.exceptions import MCPError
 from mcp_types.jsonrpc import INVALID_PARAMS
 from mcp_types.version import HANDSHAKE_PROTOCOL_VERSIONS, LATEST_MODERN_VERSION
 
-from app import auth, db, services
+from app import auth, db, mcp_server, services
 from app import models as m
 from app.errors import TwiggyError
 from app.main import app
@@ -185,11 +185,11 @@ async def test_non_bearer_scheme_is_401():
 # --- tools/list ------------------------------------------------------------------------
 
 
-async def test_lists_nine_tools_with_model_schemas():
+async def test_lists_ten_tools_with_model_schemas():
     async with mcp_client("tok-alice") as client:
         tools = (await client.list_tools()).tools
     assert sorted(x.name for x in tools) == sorted(TOOLS)
-    assert len(tools) == 9
+    assert len(tools) == 10
     for tool in tools:
         spec = TOOLS[tool.name]
         assert tool.output_schema == spec.output.model_json_schema()
@@ -334,3 +334,33 @@ async def test_missing_required_argument_is_validation(fakes):
         res = await client.call_tool("place_order", {})
     assert _error_body(res)["error"]["code"] == "VALIDATION"
     assert fakes == []
+
+
+# --- group carts before core's group services exist (D43) --------------------------------
+
+
+@pytest.mark.parametrize(
+    ("tool", "args"),
+    [
+        ("add_to_cart", {"dish_id": "D0001", "group_code": "abc"}),
+        ("update_cart_item", {"dish_id": "D0001", "quantity": 0, "group_code": "abc"}),
+        ("update_cart_item", {"dish_id": "D0001", "quantity": 0, "member_no": 2}),
+        ("preview_order", {"group_code": "abc"}),
+    ],
+)
+async def test_group_args_are_refused_until_group_services_exist(fakes, tool, args):
+    # The solo services ignore group_code: without this, the call would act on the caller's
+    # own cart while the user thinks it changed (or previewed) the group's.
+    assert not mcp_server.groups_ready()
+    async with mcp_client("tok-alice") as client:
+        res = await client.call_tool(tool, args)
+    err = _error_body(res)["error"]
+    assert err["code"] == "VALIDATION" and err["details"] == {"field": "group_code"}
+    assert fakes == []
+
+
+async def test_solo_calls_still_work_without_group_services(fakes):
+    async with mcp_client("tok-alice") as client:
+        res = await client.call_tool("add_to_cart", {"dish_id": "D0001"})
+    assert not res.is_error
+    assert [c[0] for c in fakes] == ["add_to_cart"]

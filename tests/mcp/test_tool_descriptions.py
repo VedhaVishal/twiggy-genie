@@ -64,5 +64,5 @@ def test_numbers_come_from_settings_not_hard_coded():
     )
     assert f"within {settings.delivery_radius_km:g} km" in TOOLS["search_restaurants"].description
     src = Path(mcp_server.__file__).read_text(encoding="utf-8")
-    for literal in ("2,000", "10 minutes", "8 km"):
+    for literal in ("2,000", "10 minutes", "8 km", "12.5 km"):
         assert literal not in src, literal

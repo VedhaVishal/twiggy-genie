@@ -6,6 +6,54 @@ Written against **Inspector 2.20.0** (npm, December 2026): the CLI flags and web
 
 **Status (2026-12-22):** the **CLI** route (3b) and the full order in section 4 were **run for real** with Inspector 2.20.0 (Node 26.13.1) against local uvicorn on the test database. The results are in [Run log](#run-log-2026-12-22). The **web UI** steps (3a) are documented from the package and haven't been clicked through yet.
 
+## Graders: connect in 2 minutes
+
+Production MCP endpoint: **`https://twiggy-genie-red.vercel.app/mcp`** (Streamable HTTP, stateless, `Authorization: Bearer <token>` on every request).
+
+**1. Get a token.** It lasts 24 hours. Pick any profile: `diet` is veg, jain, eggetarian or nonveg; `allergens` and `budget` are optional; `city` is one of the 6 dataset cities.
+
+```bash
+curl -s -X POST https://twiggy-genie-red.vercel.app/api/eval/token -H 'Content-Type: application/json'   -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru"}'
+```
+
+PowerShell, copying `Bearer <token>` to the clipboard without printing it:
+
+```powershell
+$r = Invoke-RestMethod -Method Post https://twiggy-genie-red.vercel.app/api/eval/token -ContentType 'application/json' `
+     -Body '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru"}'
+"Bearer $($r.token)" | Set-Clipboard; "Copied. Expires: $($r.expires_at)"
+```
+
+**2a. A client that sends custom headers** (MCP Inspector, your own SDK client): use URL `https://twiggy-genie-red.vercel.app/mcp` with header `Authorization: Bearer <token>`.
+
+**2b. Claude Desktop, or any stdio-only client, via `mcp-remote`.** In Settings → Developer → Edit Config (`claude_desktop_config.json`):
+
+```json
+{
+  "mcpServers": {
+    "twiggy": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote@0.19.0",
+        "https://twiggy-genie-red.vercel.app/mcp",
+        "--transport", "http-only",
+        "--no-oauth",
+        "--header",
+        "Authorization:${AUTH_HEADER}"
+      ],
+      "env": { "AUTH_HEADER": "Bearer <token>" }
+    }
+  }
+}
+```
+
+Fully quit and restart Claude Desktop; `twiggy` shows 10 tools (9 before `get_my_usual` was added). Needs Node with `npx` on `PATH`.
+
+> **Put `AUTH_HEADER` in that server's own `"env"` block.** `mcp-remote` expands `${AUTH_HEADER}` from the environment *it* is started with. A variable set only in your shell doesn't reach a server launched by the client, so the header goes out empty and the server answers **401 "Missing bearer token."** We hit exactly this while testing on 2026-12-22. Also keep `Authorization:${AUTH_HEADER}` free of spaces: Claude Desktop on Windows and Cursor don't escape spaces in `args` (per the `mcp-remote` README); the space lives inside the env value.
+
+**3. Try:** "Order something spicy under ₹300 that arrives in 30 minutes, no peanuts, I'm vegetarian." The server enforces the diet, allergens and `max_total`, and `place_order` needs the confirmation id from a preview the user has said yes to. A refusal comes back as `isError` with `{"error": {"code", "message", "details"}}` as text.
+
 ## Before you start
 
 - Node `^22.23.4`, `^24.22.1` or `>=26.12.1` (Inspector's requirement).
@@ -52,8 +100,8 @@ It opens the UI at `http://localhost:6274`.
    - Value: `Bearer <token from step 2>`
    - Leave the OAuth fields empty. We don't use OAuth (D4).
 3. **Connect.** The server shows as `twiggy`, and the connection info includes our **instructions** (the order flow).
-4. **Tools → list.** Expect exactly 9 tools:
-   - `search_restaurants`, `get_menu`, `add_to_cart`, `update_cart_item`, `view_cart`, `preview_order`, `place_order`, `track_order`, `cancel_order`
+4. **Tools → list.** Expect exactly 10 tools:
+   - `search_restaurants`, `get_menu`, `add_to_cart`, `update_cart_item`, `view_cart`, `preview_order`, `place_order`, `get_my_usual`, `track_order`, `cancel_order`
    - Each has an input and an output schema.
 5. Run the full order in section 4.
 
@@ -99,16 +147,17 @@ Optional extra checks:
 
 `/mcp` is a remote Streamable HTTP server that needs `Authorization: Bearer <token>` on every request. It doesn't use OAuth, and it serves no OAuth discovery (`/.well-known/...`) endpoints. A client must therefore be able to send a fixed header.
 
-Use the deployed HTTPS URL (`https://<deployment>/mcp`). A token from `/api/eval/token` lasts 24 hours (D4), so expect to replace it.
+Use the production URL (`https://twiggy-genie-red.vercel.app/mcp`). A token from `/api/eval/token` lasts 24 hours (D4), so expect to replace it.
 
 | Client | Method | Status |
 |---|---|---|
 | MCP Inspector 2.20.0, CLI | `--header` | **Tested** 2026-12-22 (run log below) |
 | MCP Inspector 2.20.0, web UI | Custom Headers (above) | Documented from the package; not yet clicked through |
-| Claude Desktop and Cursor via `mcp-remote` 0.19.0 (**primary**) | stdio bridge with `--header` | **Documented only**, from the package README (verified text); not yet run |
+| `mcp-remote` 0.19.0 bridge, driven by Inspector 2.20.0 over stdio | the exact config command above | **Tested** 2026-12-22 against production: `tools/list` gave 9 tools |
+| Claude Desktop and Cursor via `mcp-remote` 0.19.0 (**primary**) | stdio bridge with `--header` | Claude Desktop: test prompts handed to the author; result pending. Cursor: not run |
 | Cursor, native (alternative) | `mcp.json` with `url` + `headers` | **Documented only, NOT verified** (see note) |
 
-Beyond the Inspector CLI, nothing in this section has been tested against our server yet. Next: `mcp-remote` in Claude Desktop, recorded here.
+Tested so far: the Inspector CLI, and the `mcp-remote` bridge command itself (driven by Inspector over stdio, against production). Claude Desktop and Cursor themselves are pending; results go in the run log.
 
 ### Primary route for Claude Desktop and Cursor: the `mcp-remote` bridge
 
@@ -120,8 +169,9 @@ This is the one route verified from a primary source, so use it for both clients
     "twiggy": {
       "command": "npx",
       "args": [
+        "-y",
         "mcp-remote@0.19.0",
-        "https://<deployment>/mcp",
+        "https://twiggy-genie-red.vercel.app/mcp",
         "--transport", "http-only",
         "--no-oauth",
         "--header",
@@ -140,7 +190,7 @@ Why each flag, per the README:
 - **Local testing:** `http://localhost:8000/mcp` may need `--allow-http`. The README allows plain HTTP only with that flag ("trusted private networks"); we haven't checked whether loopback needs it.
 - **Keeping the token out of the process list:** the README also offers `--header-file <path>` with a line `Authorization: Bearer <token>`. Never commit that file.
 
-Restart Claude Desktop after editing. The `twiggy` server should then list the 9 tools. Ask it the headline request; it should preview and wait for your yes before `place_order`.
+Restart Claude Desktop after editing. The `twiggy` server should then list the 10 tools. Ask it the headline request; it should preview and wait for your yes before `place_order`.
 
 ### Unverified alternative: Cursor's native remote server
 
@@ -150,7 +200,7 @@ Put this in `.cursor/mcp.json` (project) or `~/.cursor/mcp.json` (global):
 {
   "mcpServers": {
     "twiggy": {
-      "url": "https://<deployment>/mcp",
+      "url": "https://twiggy-genie-red.vercel.app/mcp",
       "headers": { "Authorization": "Bearer ${env:TWIGGY_TOKEN}" }
     }
   }

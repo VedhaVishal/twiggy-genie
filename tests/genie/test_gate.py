@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from app.genie.gate import AWAITING, check_place_order, is_affirmative
+from app.genie.gate import AWAITING, check_place_order, is_affirmative, is_negative
 
 P = "cnf_1"
 
@@ -46,6 +46,64 @@ def preview(i, cid=P):
 )
 def test_affirmatives(text):
     assert is_affirmative(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "haan ji",
+        "Haan!",
+        "ji haan",
+        "kar do",
+        "order kar do",
+        "haan order kar do",
+        "हाँ",
+        "हां जी",
+        "कर दो",
+    ],
+)
+def test_hinglish_affirmatives(text):
+    assert is_affirmative(text)
+
+
+@pytest.mark.parametrize(
+    "text", ["nahi", "Nahi!", "ruko", "mat karo", "abhi nahi", "रुको", "नहीं", "no", "cancel"]
+)
+def test_negatives_are_negative_and_never_a_yes(text):
+    assert is_negative(text) and not is_affirmative(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "nahi, 2 naan kar do",
+        "haan lekin naan hata do",
+        "ruko, paneer badlo",
+        "haan nahi",
+        "kar do nahi",
+    ],
+)
+def test_hinglish_edits_and_mixed_replies_are_neither(text):
+    assert not is_affirmative(text) and not is_negative(text)
+
+
+def test_haan_with_the_amount_passes_the_high_value_gate_but_plain_haan_does_not():
+    rows = high_preview(1)
+    ok = check_place_order(P, [*rows, user(3, "haan ₹2450")])
+    assert ok.allowed and ok.high_value_ack
+    ok2 = check_place_order(P, [*rows, user(3, "haan ji 2450")])
+    assert ok2.allowed and ok2.high_value_ack
+    plain = check_place_order(P, [*rows, user(3, "haan ji")])
+    assert not plain.allowed and plain.needs_amount == 2450
+    wrong = check_place_order(P, [*rows, user(3, "haan 2540")])
+    assert not wrong.allowed and wrong.needs_amount == 2450
+    no = check_place_order(P, [*rows, user(3, "nahi ₹2450")])
+    assert not no.allowed and no.needs_amount is None
+
+
+def test_nahi_ruko_mat_karo_never_place_an_order():
+    for text in ("nahi", "ruko", "mat karo"):
+        assert not check_place_order(P, [preview(1), user(2, text)]).allowed
 
 
 @pytest.mark.parametrize(
