@@ -207,6 +207,29 @@ def _service(name: str) -> Callable[..., Awaitable[BaseModel]]:
     return getattr(importlib.import_module(f"app.{module}") if module else services, fn)
 
 
+# Group carts (D43) need core's group services. Until they exist, the solo services would
+# silently ignore group_code and act on the caller's own cart, so a friend's add or an owner's
+# preview would hit the wrong cart. Refuse instead.
+GROUP_SERVICES = ("groups.create_group_order", "groups.join_group_order")
+
+
+def _resolves(name: str) -> bool:
+    try:
+        _service(name)
+    except (ImportError, AttributeError):
+        return False
+    return True
+
+
+def groups_ready() -> bool:
+    return all(_resolves(n) for n in GROUP_SERVICES)
+
+
+def _group_args_unsupported(q: BaseModel) -> bool:
+    used = getattr(q, "group_code", None) is not None or getattr(q, "member_no", None) is not None
+    return used and not groups_ready()
+
+
 async def _call_tool(_ctx, params: t.CallToolRequestParams) -> t.CallToolResult:
     spec = TOOLS.get(params.name)
     if spec is None:
@@ -219,6 +242,12 @@ async def _call_tool(_ctx, params: t.CallToolRequestParams) -> t.CallToolResult:
             out = await fn(conn, user)
         else:
             q = spec.input.model_validate(params.arguments or {})
+            if _group_args_unsupported(q):
+                raise TwiggyError(
+                    "VALIDATION",
+                    "Group carts aren't available yet; leave out group_code and member_no.",
+                    {"field": "group_code"},
+                )
             out = await fn(conn, user, q)
     except ValidationError as e:
         details = {"errors": e.errors(include_url=False, include_context=False)}
