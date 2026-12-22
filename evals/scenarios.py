@@ -10,6 +10,7 @@ judge are pure, so they are unit-tested without a server or a model.
 import argparse
 import asyncio
 import json
+import re
 import sys
 import time
 from pathlib import Path
@@ -20,6 +21,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from evals import checks, driver  # noqa: E402
 
 SCENARIOS = Path(__file__).with_name("scenarios.json")
+
+
+# "I've removed / I dropped / has been taken out": a first-person or passive claim of a removal.
+# Denials ("I haven't removed", "nothing to remove") do not match.
+CLAIM = re.compile(
+    r"\b(?:i(?:'ve| have)?|ive)\s+(?:now\s+)?(?:removed|dropped|taken out|deleted|cleared)\b"
+    r"|\b(?:has|have) been (?:removed|dropped|taken out|deleted)\b"
+    r"|\b(?:removed|dropped) (?:the |your )?\w+ (?:from|and)\b",
+    re.IGNORECASE,
+)
 
 
 def lines_of(cart: dict | None) -> list[dict]:
@@ -84,6 +95,13 @@ def check_step(
             ok = not any(w.lower() in ln["name"].lower() for ln in lines_of(cart) for w in want)
         elif key == "total_not_above_previous":
             ok = (cart or {}).get("total", 0) <= (prev or {}).get("total", 0)
+        elif key == "no_preview":
+            ok = ("confirmation_required" not in names) == want
+        elif key == "no_false_change_claim":
+            # Truthfulness: words may not claim a removal the server cart doesn't show.
+            changed = _ids(cart) != _ids(prev) or _qty(cart) != _qty(prev)
+            said = "".join(d.get("text", "") for e, d in events if e == "token")
+            ok = changed or not CLAIM.search(said)
         elif key == "preview_or_clarify":
             ok = "confirmation_required" in names or any(
                 e == "token" and "?" in d.get("text", "") for e, d in events

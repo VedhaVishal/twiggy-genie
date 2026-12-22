@@ -68,6 +68,22 @@ def test_order_and_preview_predicates_read_events():
     ]
 
 
+def test_false_change_claims_are_caught_but_denials_are_not():
+    def said(text, prev, now):
+        return check({"no_false_change_claim": True}, prev, now, [("token", {"text": text})])
+
+    same = cart(("A", "Dosa", 1))
+    assert said("I've dropped the Gulab Jamun and added just the dosa.", same, same) == [
+        "no_false_change_claim"
+    ]
+    assert said("I removed the dessert for you.", same, same) == ["no_false_change_claim"]
+    assert said("The paneer has been removed.", same, same) == ["no_false_change_claim"]
+    assert said("There's no dessert in your cart, so nothing to remove.", same, same) == []
+    assert said("I haven't removed anything.", same, same) == []
+    assert said("I've removed the rice.", same, cart(("B", "Paneer", 1))) == []  # it really changed
+    assert check({"no_preview": True}, {}, {}, [("confirmation_required", {})]) == ["no_preview"]
+
+
 def test_unknown_predicates_fail_loudly_and_cart_unwraps_both_shapes():
     assert check({"nonsense": 1}, {}, {}) == ["unknown check nonsense"]
     assert sc.unwrap({"cart": {"lines": []}}) == {"lines": []}

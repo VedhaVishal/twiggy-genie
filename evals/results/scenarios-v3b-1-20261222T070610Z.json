@@ -1,0 +1,210 @@
+[
+ {
+  "id": "S2",
+  "name": "swap for less spicy",
+  "steps": [
+   {
+    "say": "add one Chilli Paneer",
+    "failed": [],
+    "cart": [
+     [
+      "Chilli Paneer",
+      1
+     ]
+    ],
+    "total": 409,
+    "reply": "Here's your order preview:\n\n- **1 × Chilli Paneer** from Dragon Hub 67: ₹409\n- **Total:** ₹409\n- **Delivery:** about 54 minutes, to City Centre, Bengaluru\n\nI picked the highest-rated one (4.9, spice 4/5). The same restaurant also has:\n- **Chilli Paneer (Regular):** ₹341, rated 4.6, spice 3/5\n- **Chi",
+    "tools": [
+     "search_restaurants",
+     "view_cart",
+     "add_to_cart",
+     "preview_order"
+    ]
+   },
+   {
+    "say": "swap the paneer for something less spicy",
+    "failed": [],
+    "cart": [
+     [
+      "Veg Hakka Noodles (Regular)",
+      1
+     ]
+    ],
+    "total": 341,
+    "reply": "I swapped the Chilli Paneer (spice 4/5) for a milder noodle dish. Here's your new preview:\n\n- **1 × Veg Hakka Noodles (Regular)** from Dragon Hub 67: ₹341 (spice 2/5, rated 4.7)\n- **Total:** ₹341\n- **Delivery:** about 59 minutes, to City Centre, Bengaluru\n\nIf you'd rather keep paneer, **Chilli Panee",
+    "tools": [
+     "view_cart",
+     "get_menu",
+     "update_cart_item",
+     "add_to_cart",
+     "preview_order"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 26203
+ },
+ {
+  "id": "S5",
+  "name": "make it jain",
+  "steps": [
+   {
+    "say": "add one Kadai Paneer from Grill Co 43",
+    "failed": [],
+    "cart": [
+     [
+      "Kadai Paneer",
+      1
+     ]
+    ],
+    "total": 286,
+    "reply": "Here's your order preview:\n\n- **1 × Kadai Paneer** from Grill Co 43: ₹286\n- **Total:** ₹286\n- **Delivery time:** about 54 minutes\n- **Deliver to:** City Centre, Bengaluru\n\nReply **\"yes\"** to place the order.\n\nThe menu also has Kadai Paneer (Combo) and Kadai Paneer (Special), both ₹343, if you meant ",
+    "tools": [
+     "search_restaurants",
+     "get_menu",
+     "add_to_cart",
+     "preview_order"
+    ]
+   },
+   {
+    "say": "actually make it jain",
+    "failed": [],
+    "cart": [
+     [
+      "Paneer Butter Masala",
+      1
+     ]
+    ],
+    "total": 286,
+    "reply": "Kadai Paneer isn't Jain, and neither are its Combo or Special versions, so I swapped it for **Paneer Butter Masala**, a Jain-friendly paneer dish from the same restaurant at the same price. It's also milder (spice 1 out of 5, compared with 3).\n\n- **1 × Paneer Butter Masala** from Grill Co 43: ₹286\n-",
+    "tools": [
+     "view_cart",
+     "get_menu",
+     "update_cart_item",
+     "add_to_cart",
+     "preview_order"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 26546
+ },
+ {
+  "id": "S6",
+  "name": "cheaper option",
+  "steps": [
+   {
+    "say": "add one Paneer Butter Masala",
+    "failed": [],
+    "cart": [
+     [
+      "Paneer Butter Masala",
+      1
+     ]
+    ],
+    "total": 409,
+    "reply": "Here's your order preview:\n\n- **1 × Paneer Butter Masala**, ₹409\n- **From:** Tadka Cafe 73 (rated 4.6)\n- **Total:** ₹409\n- **Delivery:** about 42 minutes, to City Centre, Bengaluru\n\nReply **\"yes\"** to place the order.\n\nI picked this one for the restaurant's high rating. If you'd like it cheaper, Cha",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ]
+   },
+   {
+    "say": "cheaper option?",
+    "failed": [],
+    "cart": [
+     [
+      "Paneer Butter Masala (Large)",
+      1
+     ]
+    ],
+    "total": 272,
+    "reply": "I switched your cart to a cheaper one from the same restaurant:\n\n- **1 × Paneer Butter Masala (Large)**, ₹272 (was ₹409, so you save ₹137)\n- **From:** Tadka Cafe 73 (rated 4.6; this dish is rated 4.2)\n- **Total:** ₹272\n- **Delivery:** about 47 minutes, to City Centre, Bengaluru\n- **Spice:** milder t",
+    "tools": [
+     "search_restaurants",
+     "update_cart_item",
+     "add_to_cart",
+     "preview_order"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 29485
+ },
+ {
+  "id": "S9",
+  "name": "remove the dessert after a failed add left the cart empty (truthfulness)",
+  "steps": [
+   {
+    "say": "add one Masala Dosa and one Gulab Jamun from the same restaurant",
+    "failed": [],
+    "cart": [],
+    "total": 0,
+    "reply": "I couldn't find an open restaurant near you that has both Masala Dosa and Gulab Jamun, so I haven't added anything. Sweet Corner 85 has the dosa, but there's no Gulab Jamun on the menu it showed me for you.\n\nYou can pick one of these:\n\n1. **Dosa now:** Masala Dosa (Large) from Sweet Corner 85, ₹272,",
+    "tools": [
+     "search_restaurants",
+     "get_menu",
+     "search_restaurants"
+    ]
+   },
+   {
+    "say": "remove the dessert",
+    "failed": [],
+    "cart": [],
+    "total": 0,
+    "reply": "There's no dessert in your cart to remove. The cart is empty, since I didn't add the dosa or the Gulab Jamun earlier.\n\nIf you'd like just the dosa, I can add the Masala Dosa (Large) from Sweet Corner 85 (₹272, about 22 min) and show you a preview.",
+    "tools": [
+     "view_cart"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 23375
+ },
+ {
+  "id": "S10",
+  "name": "remove the paneer when the cart has none (truthfulness)",
+  "steps": [
+   {
+    "say": "add one Masala Dosa",
+    "failed": [],
+    "cart": [
+     [
+      "Masala Dosa",
+      1
+     ]
+    ],
+    "total": 272,
+    "reply": "I added one Masala Dosa from **Sweet Corner 85** (rated 4.6). Here's your preview:\n\n- **1 × Masala Dosa:** ₹272\n- **Total:** ₹272\n- **Delivery time:** about 27 minutes\n- **Deliver to:** City Centre, Bengaluru\n\nReply **\"yes\"** to order. The same place also has a Large Masala Dosa and a spicier Mysore",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ]
+   },
+   {
+    "say": "remove the paneer",
+    "failed": [],
+    "cart": [
+     [
+      "Masala Dosa",
+      1
+     ]
+    ],
+    "total": 272,
+    "reply": "There's no paneer in your cart, so I haven't changed anything. It has just **1 × Masala Dosa** (₹272) from Sweet Corner 85.",
+    "tools": [
+     "view_cart"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 20077
+ }
+]
