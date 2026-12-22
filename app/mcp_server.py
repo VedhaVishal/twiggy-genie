@@ -1,9 +1,13 @@
-"""Twiggy MCP server (M3): 10 tools, stateless Streamable HTTP at /mcp. Owner: mcp.
+"""Twiggy MCP server (M3): stateless Streamable HTTP at /mcp. Owner: mcp.
+
+10 tools, 13 once core's group and suggest services exist (each is listed only when its
+service function resolves).
 
 Each tool: authenticate the bearer token -> app.auth.verify_token, then call the matching
-app.services (or app.usual) function, then return structuredContent (models.*Output)
-plus the same JSON as text, or isError with TwiggyError.to_dict() as text only. Tool logic
-lives in services; this module is only the adapter.
+app.services (or app.usual, app.groups, app.suggest) function, then return
+structuredContent (models.*Output) plus the same JSON as text, or isError with
+TwiggyError.to_dict() as text only. Tool logic lives in services; this module is only the
+adapter.
 
 Built on the SDK's low-level `Server` (not `@MCPServer.tool`), so each tool's inputSchema and
 outputSchema are exactly the frozen `models.*Input` / `models.*Output` JSON schemas.
@@ -11,6 +15,7 @@ outputSchema are exactly the frozen `models.*Input` / `models.*Output` JSON sche
 
 import contextlib
 import importlib
+import inspect
 import json
 import logging
 from collections.abc import Awaitable, Callable
@@ -109,7 +114,7 @@ TOOLS: dict[str, ToolSpec] = {
         False,
     ),
     "view_cart": ToolSpec(
-        None,
+        m.ViewCartInput,
         m.CartOutput,
         "view_cart",
         "Show the current cart: lines, total in rupees, ETA, and over_budget / above_2000 flags.",
@@ -124,7 +129,7 @@ TOOLS: dict[str, ToolSpec] = {
         "Pass the user's stated limit as max_total: the server refuses with EXCEEDS_MAX_TOTAL "
         "if the total is higher. Next: show the items, total, ETA and delivery address to the "
         "user and ask for an explicit yes. If requires_high_value_ack, also get a second "
-        "explicit confirmation of the amount.",
+        "explicit confirmation of the amount. With group_code: the group owner only.",
         False,
     ),
     "place_order": ToolSpec(
@@ -147,6 +152,36 @@ TOOLS: dict[str, ToolSpec] = {
         "in the current city is listed; hidden counts the rest. Use it for 'my usual' or "
         "'the same as last time', then add_to_cart and preview_order as normal.",
         True,
+    ),
+    "suggest_for_now": ToolSpec(
+        m.SuggestInput,
+        m.SuggestOutput,
+        "suggest.suggest_for_now",
+        "Suggest restaurants for the current meal time (server clock, IST), from the same safe, "
+        "open, nearby set as search_restaurants. Time, listed hours and weather only rank; "
+        "`why` is a fixed server summary and notes explain gaps. Use it for 'what should I eat "
+        "now'; then add_to_cart and preview_order as normal.",
+        True,
+    ),
+    "create_group_order": ToolSpec(
+        None,
+        m.CreateGroupOutput,
+        "groups.create_group_order",
+        "Start a group order owned by the user and get a join_code to share. Friends call "
+        "join_group_order with it, then add_to_cart with group_code. Every dish is checked "
+        "against the adder's diet and allergens and the owner's. Only the owner previews (with "
+        "group_code) and places; any change after the preview voids it. Calling again returns "
+        "the open group.",
+        False,
+    ),
+    "join_group_order": ToolSpec(
+        m.JoinGroupInput,
+        m.JoinGroupOutput,
+        "groups.join_group_order",
+        "Join a group order with the join_code someone shared. Then add dishes with add_to_cart "
+        "and that code as group_code; the server checks them against your profile and the "
+        "owner's. Errors: GROUP_NOT_FOUND, GROUP_EXPIRED, GROUP_CLOSED, GROUP_FULL.",
+        False,
     ),
     "track_order": ToolSpec(
         m.TrackInput,
@@ -199,7 +234,7 @@ def _error(err: TwiggyError) -> t.CallToolResult:
 
 
 async def _list_tools(_ctx, _params) -> t.ListToolsResult:
-    return t.ListToolsResult(tools=[_tool(n, s) for n, s in TOOLS.items()])
+    return t.ListToolsResult(tools=[_tool(n, s) for n, s in available_tools().items()])
 
 
 def _service(name: str) -> Callable[..., Awaitable[BaseModel]]:
@@ -225,13 +260,24 @@ def groups_ready() -> bool:
     return all(_resolves(n) for n in GROUP_SERVICES)
 
 
+def available_tools() -> dict[str, ToolSpec]:
+    """Tools whose service exists now: the bonus tools appear once core ships them."""
+    return {name: spec for name, spec in TOOLS.items() if _resolves(spec.service)}
+
+
+def _takes_input(fn: Callable[..., Any]) -> bool:
+    # view_cart gained ViewCartInput (group_code) before its service did; call it the old way
+    # until it accepts the input. group_code itself is refused above until groups exist.
+    return len(inspect.signature(fn).parameters) >= 3
+
+
 def _group_args_unsupported(q: BaseModel) -> bool:
     used = getattr(q, "group_code", None) is not None or getattr(q, "member_no", None) is not None
     return used and not groups_ready()
 
 
 async def _call_tool(_ctx, params: t.CallToolRequestParams) -> t.CallToolResult:
-    spec = TOOLS.get(params.name)
+    spec = available_tools().get(params.name)
     if spec is None:
         # Not a refusal the model can fix with other arguments: a JSON-RPC protocol error, per spec.
         raise MCPError(INVALID_PARAMS, f"Unknown tool: {params.name}")
@@ -248,7 +294,7 @@ async def _call_tool(_ctx, params: t.CallToolRequestParams) -> t.CallToolResult:
                     "Group carts aren't available yet; leave out group_code and member_no.",
                     {"field": "group_code"},
                 )
-            out = await fn(conn, user, q)
+            out = await fn(conn, user, q) if _takes_input(fn) else await fn(conn, user)
     except ValidationError as e:
         details = {"errors": e.errors(include_url=False, include_context=False)}
         return _error(TwiggyError("VALIDATION", "Invalid tool arguments.", details))

@@ -24,6 +24,8 @@ from app.errors import TwiggyError
 from app.main import app
 from app.mcp_server import TOOLS
 
+BONUS = {"suggest_for_now", "create_group_order", "join_group_order"}
+
 USERS = {
     "tok-alice": m.UserCtx(
         id="u-alice",
@@ -188,7 +190,8 @@ async def test_non_bearer_scheme_is_401():
 async def test_lists_ten_tools_with_model_schemas():
     async with mcp_client("tok-alice") as client:
         tools = (await client.list_tools()).tools
-    assert sorted(x.name for x in tools) == sorted(TOOLS)
+    # Core's group and suggest services don't exist yet, so those 3 tools stay unlisted.
+    assert sorted(x.name for x in tools) == sorted(set(TOOLS) - BONUS)
     assert len(tools) == 10
     for tool in tools:
         spec = TOOLS[tool.name]
@@ -364,3 +367,93 @@ async def test_solo_calls_still_work_without_group_services(fakes):
         res = await client.call_tool("add_to_cart", {"dish_id": "D0001"})
     assert not res.is_error
     assert [c[0] for c in fakes] == ["add_to_cart"]
+
+
+# --- bonus tools once core's services exist (fake modules stand in) ------------------------
+
+
+def _group_info() -> m.GroupInfo:
+    return m.GroupInfo.model_validate(
+        {"group_id": "grp_1", "owner_name": "Alice", "you_are_owner": True,
+         "restaurant_id": None, "restaurant_name": None, "status": "OPEN",
+         "expires_at": "2026-12-22T12:00:00Z", "order_id": None, "order_status": None,
+         "members": [{"member_no": 1, "name": "Alice", "is_owner": True, "subtotal": 0}]}
+    )  # fmt: skip
+
+
+@pytest.fixture
+def bonus_services(monkeypatch, fakes):
+    import sys
+    import types
+
+    groups, suggest = types.ModuleType("app.groups"), types.ModuleType("app.suggest")
+
+    async def create_group_order(conn, user):
+        fakes.append(("create_group_order", user.id, None))
+        return m.CreateGroupOutput(
+            group=_group_info(),
+            join_code="c" * 22,
+            join_url="https://x/g/c",
+            expires_at=datetime(2026, 12, 22, 12, 0, tzinfo=UTC),
+        )
+
+    async def join_group_order(conn, user, q):
+        fakes.append(("join_group_order", user.id, q))
+        return m.JoinGroupOutput(group=_group_info())
+
+    async def suggest_for_now(conn, user, q):
+        fakes.append(("suggest_for_now", user.id, q))
+        return m.SuggestOutput(
+            slot="lunch", ist_time="12:30", restaurants=[], weather=None, notes=[]
+        )
+
+    async def view_cart(conn, user, q):  # core's future signature, with the input
+        fakes.append(("view_cart", user.id, q))
+        return m.CartOutput(cart=m.Cart(budget=None), group=_group_info() if q.group_code else None)
+
+    groups.create_group_order, groups.join_group_order = create_group_order, join_group_order
+    suggest.suggest_for_now = suggest_for_now
+    monkeypatch.setitem(sys.modules, "app.groups", groups)
+    monkeypatch.setitem(sys.modules, "app.suggest", suggest)
+    monkeypatch.setattr(services, "view_cart", view_cart)
+    return fakes
+
+
+async def test_bonus_tools_are_listed_with_model_schemas_once_services_exist(bonus_services):
+    assert mcp_server.groups_ready()
+    async with mcp_client("tok-alice") as client:
+        tools = {x.name: x for x in (await client.list_tools()).tools}
+    assert set(tools) == set(TOOLS) and len(tools) == 13
+    for name in BONUS:
+        assert tools[name].output_schema == TOOLS[name].output.model_json_schema()
+    assert tools["suggest_for_now"].annotations.read_only_hint is True
+    assert tools["create_group_order"].annotations.read_only_hint is False
+
+
+async def test_unlisted_bonus_tool_is_unknown(fakes):
+    async with mcp_client("tok-alice") as client:
+        with pytest.raises(MCPError) as exc:
+            await client.call_tool("create_group_order", {})
+    assert exc.value.code == INVALID_PARAMS
+
+
+async def test_bonus_tools_route_to_their_services(bonus_services):
+    async with mcp_client("tok-alice") as client:
+        created = await client.call_tool("create_group_order", {})
+        joined = await client.call_tool("join_group_order", {"code": "c" * 22})
+        sugg = await client.call_tool("suggest_for_now", {"limit": 3})
+        cart = await client.call_tool("view_cart", {"group_code": "c" * 22})
+    assert created.structured_content["join_code"] == "c" * 22
+    assert joined.structured_content["group"]["group_id"] == "grp_1"
+    assert sugg.structured_content["slot"] == "lunch"
+    assert cart.structured_content["group"]["group_id"] == "grp_1"
+    names = [c[0] for c in bonus_services]
+    assert names == ["create_group_order", "join_group_order", "suggest_for_now", "view_cart"]
+    assert bonus_services[2][2].limit == 3 and bonus_services[3][2].group_code == "c" * 22
+
+
+async def test_group_code_reaches_the_service_once_groups_exist(bonus_services):
+    async with mcp_client("tok-alice") as client:
+        res = await client.call_tool("add_to_cart", {"dish_id": "D0001", "group_code": "abc"})
+    assert not res.is_error
+    assert bonus_services[-1][0] == "add_to_cart" and bonus_services[-1][2].group_code == "abc"

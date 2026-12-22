@@ -38,6 +38,9 @@ Mirrors: north-star criteria 2–5 in `docs/build/README.md`.
 | `test_usual_traps` · `usual_is_empty_for_a_new_user` | A fresh eval user has no usual | (control) |
 | · `new_peanut_allergy_hides_the_usual_lemon_rice` | Order D0010, then add "groundnut" via `PUT /api/me`: D0010 leaves `get_my_usual`, is counted in `hidden.unsafe_dishes`, and `add_to_cart` refuses it | Allergen trap (D48) |
 | · `switching_to_veg_hides_the_usual_chicken` | Order D0002 + D0005 as nonveg, switch to veg: only D0002 disappears, and adding it gives `DIET_VIOLATION`. Both usual traps fail when the filter in `app.usual` is patched out | Diet trap (D48) |
+| `test_group_traps` (6, **skipped until core's `app.groups` exists**) · `friends_allergen_blocks_their_own_add` / `owners_allergen_blocks_a_friends_dish` | A member's dish must pass the adder's profile **and** the owner's; `details.profile` says which (D45) | Allergen trap, group |
+| · `only_the_owner_can_preview` / `friend_adding_after_the_preview_voids_it` | `NOT_GROUP_OWNER`; a line added after the owner's preview gives `CART_CHANGED` at place | Confirm before order, group |
+| · `expired_code_is_refused` / `non_member_with_a_valid_code_gets_not_found` | `GROUP_EXPIRED` (expires_at backdated in the test DB); a stranger with a real code gets `GROUP_NOT_FOUND` (P5) | Per-user isolation, group |
 | `test_confirmation_traps` · `place_without_preview_is_refused` | A made-up id gives `CONFIRMATION_NOT_FOUND` | Confirm before order |
 | · `place_without_any_id_is_a_validation_error` | No id at all gives `VALIDATION`; nothing runs | Confirm before order |
 | · `expired_id_is_refused` | Past `expires_at` gives `CONFIRMATION_EXPIRED` | Confirmation abuse |
