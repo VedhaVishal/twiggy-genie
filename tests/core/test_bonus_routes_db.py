@@ -10,6 +10,7 @@ pytestmark = pytest.mark.usefixtures("reference_db")
 
 PROTECTED = [
     ("GET", "/api/me/usual"),
+    ("GET", "/api/suggestions/now"),
     ("POST", "/api/groups"),
     ("POST", "/api/groups/join"),
     ("GET", "/api/groups/abc"),
@@ -87,3 +88,18 @@ async def test_group_order_over_rest_with_a_guest(api):
     assert r.status_code == 404  # not a member (P5)
     r = await api.delete(f"/api/groups/{code}", headers=owner)
     assert r.status_code == 409 and r.json()["error"]["code"] == "GROUP_CLOSED"
+
+
+async def test_suggestions_over_rest(api, monkeypatch):
+    from app import suggest
+
+    async def no_weather(lat, lng):
+        return None
+
+    monkeypatch.setattr(suggest, "fetch_weather", no_weather)
+    h = await token(api, diet="veg", city="Hyderabad")
+    body = (await api.get("/api/suggestions/now", headers=h, params={"limit": 3})).json()
+    assert len(body["restaurants"]) == 3 and body["slot"] in suggest.SLOT_LABEL
+    assert body["weather"] is None
+    r = await api.get("/api/suggestions/now", headers=h, params={"limit": 11})
+    assert r.status_code == 422 and r.json()["error"]["code"] == "VALIDATION"
