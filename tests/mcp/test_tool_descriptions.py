@@ -55,7 +55,8 @@ async def test_clients_receive_instructions_and_descriptions():
     async with mcp_client("tok-alice") as client:
         tools = {t.name: t for t in (await client.list_tools()).tools}
         assert client.instructions == INSTRUCTIONS
-    assert all(tools[n].description == TOOLS[n].description for n in TOOLS)
+    assert set(tools) == set(mcp_server.available_tools())
+    assert all(tools[n].description == TOOLS[n].description for n in tools)
 
 
 def test_numbers_come_from_settings_not_hard_coded():
