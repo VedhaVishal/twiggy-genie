@@ -1,6 +1,7 @@
 """FastAPI entrypoint. Owner: core (routes); mcp mounts /mcp; genie adds /api/chat."""
 
 import time
+from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -63,3 +64,37 @@ async def health() -> JSONResponse:
         return JSONResponse({"ok": False, "db_ms": None, "version": app.version}, status_code=503)
     db_ms = round((time.perf_counter() - start) * 1000, 1)
     return JSONResponse({"ok": True, "db_ms": db_ms, "version": app.version})
+
+
+# Frontend (step 9) --------------------------------------------------------------------------
+# MUST STAY THE LAST LINES OF THIS FILE. Starlette matches routes in registration order, so
+# every real route (REST here, T2's /mcp mount, T3's /api/chat) has to be registered above.
+# tests/core/test_frontend.py fails if anything is added after it.
+
+WEB_DIST = Path(__file__).resolve().parents[1] / "web" / "dist"
+API_PREFIX_GUARDS = ("/api/{rest:path}", "/mcp", "/mcp/{rest:path}")
+_ALL_METHODS = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
+
+
+async def _no_such_api_route(request: Request) -> JSONResponse:
+    err = TwiggyError("NOT_FOUND", f"No such endpoint: {request.method} {request.url.path}")
+    return JSONResponse(err.to_dict(), status_code=err.http_status)
+
+
+def mount_frontend(app: FastAPI, directory: Path) -> bool:
+    """Serve the web app's static build, with index.html for browser navigations (SPA).
+
+    First, normal routes for every /api/* and /mcp path that nothing above matched: they
+    answer with the contract's NOT_FOUND envelope, so an API or MCP client can never receive
+    index.html, even with `Accept: text/html`. Returns False (guards only) while the build
+    doesn't exist, e.g. before T3's web app is built, instead of crashing at import.
+    """
+    for path in API_PREFIX_GUARDS:
+        app.add_api_route(path, _no_such_api_route, methods=_ALL_METHODS, include_in_schema=False)
+    if not (directory / "index.html").is_file():
+        return False
+    app.frontend("/", directory=directory, fallback="index.html", check_dir=False)
+    return True
+
+
+mount_frontend(app, WEB_DIST)
