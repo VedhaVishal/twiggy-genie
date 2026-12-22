@@ -10,6 +10,7 @@ Opens one async Postgres connection per request to Neon and closes it afterwards
 ## Key lines
 - `prepare_threshold=None`: Neon's pooled endpoint runs PgBouncer in transaction mode, where a "prepared statement" made on one server connection may not exist on the next. Turning preparation off avoids random `prepared statement does not exist` errors.
 - `connect(url=None)`: the optional `url` lets scripts and tests point at `TEST_DATABASE_URL` explicitly. Requests never pass it, so they always use `DATABASE_URL`.
+- `autocommit=True`: a single statement commits by itself, and multi-statement work is explicit with `async with conn.transaction()`. Without it, a route's first `SELECT` silently opens a transaction, a later `conn.transaction()` becomes only a savepoint, and closing the connection rolls back the signup that was just written. Caught while writing signup, before it could show up as an intermittent "user vanished".
 - `row_factory=dict_row`: rows come back as dicts (`row["price"]`), so SQL results map straight onto Pydantic models.
 - One connection per request, no long-lived pool. **Why:** on serverless each function instance is short-lived and may be frozen between requests; a pool held across invocations goes stale. The pooler on Neon's side does the pooling.
 

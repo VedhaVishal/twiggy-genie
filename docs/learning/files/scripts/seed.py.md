@@ -17,6 +17,8 @@ Called by: the author, once per fresh database (after `scripts/apply_schema.py`)
 - Both the raw `description` and `description_safe` are stored. The raw one is kept for audit and is never returned (D14).
 - `loop_factory=asyncio.SelectorEventLoop` on Windows: psycopg's async mode can't use Windows' default Proactor loop.
 
+- `dataset_dir()`: `DATASET_DIR` or the default path, in one place, so the CLI and the `reference_db` test fixture (tests/core/conftest.py, which seeds the test branch) read the same dataset.
+
 ## First run (2026-12-22, production branch, real `sanitize_description` from feat/mcp)
 - Run 1: `{'localities': 36, 'restaurants': 120, 'dishes': 3000}` changed, in 3.6 s from India (executemany pipelining).
 - Run 2: `{'localities': 0, 'restaurants': 0, 'dishes': 0}`, the idempotency proof. It also confirms psycopg sums `rowcount` across `executemany`.

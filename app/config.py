@@ -9,6 +9,10 @@ from dotenv import load_dotenv
 load_dotenv()
 
 
+# The dataset's 6 cities, canonical spelling (http_api.md: matched case-insensitively).
+CITIES = ("Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune")
+
+
 @dataclass(frozen=True)
 class Settings:
     database_url: str = os.environ.get("DATABASE_URL", "")
@@ -24,6 +28,9 @@ class Settings:
     genie_model: str = os.environ.get("GENIE_MODEL", "claude-sonnet-5-5")  # D22
     judge_model: str = os.environ.get("JUDGE_MODEL", "claude-haiku-5-5")  # D28
     mcp_url: str = os.environ.get("MCP_URL", "http://localhost:8000/mcp")  # D21
+    # /api/eval/token limit per client IP (http_api.md); 0 turns it off (tests mint many tokens)
+    rate_limit_per_min: int = int(os.environ.get("RATE_LIMIT_PER_MIN", "60"))
+    on_vercel: bool = bool(os.environ.get("VERCEL"))  # set by the Vercel runtime
     daily_spend_cap_usd: float = float(os.environ.get("DAILY_SPEND_CAP_USD", "5"))
 
 

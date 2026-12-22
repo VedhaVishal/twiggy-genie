@@ -14,8 +14,15 @@ from app.config import settings
 async def connect(url: str | None = None) -> psycopg.AsyncConnection:
     """Open one connection; `url` overrides DATABASE_URL (scripts and tests use the test DB)."""
     # prepare_threshold=None: prepared statements break behind a transaction-mode pooler.
+    # autocommit=True: a lone statement commits by itself, and multi-statement work is
+    # explicit (`async with conn.transaction()`). Without it, the first SELECT opens an implicit
+    # transaction, a later conn.transaction() becomes a mere savepoint, and closing the
+    # connection silently rolls the writes back.
     return await psycopg.AsyncConnection.connect(
-        url or settings.database_url, row_factory=dict_row, prepare_threshold=None
+        url or settings.database_url,
+        row_factory=dict_row,
+        prepare_threshold=None,
+        autocommit=True,
     )
 
 

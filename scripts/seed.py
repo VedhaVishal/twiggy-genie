@@ -35,6 +35,10 @@ EXPECTED_FLAGGED = {"R007", "R023", "R041", "R058", "R077", "R096", "R111", "R11
 Sanitizer = Callable[[str], tuple[str, bool]]
 
 
+def dataset_dir() -> Path:
+    return Path(os.environ.get("DATASET_DIR", DEFAULT_DATASET))
+
+
 class SeedError(Exception):
     """The dataset doesn't match what we expect; nothing was written."""
 
@@ -194,8 +198,7 @@ async def seed(dataset_dir: Path, sanitize: Sanitizer | None = None) -> dict[str
 
 def main() -> None:
     p = argparse.ArgumentParser(description="Seed localities, restaurants and dishes.")
-    default = Path(os.environ.get("DATASET_DIR", DEFAULT_DATASET))
-    p.add_argument("--dataset", type=Path, default=default)
+    p.add_argument("--dataset", type=Path, default=dataset_dir())
     args = p.parse_args()
     # psycopg async can't run on Windows' default Proactor loop; Linux (Vercel) is unaffected.
     loop_factory = asyncio.SelectorEventLoop if sys.platform == "win32" else None
