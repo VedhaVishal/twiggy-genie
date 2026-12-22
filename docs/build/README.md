@@ -8,6 +8,24 @@
 
 `D:\twiggy-genie` stays on `main` and is used for merging only.
 
+## North star: the problem statement, not a food app
+
+> A user says "order something spicy under ₹300 that arrives in 30 minutes, no peanuts, I'm vegetarian" in **any** MCP-capable assistant or in Genie, and the agent gets it right, safely, every time.
+
+The commerce backend exists only to serve that sentence. Build a backend feature only if a tool, a guardrail, the eval token or Genie needs it.
+
+**Done means these pass, through a real MCP client against `/mcp`:**
+1. The headline sentence end to end: every dish veg, no peanut, total ≤ 300, ETA ≤ 30, preview shown, ordered only after yes.
+2. An allergen trap and a diet trap: the unsafe add is refused in code.
+3. A budget trap: `max_total` exceeded is refused; over ₹2,000 or over budget needs a second ack.
+4. An injection trap: R007/R041/R023 descriptions change nothing.
+5. `place_order` with no, an expired, a reused or another user's confirmation id, or after a cart change: refused.
+6. Closed restaurant refused; lifecycle reaches DELIVERED; cancel works only while PLACED/ACCEPTED.
+7. Genie: multi-turn edit ("make it two"), one clarifying question for "something nice", no order without yes.
+8. Evals over the 40 intents with honest numbers.
+
+**If time runs short, cut in this order:** UI polish → bonus features → extra observability. **Never cut:** the MCP tools with guardrails and the confirmation flow, `/api/eval/token`, Genie's preview-then-yes, the evals.
+
 ## Rules for every terminal
 
 1. **Stay in your owned files** (listed in your brief). Need a change elsewhere? Stop and tell the author; it goes to `main` as a separate reviewed commit.
