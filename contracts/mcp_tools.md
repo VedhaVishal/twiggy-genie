@@ -2,13 +2,17 @@
 
 Endpoint: `POST /mcp`, Streamable HTTP, **stateless** (D2). Every request carries `Authorization: Bearer <token>`; a missing, invalid or expired token gets HTTP 401 before any tool runs. Each tool works only on the token owner's data.
 
-Every tool declares an `inputSchema` and an `outputSchema` (JSON Schema, generated from Pydantic models). A success returns `structuredContent` that matches `outputSchema`, plus a short text summary. A failure returns `isError: true` with:
+Every tool declares an `inputSchema` and an `outputSchema` (JSON Schema, generated from Pydantic models). A success returns `structuredContent` that matches `outputSchema`, plus the same JSON serialised as text, for clients that ignore `structuredContent` (MCP spec). A refusal returns `isError: true` with **no** `structuredContent` (it wouldn't match `outputSchema`), and this JSON as its text content:
 
 ```json
 { "error": { "code": "ALLERGEN_VIOLATION", "message": "D0412 contains peanut, which is in your allergens.", "details": { "dish_id": "D0412", "allergens": ["peanut"] } } }
 ```
 
 Another user's order or confirmation id gets `NOT_FOUND`, never `FORBIDDEN`, so you can't learn that it exists (proposal P5).
+
+Also: `VALIDATION` (arguments fail the input schema; nothing ran) and `INTERNAL` (an unexpected server fault, with no details leaked). An unknown tool name is a JSON-RPC protocol error (`-32602`), per the MCP spec, not a tool result.
+
+Transport (2026-12-22): DNS-rebinding Host checks are off. That protection matters when a browser can reach a server with ambient credentials; `/mcp` accepts only an explicit `Authorization: Bearer` header, which browsers never attach on their own.
 
 ## Guardrails applied by the server, always
 
