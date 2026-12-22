@@ -1,3 +1,5 @@
+import json
+
 import anthropic
 import httpx2
 import pytest
@@ -150,6 +152,55 @@ async def test_yes_after_preview_places_the_order_without_the_high_value_ack():
     ev = await run(agent, "Yes!")
     assert ("order_placed", {"order_id": "o1", "total": 250, "eta_minutes": 25}) in ev
     assert mcp.calls == [("place_order", {"confirmation_id": "cnf_1", "high_value_ack": False})]
+
+
+def _high_rows():
+    result = {"confirmation_id": "cnf_1", "total": 2450, "requires_high_value_ack": True}
+    return [
+        {"id": 1, "role": "assistant", "content": [], "pending_confirmation_id": "cnf_1"},
+        {
+            "id": 2,
+            "role": "user",
+            "content": [{"type": "tool_result", "tool_use_id": "t", "content": json.dumps(result)}],
+        },
+    ]
+
+
+async def test_high_value_plain_yes_asks_for_the_amount_and_never_calls_the_server():
+    client = FakeClient(
+        Resp(use("t1", "place_order", confirmation_id="cnf_1")), Resp(text("Amount?"))
+    )
+    mcp = FakeMcp({"place_order": ok({"order_id": "o1"})})
+    agent, store = mk(client, mcp, store=MemStore(_high_rows()))
+    ev = await run(agent, "yes")
+    assert mcp.calls == []
+    stored = [
+        r for r in store.rows if r["content"] and r["content"][0].get("type") == "tool_result"
+    ]
+    assert "₹2450" in stored[-1]["content"][0]["content"]
+    assert "guardrail" in names(ev)
+
+
+async def test_high_value_yes_with_the_amount_sends_the_ack():
+    client = FakeClient(
+        Resp(use("t1", "place_order", confirmation_id="cnf_1")), Resp(text("Placed"))
+    )
+    mcp = FakeMcp({"place_order": ok({"order_id": "o1"})})
+    agent, _ = mk(client, mcp, store=MemStore(_high_rows()))
+    await run(agent, "yes ₹2450")
+    assert mcp.calls == [("place_order", {"confirmation_id": "cnf_1", "high_value_ack": True})]
+
+
+async def test_model_cannot_set_the_ack_itself():
+    rows = [{"id": 1, "role": "assistant", "content": [], "pending_confirmation_id": "cnf_1"}]
+    client = FakeClient(
+        Resp(use("t1", "place_order", confirmation_id="cnf_1", high_value_ack=True)),
+        Resp(text("ok")),
+    )
+    mcp = FakeMcp({"place_order": ok({"order_id": "o1"})})
+    agent, _ = mk(client, mcp, store=MemStore(rows))
+    await run(agent, "yes")
+    assert mcp.calls[0][1]["high_value_ack"] is False
 
 
 async def test_confirm_button_can_carry_the_ack():

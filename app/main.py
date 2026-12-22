@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 from app import db
 from app.errors import TwiggyError
 from app.routes import auth as auth_routes
+from app.routes import chat as chat_routes
 from app.routes import commerce as commerce_routes
 
 app = FastAPI(title="Twiggy Genie", version="0.1.0")
@@ -44,6 +45,7 @@ async def unexpected_error(_: Request, exc: Exception) -> JSONResponse:
 
 app.include_router(auth_routes.router)
 app.include_router(commerce_routes.router)
+app.include_router(chat_routes.router)  # T3: Genie (/api/chat, /api/conversations, order events)
 
 
 @app.get("/api/health")

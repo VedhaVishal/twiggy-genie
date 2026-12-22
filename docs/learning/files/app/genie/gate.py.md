@@ -16,6 +16,9 @@ Calls: nothing. Data it touches: the `messages` rows (`id`, `role`, `content` bl
 - `for row in ordered[idx + 1:]` returns on the **first** human reply: "make it two" then "yes" is blocked, because the cart changed after the preview the user never saw. A fresh preview is needed.
 - `button_confirmation_id`: the Confirm button counts as the reply only for the latest preview's id.
 
+- **High-value orders (D40):** `_required_amount` reads the stored `preview_order` result right after the latest preview row; if it says `requires_high_value_ack`, `_yes_with_amount` accepts only an affirmative plus **exactly that one amount** ("yes ₹2450", "2,450 yes"). Numbers are stripped out first, so the remaining words still go through the same whole-message yes list. A plain yes, a wrong amount, or two amounts are blocked, and the decision carries `needs_amount` so the agent tells the model to ask for it. Only the gate sets `high_value_ack` (true on the amount, or the Confirm button's flag); the model's own `high_value_ack` is overwritten.
+- Failing to find or parse the preview result returns "no amount needed", which is safe: the ack stays false and the server refuses with `HIGH_VALUE_ACK_REQUIRED` (D9).
+
 ## If you changed it
 Any loosening lets an injected or misread message place an order inside Genie. `tests/genie/test_gate.py` covers: yes before the preview, tool-result rows, two previews, mixed rows, first-reply-decides, assistant text, a stale id, and the button.
 
@@ -24,4 +27,5 @@ Any loosening lets an injected or misread message place an order inside Genie. `
 - **Q:** Why does the gate parse messages itself instead of taking the reply as an argument? **A:** The safety rule should live in one tested function. If callers extract the "latest preview" and "the reply", a bug in any caller becomes a bypass. Here the only input is the raw rows.
 - **Q:** What does the stale-id check protect against? **A:** A model that requests `place_order` with an old or made-up id after the user said yes to a different preview. The id must equal the newest preview.
 - **Q:** Why ignore `tool_result` rows? **A:** They are stored as `role='user'` but are tool output, which may contain restaurant text. They must never count as the user's yes.
+- **Q:** Why make the user type the amount on big orders? **A:** D9 wants a deliberate second step for over ₹2,000 or over-budget orders. A typed amount works for people who only type (the graders), and a stray "yes" can't pass it (D40).
 - **Q:** Doesn't the server already protect this? **A:** Yes: the confirmation id (D6) protects every MCP client. This gate makes "waits for yes" a code fact inside Genie even if the model is fooled by injected "pre-approved" text.

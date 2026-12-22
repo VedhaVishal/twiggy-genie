@@ -132,15 +132,6 @@ def summarize(name: str, res: ToolResult) -> str:
     return "ok"
 
 
-def high_value_ack(button_ack: bool) -> bool:
-    """The one place that decides the second (over ₹2,000 / over budget) ack, D9.
-
-    Today only the Confirm button carries it; a typed "yes" never does and the model can't
-    set it. Change this function if the author wants another rule.
-    """
-    return bool(button_ack)
-
-
 def _dump(block: Any) -> dict:
     return block.model_dump(mode="json", exclude_none=True)
 
@@ -276,7 +267,7 @@ class Agent:
                     {
                         "type": "tool_result",
                         "tool_use_id": use.id,
-                        "content": json.dumps(res.payload),
+                        "content": json.dumps(res.payload, ensure_ascii=False),
                         **({} if res.ok else {"is_error": True}),
                     }
                 )
@@ -346,12 +337,22 @@ class Agent:
         """Run one tool call; yields side-effect events, then the ToolResult."""
         name, args = use.name, dict(use.input)
         if name == "place_order":
-            decision = check_place_order(str(args.get("confirmation_id", "")), rows, button_id)
+            decision = check_place_order(
+                str(args.get("confirmation_id", "")), rows, button_id, button_ack
+            )
             if not decision.allowed:
                 yield "guardrail", {"code": AWAITING, "message": decision.reason}
-                yield _err(AWAITING, "Wait for the user's explicit yes to the latest preview.")
+                if decision.needs_amount is not None:  # D40: ask for the amount, don't order
+                    msg = (
+                        "This order needs a second confirmation of the amount. Restate the "
+                        "total and the reason, and ask the user to reply 'yes' with "
+                        f"₹{decision.needs_amount}."
+                    )
+                else:
+                    msg = "Wait for the user's explicit yes to the latest preview."
+                yield _err(AWAITING, msg)
                 return
-            args["high_value_ack"] = high_value_ack(button_ack)
+            args["high_value_ack"] = decision.high_value_ack  # only the gate can set it (D40)
         try:
             res = await self.mcp.call_tool(name, args)
         except McpUnavailable:

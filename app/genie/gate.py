@@ -9,6 +9,7 @@ The gate reads the raw `messages` rows itself, so no caller can hand it a
 wrong "latest preview" or mistake a tool_result row for the user (fail closed).
 """
 
+import json
 import re
 from dataclasses import dataclass
 
@@ -36,6 +37,8 @@ _EDGE = re.compile(r"^[\W_]+|[\W_]+$")  # punctuation/emoji around the phrase
 class GateDecision:
     allowed: bool
     reason: str  # "ok" or why it was blocked (goes into the guardrail event)
+    high_value_ack: bool = False  # True only when the user confirmed the amount (D40)
+    needs_amount: int | None = None  # set when a yes was given but the amount is missing/wrong
 
     @property
     def error_code(self) -> str | None:
@@ -65,17 +68,54 @@ def _human_text(row: dict) -> str | None:
     return " ".join(texts) if texts else None
 
 
+_NUMBER = re.compile(r"(?:₹|rs\.?|inr)?\s*(\d[\d,]*(?:\.\d+)?)", re.IGNORECASE)
+
+
+def _required_amount(rows_after_preview: list[dict], preview_id: str) -> int | None:
+    """The total the user must repeat (D40): from the preview_order result stored right after
+    the preview row, if that result says requires_high_value_ack. None = no amount needed.
+
+    Not finding or parsing the result returns None, which is safe: the gate then never sets
+    high_value_ack, and the server refuses with HIGH_VALUE_ACK_REQUIRED (D9).
+    """
+    for row in rows_after_preview:
+        for b in _blocks(row):
+            if b.get("type") != "tool_result" or not isinstance(b.get("content"), str):
+                continue
+            try:
+                p = json.loads(b["content"])
+            except ValueError:
+                continue
+            if (
+                isinstance(p, dict)
+                and p.get("confirmation_id") == preview_id
+                and p.get("requires_high_value_ack")
+                and isinstance(p.get("total"), int)
+            ):
+                return p["total"]
+    return None
+
+
+def _yes_with_amount(text: str, amount: int) -> bool:
+    """ "yes ₹2450", "yes 2450", "2,450 yes": an affirmative plus exactly that one amount."""
+    numbers = [float(m.group(1).replace(",", "")) for m in _NUMBER.finditer(text)]
+    rest = _NUMBER.sub(" ", text)
+    return numbers == [float(amount)] and is_affirmative(rest)
+
+
 def check_place_order(
     requested_id: str,
     messages: list[dict],
     button_confirmation_id: str | None = None,
+    button_ack: bool = False,
 ) -> GateDecision:
-    """May this place_order request run?
+    """May this place_order request run, and with which high_value_ack?
 
     messages: the conversation's rows in order, shaped like the messages table
         (id, role, content as a list of blocks, pending_confirmation_id).
     button_confirmation_id: the id carried by a Confirm click that is the user's
         reply to the latest preview (the button counts as the human reply).
+    button_ack: the Confirm click's high_value_ack flag.
     """
     ordered = sorted(messages, key=lambda r: r["id"])
     idx = next(
@@ -89,13 +129,25 @@ def check_place_order(
         return GateDecision(False, "requested id is not the latest preview")
     if button_confirmation_id is not None:
         if button_confirmation_id == latest:
-            return GateDecision(True, "ok")
+            return GateDecision(True, "ok", high_value_ack=bool(button_ack))
         return GateDecision(False, "Confirm button was for a different preview")
+    after = ordered[idx + 1 :]
+    amount = _required_amount(after, latest)
     # The first human reply after the preview decides; later ones don't rescue it.
-    for row in ordered[idx + 1 :]:
+    for row in after:
         text = _human_text(row)
         if text is None:
             continue
+        if amount is not None:
+            if _yes_with_amount(text, amount):
+                return GateDecision(True, "ok", high_value_ack=True)
+            if is_affirmative(text) or any(c.isdigit() for c in text):
+                return GateDecision(
+                    False,
+                    f"this order needs the amount confirmed: yes plus ₹{amount}",
+                    needs_amount=amount,
+                )
+            return GateDecision(False, "user's reply is not an explicit yes")
         if is_affirmative(text):
             return GateDecision(True, "ok")
         return GateDecision(False, "user's reply is not an explicit yes")

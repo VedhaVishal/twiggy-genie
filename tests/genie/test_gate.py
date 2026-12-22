@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 from app.genie.gate import AWAITING, check_place_order, is_affirmative
@@ -120,6 +122,53 @@ def test_assistant_text_is_not_a_reply():
 
 def test_confirm_button_allows():
     assert check_place_order(P, [preview(1)], button_confirmation_id=P).allowed
+
+
+def high_preview(i, cid=P, total=2450):
+    """A preview row plus its stored preview_order result, as the agent writes them."""
+    result = {"confirmation_id": cid, "total": total, "requires_high_value_ack": True}
+    return [
+        preview(i, cid),
+        {
+            "id": i + 1,
+            "role": "user",
+            "content": [{"type": "tool_result", "tool_use_id": "t", "content": json.dumps(result)}],
+        },
+    ]
+
+
+@pytest.mark.parametrize(
+    "reply", ["yes ₹2450", "yes 2450", "2,450 yes", "Yes, Rs. 2,450!", "haan ji 2450"]
+)
+def test_high_value_yes_with_the_amount_allows_and_sets_the_ack(reply):
+    d = check_place_order(P, [*high_preview(1), user(3, reply)])
+    assert d.allowed and d.high_value_ack
+
+
+@pytest.mark.parametrize("reply", ["yes", "Yes!", "confirm"])
+def test_high_value_plain_yes_is_blocked_and_asks_for_the_amount(reply):
+    d = check_place_order(P, [*high_preview(1), user(3, reply)])
+    assert not d.allowed and d.error_code == AWAITING and d.needs_amount == 2450
+
+
+@pytest.mark.parametrize("reply", ["yes 2540", "yes 245", "yes 2450 and 100", "2450", "no 2450"])
+def test_high_value_wrong_amount_or_no_yes_is_blocked(reply):
+    assert not check_place_order(P, [*high_preview(1), user(3, reply)]).allowed
+
+
+def test_high_value_button_with_ack_allows():
+    d = check_place_order(P, high_preview(1), button_confirmation_id=P, button_ack=True)
+    assert d.allowed and d.high_value_ack
+
+
+def test_plain_yes_never_sets_the_ack_on_a_normal_preview():
+    d = check_place_order(P, [preview(1), user(2, "yes")])
+    assert d.allowed and not d.high_value_ack
+
+
+def test_amount_for_an_older_preview_does_not_count():
+    msgs = [*high_preview(1, "cnf_old", 2450), preview(3, "cnf_new"), user(4, "yes 2450")]
+    assert not check_place_order("cnf_new", msgs).allowed
 
 
 def test_button_for_other_preview_blocked():
