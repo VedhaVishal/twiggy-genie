@@ -22,6 +22,16 @@ test('a turn streams text, traces tools and ends not busy', () => {
   assert.equal(s.busy, false)
 })
 
+test('BRAIN_UNAVAILABLE becomes a friendly banner, not a red error', () => {
+  let s = reduce(initialState, { type: 'send', text: 'x' })
+  s = ev(s, 'error', { code: 'BRAIN_UNAVAILABLE', message: "Genie's local brain isn't available." })
+  const note = s.messages.at(-1)
+  assert.equal(s.busy, false)
+  assert.equal(note.banner, true)
+  assert.ok(!note.error)
+  assert.match(note.text, /runs locally in this build; the REST API and MCP server are live/)
+})
+
 test('a failed tool shows as an error row with its code', () => {
   let s = reduce(initialState, { type: 'send', text: 'x' })
   s = ev(s, 'tool_call', { call_id: 'a', name: 'add_to_cart', input: {} })

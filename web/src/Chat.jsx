@@ -157,7 +157,7 @@ export default function Chat({ token, onSignOut }) {
           )}
           {state.messages.map((m) =>
             m.role === 'note' ? (
-              <p key={m.id} className={`note ${m.error ? 'error' : ''}`}>{m.text}</p>
+              <p key={m.id} className={`note ${m.error ? 'error' : ''} ${m.banner ? 'banner' : ''}`}>{m.text}</p>
             ) : (
               <div key={m.id} className={`msg ${m.role}`}>
                 {m.role === 'assistant' && <Trace rows={m.trace} />}

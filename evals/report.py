@@ -66,7 +66,8 @@ def markdown(agg: dict[str, Any], meta: dict[str, Any] | None = None) -> str:
             f"Run `{meta.get('timestamp', '?')}` · git `{str(meta.get('git_sha', '?'))[:8]}` · "
             f"prompt v{meta.get('prompt_version', '?')} · backend {meta.get('backend', '?')} · "
             f"model `{meta.get('model', '?')}` · "
-            f"judge `{meta.get('judge_model', '?')}` · target {meta.get('base_url', '?')}"
+            f"judge `{meta.get('judge_model', '?')}` ({meta.get('judge_backend', '?')}) · "
+            f"target {meta.get('base_url', '?')}"
         )
         lines.append("")
     lines += [

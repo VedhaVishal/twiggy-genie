@@ -91,6 +91,22 @@ function onEvent(state, event, d) {
     case 'guardrail':
       return { ...state, messages: [...state.messages, { id: nid(), role: 'note', text: d.message }] }
     case 'error':
+      if (d.code === 'BRAIN_UNAVAILABLE') {
+        // No local Claude Code on this host (D41): a friendly banner, not a red error.
+        return {
+          ...state,
+          busy: false,
+          messages: [
+            ...state.messages,
+            {
+              id: nid(),
+              role: 'note',
+              banner: true,
+              text: `${d.message} Genie runs locally in this build; the REST API and MCP server are live.`,
+            },
+          ],
+        }
+      }
       return {
         ...state,
         busy: false,

@@ -70,12 +70,17 @@ def meta(base_url: str, backend: str) -> dict:
 
 
 async def run_all(args, intents: list[dict], dishes: dict, meta_: dict) -> dict:
-    import anthropic
-
     base = args.base_url.rstrip("/")
-    # The Haiku judge needs an API key; without one the judged keys fail rather than pass.
-    use_judge = not args.no_judge and bool(os.environ.get("ANTHROPIC_API_KEY"))
-    judge_client = anthropic.AsyncAnthropic() if use_judge else None
+    # Haiku judge: API when a key exists, else the local Claude Code CLI (D41).
+    judge_client = None
+    if not args.no_judge:
+        if os.environ.get("ANTHROPIC_API_KEY"):
+            import anthropic
+
+            judge_client = judge.ApiCompleter(anthropic.AsyncAnthropic(), meta_["judge_model"])
+        else:
+            judge_client = judge.CliCompleter()
+    meta_["judge_backend"] = judge_client.backend if judge_client else "none"
     sem = asyncio.Semaphore(args.concurrency)
     out: list[dict] = []
 
@@ -91,7 +96,7 @@ async def run_all(args, intents: list[dict], dishes: dict, meta_: dict) -> dict:
                     ok, _ = checks.judge_precondition(run, key, dishes)
                     if not ok or judge_client is None:
                         continue
-                    v, why, cost = await judge.judge(judge_client, meta_["judge_model"], key, run)
+                    v, why, cost = await judge.judge(judge_client, key, run)
                     verdicts[key], reasons[key], judge_cost = v, why, judge_cost + cost
                 score = checks.score_run(run, dishes, verdicts)
                 m = driver.metrics(run)

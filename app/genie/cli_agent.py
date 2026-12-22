@@ -129,7 +129,7 @@ def _cleanup(cfg_path: str, workdir: str) -> None:
     shutil.rmtree(workdir, ignore_errors=True)
 
 
-def _clean_env() -> dict[str, str]:
+def clean_env() -> dict[str, str]:
     """Drop API credentials so Claude Code uses the author's login, not a key (D41)."""
     env = os.environ.copy()
     for k in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"):
@@ -300,7 +300,7 @@ class CliAgent:
             argv = build_argv(
                 self.prefix, self.cfg.cli_model, self.cfg.effort, self.prompt_text, append, cfg_path
             )
-            proc = start(argv, workdir, _clean_env(), prompt)
+            proc = start(argv, workdir, clean_env(), prompt)
             try:
                 async for line in stream_lines(
                     proc, self.cfg.model_timeout_s, lambda: mapper.tool_calls > cap

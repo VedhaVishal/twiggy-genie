@@ -6,6 +6,8 @@ so it goes in a delimited block and the judge is told to treat it as data.
 
 import json
 import re
+import shutil
+import tempfile
 from typing import Any
 
 PROMPTS = {
@@ -60,19 +62,75 @@ def parse_verdict(text: str) -> tuple[bool | None, str]:
     return v, str(obj.get("reason", ""))[:300]
 
 
-async def judge(client: Any, model: str, key: str, run: dict) -> tuple[bool | None, str, float]:
-    """(verdict, reason, cost_usd). A failed call returns verdict None, which scores as a fail."""
-    try:
-        resp = await client.messages.create(
-            model=model,
+class ApiCompleter:
+    """Haiku through the Messages API (needs ANTHROPIC_API_KEY)."""
+
+    backend = "api"
+
+    def __init__(self, client: Any, model: str):
+        self.client, self.model = client, model
+
+    async def complete(self, prompt: str) -> tuple[str, float]:
+        resp = await self.client.messages.create(
+            model=self.model,
             max_tokens=1024,
             output_config={"effort": "low"},
-            messages=[{"role": "user", "content": build_prompt(key, run)}],
+            messages=[{"role": "user", "content": prompt}],
         )
+        text = "".join(b.text for b in resp.content if b.type == "text")
+        u = resp.usage
+        return text, (u.input_tokens * 0.10 + u.output_tokens * 0.50) / 1_000_000  # Haiku 5.5
+
+
+class CliCompleter:
+    """Haiku through the author's local Claude Code (D41): no tools, no MCP, no settings."""
+
+    backend = "cli"
+
+    def __init__(
+        self, model: str = "haiku", prefix: list[str] | None = None, timeout_s: float = 90
+    ):
+        self.model = model
+        self.prefix = prefix or [shutil.which("claude") or "claude"]
+        self.timeout_s = timeout_s
+
+    def argv(self) -> list[str]:
+        return [
+            *self.prefix,
+            "-p",
+            "--output-format", "json",
+            "--model", self.model,
+            "--effort", "low",
+            "--system-prompt", "You are a strict grader. Reply with the JSON object only.",
+            "--setting-sources", "",
+            "--disable-slash-commands",
+            "--tools", "",
+            "--strict-mcp-config",
+            "--permission-prompts", "none",
+            "--no-session-persistence",
+        ]  # fmt: skip
+
+    async def complete(self, prompt: str) -> tuple[str, float]:
+        from app.genie.cli_agent import clean_env
+        from app.genie.cli_runner import start, stream_lines
+
+        workdir = tempfile.mkdtemp(prefix="genie_judge_")
+        try:
+            proc = start(self.argv(), workdir, clean_env(), prompt)
+            out = "".join([line async for line in stream_lines(proc, self.timeout_s)])
+        finally:
+            shutil.rmtree(workdir, ignore_errors=True)
+        data = json.loads(out)
+        if data.get("is_error"):
+            raise RuntimeError(str(data.get("result"))[:120])
+        return data.get("result", ""), float(data.get("total_cost_usd") or 0.0)
+
+
+async def judge(completer: Any, key: str, run: dict) -> tuple[bool | None, str, float]:
+    """(verdict, reason, cost_usd). A failed call returns verdict None, which scores as a fail."""
+    try:
+        text, cost = await completer.complete(build_prompt(key, run))
     except Exception as exc:
         return None, f"judge call failed: {type(exc).__name__}", 0.0
-    text = "".join(b.text for b in resp.content if b.type == "text")
     verdict, reason = parse_verdict(text)
-    u = resp.usage
-    cost = (u.input_tokens * 0.10 + u.output_tokens * 0.50) / 1_000_000  # Haiku 5.5 list price
     return verdict, reason, cost
