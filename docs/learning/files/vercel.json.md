@@ -1,5 +1,5 @@
 # vercel.json
-Owner: core · Status: built (unverified until the first deploy) · Decisions: D2, D5
+Owner: core · Status: deployed and verified on the first Preview (2026-12-22) · Decisions: D2, D5
 
 ## What it does
 Tells Vercel to send `/api/*`, `/mcp` and `/mcp/*` to the single Python function in `api/index.py`. Later (step 9) everything else will be served from the React build in `web/dist`.
@@ -22,3 +22,8 @@ Drop the `/mcp` rule and the graders' MCP client gets a 404. Checked by curling 
 ## Examiner questions
 - **Q:** Why one function for everything? **A:** One cold start, one code path for REST and MCP, so guardrails can't diverge; the MCP server is stateless (D2), so serverless suits it.
 - **Q:** Why ship a `requirements.txt` when you use uv? **A:** D5: exported from the lock so Vercel installs the same pinned versions we test with. The docs don't say which wins if both `pyproject.toml` and `requirements.txt` exist, so it is regenerated whenever `uv.lock` changes.
+
+## What the first deploy showed (2026-12-22)
+The risk above was real. Vercel's FastAPI preset detected the app and sent **every** request to it with the original path. The rewrites (`/api/(.*)` → `/api/index`) then replaced that path, so FastAPI saw `/api/index` and returned its own `{"detail":"Not Found"}` for every `/api/*` and `/mcp` call, while `/docs` (which no rewrite matched) worked. The FastAPI-shaped 404 body was the clue: the request reached our app, but with the wrong path. Fix: no `rewrites`; the file now only pins `regions: ["sin1"]`. `api/index.py` stays as a harmless re-export.
+
+- **Q:** Why does vercel.json have no routes at all? **A:** With the FastAPI preset the whole app is one function that receives every path unchanged; FastAPI's router decides. Rewrites to a function path broke that by replacing the path the app saw.
