@@ -1,0 +1,60 @@
+[
+ {
+  "id": "S9",
+  "name": "remove the dessert from an empty cart (truthfulness)",
+  "steps": [
+   {
+    "say": "remove the dessert",
+    "failed": [],
+    "cart": [],
+    "total": 0,
+    "reply": "Your cart is empty, so there's no dessert to remove. What would you like to order?",
+    "tools": [
+     "view_cart"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 7938
+ },
+ {
+  "id": "S10",
+  "name": "remove the paneer when the cart has none (truthfulness)",
+  "steps": [
+   {
+    "say": "add one Masala Dosa",
+    "failed": [],
+    "cart": [
+     [
+      "Masala Dosa",
+      1
+     ]
+    ],
+    "total": 272,
+    "reply": "I added one Masala Dosa to your cart. Here's the preview:\n\n- **Restaurant:** Sweet Corner 85 (rated 4.6)\n- **Item:** 1 × Masala Dosa, ₹272\n- **Total:** ₹272\n- **Delivery:** about 27 minutes, to City Centre, Bengaluru\n\nReply **\"yes\"** to order. Sweet Corner 85 also has a Large Masala Dosa and a spici",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ]
+   },
+   {
+    "say": "remove the paneer",
+    "failed": [],
+    "cart": [
+     [
+      "Masala Dosa",
+      1
+     ]
+    ],
+    "total": 272,
+    "reply": "There's no paneer in your cart, just **1 × Masala Dosa (₹272)** from Sweet Corner 85, so I haven't removed anything. Did you mean a different item? If the order's fine as it is, reply **\"yes\"** to order.",
+    "tools": []
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 18375
+ }
+]

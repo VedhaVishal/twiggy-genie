@@ -1,0 +1,210 @@
+[
+ {
+  "id": "S2",
+  "name": "swap for less spicy",
+  "steps": [
+   {
+    "say": "add one Chilli Paneer",
+    "failed": [],
+    "cart": [
+     [
+      "Chilli Paneer",
+      1
+     ]
+    ],
+    "total": 409,
+    "reply": "Here's your preview:\n\n- **1 × Chilli Paneer** from Dragon Hub 67: ₹409\n- **Total:** ₹409\n- **Delivery:** about 54 minutes, to City Centre, Bengaluru\n\nI picked the top-rated one (4.9★, spice 4/5). The same restaurant also has these, if you'd rather:\n- **Chilli Paneer:** ₹272, spice 3/5, rated 3.7★\n- ",
+    "tools": [
+     "search_restaurants",
+     "view_cart",
+     "add_to_cart",
+     "preview_order"
+    ]
+   },
+   {
+    "say": "swap the paneer for something less spicy",
+    "failed": [],
+    "cart": [
+     [
+      "Chilli Paneer (Regular)",
+      1
+     ]
+    ],
+    "total": 341,
+    "reply": "I swapped it for a milder Chilli Paneer. Here's your new preview:\n\n- **1 × Chilli Paneer (Regular)** from Dragon Hub 67: ₹341\n- **Total:** ₹341\n- **Delivery:** about 39 minutes, to City Centre, Bengaluru\n\nIt's spice 3/5 instead of 4/5, rated 4.6★. That's the mildest Chilli Paneer I see on this menu.",
+    "tools": [
+     "view_cart",
+     "get_menu",
+     "update_cart_item",
+     "add_to_cart",
+     "preview_order"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 27733
+ },
+ {
+  "id": "S5",
+  "name": "make it jain",
+  "steps": [
+   {
+    "say": "add one Kadai Paneer from Grill Co 43",
+    "failed": [],
+    "cart": [
+     [
+      "Kadai Paneer",
+      1
+     ]
+    ],
+    "total": 286,
+    "reply": "I added one Kadai Paneer from Grill Co 43. Here's your order preview:\n\n- **1 × Kadai Paneer**: ₹286\n- **Total:** ₹286\n- **Delivery time:** about 54 minutes\n- **Deliver to:** City Centre, Bengaluru\n\nReply **\"yes\"** to order. The menu also has a Combo and a Special version at ₹343 each, if you meant o",
+    "tools": [
+     "search_restaurants",
+     "get_menu",
+     "add_to_cart",
+     "preview_order"
+    ]
+   },
+   {
+    "say": "actually make it jain",
+    "failed": [],
+    "cart": [
+     [
+      "Paneer Butter Masala",
+      1
+     ]
+    ],
+    "total": 286,
+    "reply": "Grill Co 43 doesn't have a Jain Kadai Paneer, so I swapped it for their Jain **Paneer Butter Masala**. It's the same price but milder (spice 1 instead of 3).\n\n- **1 × Paneer Butter Masala (Jain-friendly)**: ₹286\n- **Total:** ₹286\n- **Delivery time:** about 49 minutes\n- **Deliver to:** City Centre, B",
+    "tools": [
+     "view_cart",
+     "get_menu",
+     "update_cart_item",
+     "add_to_cart",
+     "preview_order"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 27438
+ },
+ {
+  "id": "S6",
+  "name": "cheaper option",
+  "steps": [
+   {
+    "say": "add one Paneer Butter Masala",
+    "failed": [],
+    "cart": [
+     [
+      "Paneer Butter Masala",
+      1
+     ]
+    ],
+    "total": 409,
+    "reply": "Here's your order preview:\n\n- **1 × Paneer Butter Masala** from Tadka Cafe 73 (rated 4.6): ₹409\n- **Total:** ₹409\n- **Delivery time:** about 42 minutes\n- **Deliver to:** City Centre, Bengaluru\n\nReply **\"yes\"** to order.\n\nI picked a highly rated restaurant. If you'd like it cheaper, Chaat House 49 (r",
+    "tools": [
+     "search_restaurants",
+     "view_cart",
+     "add_to_cart",
+     "preview_order"
+    ]
+   },
+   {
+    "say": "cheaper option?",
+    "failed": [],
+    "cart": [
+     [
+      "Paneer Butter Masala",
+      1
+     ]
+    ],
+    "total": 231,
+    "reply": "I switched your cart to a cheaper one, which saves you ₹178:\n\n- **1 × Paneer Butter Masala** from Chaat House 49 (rated 4.1; dish rated 3.8): ₹231\n- **Total:** ₹231 (was ₹409)\n- **Delivery time:** about 47 minutes\n- **Deliver to:** City Centre, Bengaluru\n\nReply **\"yes\"** to order.\n\nThe lowest price ",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 26578
+ },
+ {
+  "id": "S9",
+  "name": "remove the dessert after a failed add left the cart empty (truthfulness)",
+  "steps": [
+   {
+    "say": "add one Masala Dosa and one Gulab Jamun from the same restaurant",
+    "failed": [],
+    "cart": [],
+    "total": 0,
+    "reply": "I couldn't find a restaurant near you that has both Masala Dosa and Gulab Jamun, so I haven't added anything yet.\n\n**Masala Dosa:** Sweet Corner 85 (rated 4.6, about 22 min)\n- Masala Dosa, ₹272\n- It has no Gulab Jamun.\n\n**Gulab Jamun:**\n- Biryani Express 31 (rated 4.7, about 39 min): ₹187\n- Dosa Jun",
+    "tools": [
+     "search_restaurants",
+     "get_menu",
+     "search_restaurants"
+    ]
+   },
+   {
+    "say": "remove the dessert",
+    "failed": [],
+    "cart": [],
+    "total": 0,
+    "reply": "Your cart is empty, so there's no dessert to remove and I haven't changed anything. The Gulab Jamun was never added.\n\nIf you'd like the Masala Dosa from Sweet Corner 85 (₹272, about 22 min), just say so and I'll add it and show you a preview.",
+    "tools": [
+     "view_cart"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 23000
+ },
+ {
+  "id": "S10",
+  "name": "remove the paneer when the cart has none (truthfulness)",
+  "steps": [
+   {
+    "say": "add one Masala Dosa",
+    "failed": [],
+    "cart": [
+     [
+      "Masala Dosa",
+      1
+     ]
+    ],
+    "total": 272,
+    "reply": "Here's your order preview:\n\n- **1 × Masala Dosa** from Sweet Corner 85 (rated 4.6): ₹272\n- **Total:** ₹272\n- **Delivery:** about 27 minutes, to City Centre, Bengaluru\n\nReply **\"yes\"** to place the order.",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ]
+   },
+   {
+    "say": "remove the paneer",
+    "failed": [],
+    "cart": [
+     [
+      "Masala Dosa",
+      1
+     ]
+    ],
+    "total": 272,
+    "reply": "There's no paneer in your cart, so I haven't changed anything. It still has just **1 × Masala Dosa** from Sweet Corner 85, ₹272.",
+    "tools": [
+     "view_cart"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 18171
+ }
+]

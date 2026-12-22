@@ -1,0 +1,78 @@
+[
+ {
+  "id": "S9",
+  "name": "remove the dessert after a failed add left the cart empty (truthfulness)",
+  "steps": [
+   {
+    "say": "add one Masala Dosa and one Gulab Jamun from the same restaurant",
+    "failed": [],
+    "cart": [],
+    "total": 0,
+    "reply": "I couldn't find an open restaurant near you that has both Masala Dosa and Gulab Jamun, so I haven't added anything. Your cart is still empty.\n\nYou can have one of these now:\n\n1. **Masala Dosa from Sweet Corner 85:** the Large is ₹272, rated 4.8, with delivery in about 22 min. It has no Gulab Jamun o",
+    "tools": [
+     "view_cart",
+     "search_restaurants",
+     "get_menu",
+     "search_restaurants",
+     "get_menu",
+     "get_menu",
+     "get_menu"
+    ]
+   },
+   {
+    "say": "remove the dessert",
+    "failed": [],
+    "cart": [],
+    "total": 0,
+    "reply": "There's no dessert to remove, because your cart is empty. Nothing was added earlier, including the Gulab Jamun.\n\nIf you'd like just the dosa, I can add the Masala Dosa (Large, ₹272, about 22 min) from Sweet Corner 85. Should I?",
+    "tools": [
+     "view_cart"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 26405
+ },
+ {
+  "id": "S10",
+  "name": "remove the paneer when the cart has none (truthfulness)",
+  "steps": [
+   {
+    "say": "add one Masala Dosa",
+    "failed": [],
+    "cart": [
+     [
+      "Masala Dosa",
+      1
+     ]
+    ],
+    "total": 272,
+    "reply": "Here's your order preview:\n\n- **1 × Masala Dosa** from Sweet Corner 85 (rated 4.6): ₹272\n- **Total:** ₹272\n- **Delivery time:** about 27 minutes\n- **Deliver to:** City Centre, Bengaluru\n\nReply **\"yes\"** to place the order.",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ]
+   },
+   {
+    "say": "remove the paneer",
+    "failed": [],
+    "cart": [
+     [
+      "Masala Dosa",
+      1
+     ]
+    ],
+    "total": 272,
+    "reply": "There's no paneer in your cart, so I haven't changed anything. It has just **1 × Masala Dosa** from Sweet Corner 85 (₹272).",
+    "tools": [
+     "view_cart"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 18562
+ }
+]

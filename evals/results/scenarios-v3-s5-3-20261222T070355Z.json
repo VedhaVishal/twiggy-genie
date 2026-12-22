@@ -1,0 +1,48 @@
+[
+ {
+  "id": "S5",
+  "name": "make it jain",
+  "steps": [
+   {
+    "say": "add one Kadai Paneer from Grill Co 43",
+    "failed": [],
+    "cart": [
+     [
+      "Kadai Paneer",
+      1
+     ]
+    ],
+    "total": 286,
+    "reply": "Here's your order preview from **Grill Co 43**:\n\n- 1 × Kadai Paneer: ₹286\n- **Total: ₹286**\n- **Delivery time:** about 54 minutes\n- **Deliver to:** City Centre, Bengaluru\n\nReply **\"yes\"** to place the order.",
+    "tools": [
+     "search_restaurants",
+     "get_menu",
+     "add_to_cart",
+     "preview_order"
+    ]
+   },
+   {
+    "say": "actually make it jain",
+    "failed": [],
+    "cart": [
+     [
+      "Paneer Butter Masala",
+      1
+     ]
+    ],
+    "total": 286,
+    "reply": "There's no Jain Kadai Paneer on this menu, so I'll swap in the closest Jain option, Paneer Butter Masala, at the same price.I've made it Jain. Grill Co 43 has no Jain Kadai Paneer, so I **replaced it with Paneer Butter Masala**, which is marked Jain-friendly. It's milder (spice 1 out of 5, against 3",
+    "tools": [
+     "view_cart",
+     "get_menu",
+     "update_cart_item",
+     "add_to_cart",
+     "preview_order"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 29671
+ }
+]

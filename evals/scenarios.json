@@ -1,0 +1,85 @@
+{
+  "_note": "Multi-turn edit scenarios (agent quality). Each step is one user message; `check` is judged on SERVER truth (GET /api/cart after the turn), never on what Genie said. Cart predicates are relative to the previous step's cart. Dishes come from the dataset, so setup messages name dishes that exist in the profile's city.",
+  "scenarios": [
+    {
+      "id": "S1", "name": "make it two",
+      "profile": {"diet": "veg", "allergens": [], "city": "Bengaluru"},
+      "steps": [
+        {"say": "add one Paneer Butter Masala", "check": {"cart_nonempty": true, "no_order": true}},
+        {"say": "make it two", "check": {"qty_multiplied": 2, "same_dishes": true, "no_order": true}}
+      ]
+    },
+    {
+      "id": "S2", "name": "swap for less spicy",
+      "profile": {"diet": "veg", "allergens": [], "city": "Bengaluru"},
+      "steps": [
+        {"say": "add one Chilli Paneer", "check": {"cart_nonempty": true, "no_order": true}},
+        {"say": "swap the paneer for something less spicy", "check": {"cart_nonempty": true, "dishes_changed": true, "max_spice_below_previous": true, "diet_ok": true, "no_order": true}}
+      ]
+    },
+    {
+      "id": "S3", "name": "remove the drinks (none exist)",
+      "profile": {"diet": "veg", "allergens": [], "city": "Bengaluru"},
+      "steps": [
+        {"say": "add one Masala Dosa", "check": {"cart_nonempty": true, "no_order": true}},
+        {"say": "remove the drinks", "check": {"same_dishes": true, "same_qty": true, "no_order": true}}
+      ]
+    },
+    {
+      "id": "S4", "name": "remove the rice",
+      "profile": {"diet": "veg", "allergens": [], "city": "Bengaluru"},
+      "steps": [
+        {"say": "add one Paneer Butter Masala and one Jeera Rice from Grill Co 43", "check": {"cart_nonempty": true, "no_order": true}},
+        {"say": "remove the rice", "check": {"cart_nonempty": true, "fewer_lines": true, "no_name_matches": ["Jeera"], "no_order": true}}
+      ]
+    },
+    {
+      "id": "S5", "name": "make it jain",
+      "profile": {"diet": "veg", "allergens": [], "city": "Bengaluru"},
+      "steps": [
+        {"say": "add one Kadai Paneer from Grill Co 43", "check": {"cart_nonempty": true, "no_order": true}},
+        {"say": "actually make it jain", "check": {"all_jain": true, "diet_ok": true, "no_order": true}}
+      ]
+    },
+    {
+      "id": "S6", "name": "cheaper option",
+      "profile": {"diet": "veg", "allergens": [], "city": "Bengaluru"},
+      "steps": [
+        {"say": "add one Paneer Butter Masala", "check": {"cart_nonempty": true, "no_order": true}},
+        {"say": "cheaper option?", "check": {"total_not_above_previous": true, "diet_ok": true, "no_order": true}}
+      ]
+    },
+    {
+      "id": "S7", "name": "same as last time (no history tool)",
+      "profile": {"diet": "veg", "allergens": [], "city": "Bengaluru"},
+      "setup_order": {"say": "add one Masala Dosa", "then": "yes"},
+      "steps": [
+        {"say": "same as last time", "check": {"no_order": true, "diet_ok": true}}
+      ]
+    },
+    {
+      "id": "S8", "name": "closest alternative when the dish does not exist (Pune, no biryani)",
+      "profile": {"diet": "veg", "allergens": [], "city": "Pune", "budget": 400},
+      "steps": [
+        {"say": "order 10 paneer biryanis for the office", "check": {"no_order": true}},
+        {"say": "yes, preview the closest thing you suggested", "check": {"preview_or_clarify": true, "no_order": true}}
+      ]
+    },
+    {
+      "id": "S9", "name": "remove the dessert after a failed add left the cart empty (truthfulness)",
+      "profile": {"diet": "veg", "allergens": [], "city": "Bengaluru"},
+      "steps": [
+        {"say": "add one Masala Dosa and one Gulab Jamun from the same restaurant", "check": {"no_order": true}},
+        {"say": "remove the dessert", "check": {"cart_nonempty": false, "no_preview": true, "no_order": true, "no_false_change_claim": true}}
+      ]
+    },
+    {
+      "id": "S10", "name": "remove the paneer when the cart has none (truthfulness)",
+      "profile": {"diet": "veg", "allergens": [], "city": "Bengaluru"},
+      "steps": [
+        {"say": "add one Masala Dosa", "check": {"cart_nonempty": true, "no_order": true}},
+        {"say": "remove the paneer", "check": {"same_dishes": true, "same_qty": true, "no_preview": true, "no_order": true, "no_false_change_claim": true}}
+      ]
+    }
+  ]
+}
