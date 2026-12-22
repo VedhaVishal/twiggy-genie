@@ -93,6 +93,39 @@ def make_app(rt):
     return app
 
 
+async def test_order_events_open_their_connection_through_the_injected_connector(monkeypatch):
+    """The stream outlives the request, so it opens its own connection. It must do that via
+    db.get_connector (which fixtures point at the test DB), never by calling db.connect()
+    itself (that read DATABASE_URL, i.e. production, in tests)."""
+    from app import db, services
+
+    opened, closed = [], []
+
+    class Conn:
+        async def close(self):
+            closed.append(1)
+
+    async def connector():
+        opened.append(1)
+        return Conn()
+
+    async def no_direct_connect(*_a, **_k):
+        raise AssertionError("order events must not call db.connect() directly")
+
+    async def track(conn, user, q):
+        return SimpleNamespace(order_id=q.order_id, status="DELIVERED", eta_remaining_minutes=0)
+
+    monkeypatch.setattr(db, "connect", no_direct_connect)
+    monkeypatch.setattr(services, "track_order", track)
+    app = make_app(FakeRuntime(FakeSqlStore(), None))
+    app.dependency_overrides[db.get_conn] = lambda: Conn()
+    app.dependency_overrides[db.get_connector] = lambda: connector
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as c:
+        r = await c.get("/api/orders/ord_1/events")
+    assert r.status_code == 200 and "event: order_status" in r.text and "DELIVERED" in r.text
+    assert opened == [1] and closed == [1]
+
+
 @pytest.fixture
 def client_for():
     async def _make(rt):

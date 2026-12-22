@@ -95,6 +95,10 @@ aside { grid-area: side; overflow: auto; display: flex; flex-direction: column; 
 .chip .muted { font-size: 0.8rem; }
 .group .share { display: flex; gap: 8px; margin: 0.5rem 0; }
 .group .share input { flex: 1; }
+.group .menu { list-style: none; padding: 0; }
+.group .menu li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 0; }
+.group .qty { display: inline-flex; align-items: center; gap: 8px; }
+button.link { background: none; border: none; text-decoration: underline; padding: 0 6px; cursor: pointer; }
 .group .members { list-style: none; padding: 0; }
 .group .members ul { margin: 0.2rem 0 0.8rem; }
 .mic { min-width: 44px; }
