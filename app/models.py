@@ -163,11 +163,17 @@ class RestaurantHit(BaseModel):
     matching_dishes: list[DishSummary]
 
 
+class NameMatch(BaseModel):
+    name: str
+    id: str  # get_menu / add_to_cart by id work at any distance (D33)
+
+
 class SearchOutput(BaseModel):
     restaurants: list[RestaurantHit]
     applied_profile_filters: dict
     total_matches: int
-    did_you_mean: list[str] = []
+    did_you_mean: list[NameMatch] = []
+    note: str | None = None  # why a restaurant named exactly like the query isn't listed
 
 
 class MenuRestaurant(BaseModel):

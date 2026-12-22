@@ -1,5 +1,5 @@
 # scripts/apply_schema.py
-Owner: core · Status: run on production 2026-12-22; DB tests run on the test branch inside a throwaway schema · Decisions: D5, contracts/schema.sql
+Owner: core · Status: base run on production 2026-12-22, migration 001 run on the test DB; DB tests run on the test branch inside a throwaway schema · Decisions: D5, contracts/schema.sql
 
 ## What it does
 Creates every table in the frozen `contracts/schema.sql` on a chosen database. Run: `uv run python -m scripts.apply_schema [--target DATABASE_URL|TEST_DATABASE_URL] [--reset] [--force]`. Running it again is safe: if all tables exist, it does nothing.
@@ -16,6 +16,12 @@ Called by: the author, once per fresh Neon database or branch; the `tests/core` 
 
 ## First run (2026-12-22, Neon production branch, ap-southeast-1)
 First run: `schema created on DATABASE_URL`; second run: `schema unchanged`. 12 tables plus the `citext` extension. Neon reports Postgres 18.7, while `schema.sql`'s header says 16; nothing in the schema depends on the difference.
+
+## Migrations (D42, 2026-12-22)
+Production already had every base table, so adding the group-order tables to `schema.sql` would have made it "half-applied" and refused. Instead new DDL lives in `contracts/migrations/NNN_*.sql`, written additively and idempotently (`CREATE TABLE IF NOT EXISTS`, `ADD COLUMN IF NOT EXISTS`, nullable columns). After the base step, `apply` runs every migration in name order, in the same transaction.
+- `fingerprint(conn)`: the current schema's columns, indexes and constraints. Equal before and after the migrations means `unchanged`; different means `migrated`. So "the second run is a no-op" is checked, not assumed.
+- `--reset` drops the migration tables first. Dropping `users ... CASCADE` removes only the foreign keys pointing at it, so without this a reset would recreate the base and leave `group_members` with no FK to `users` (`test_reset_drops_migration_tables_too`).
+- Test DB: `migrated`, then `unchanged`. Production: not yet run (needs the author: `uv run python -m scripts.apply_schema`, twice).
 
 ## If you changed it
 Make it patch a half-applied schema and the DB can end up not matching the contract with no error. `tests/core/test_apply_schema.py`: the table list read from the schema; reset → create → re-run gives `unchanged`; a dropped table is refused. These DB tests run only against `TEST_DATABASE_URL`.

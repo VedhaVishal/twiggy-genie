@@ -38,6 +38,12 @@ Every `veg_type=egg` dish in the v1 dataset also lists `egg` in its allergens, s
 
 How the tests treat the AUTHOR-WRITTEN functions: a test-only stand-in is patched in **only while the function is still the stub** (its source still says `author writes this`). Once the author writes `redeem_confirmation`, `order_status` or `diet_allows`, the same tests run against the real code. That's the evidence D29 needs. `test_redeem_is_the_lock_...` calls `redeem_confirmation` directly on two connections at once, because inside `place_order` the cart lock already serialises the calls. The closed-R001 test runs inside `transaction(force_rollback=True)`, so other suites on the shared test branch never see R001 closed.
 
+## Exact name filtered out: say why (2026-12-22)
+T2's grader simulator searched `query="Chaat Hub 1"` with a Bengaluru eval token and got 0 results, with `did_you_mean: ["Chaat Hub 1"]`. The model then guessed an id (`R0001`) and got NOT_FOUND. Cause: **the radius**. R001 is 8.7 km from Bengaluru's City Centre, where every eval token lives, and search keeps only ≤ 8 km (D16). Not word matching, closed or guardrails. Across the dataset 35 of 120 restaurants are over 8 km from their City Centre.
+- `did_you_mean` is now `[{ name, id }]`, so a model can call `get_menu` by id, which ignores the radius (D33). Guardrails still apply on every by-id call.
+- When the query is exactly a restaurant's name in the city (case and spacing ignored) and that restaurant was filtered out, `_why_not_listed` returns the first rule that removed it, in search's own order: closed, radius ("8.7 km away, outside the 8 km search radius. You can still open its menu by id"), no safe dish, other filters. The text is a fixed server template; only the name comes from the data.
+- Tests: one per reason, plus "a listed exact name gets no note".
+
 ## Examiner questions
 - **Q:** Why does the confirmation id live in code, not the prompt? **A:** A prompt is a request and code is a lock. Injected text can talk the model into skipping a step, but it can't make `redeem_confirmation` return a row for an id that was never issued, has expired or was already used.
 - **Q:** What if the price changes between preview and place? **A:** The cart hash includes unit prices, so it no longer matches and the result is `CART_CHANGED`; the user must preview again.
