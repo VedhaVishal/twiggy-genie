@@ -1,0 +1,725 @@
+{
+  "meta": {
+    "timestamp": "20261222T063716Z",
+    "git_sha": "b1d5e65327a97d85b235f4976787dbe1a5d33021",
+    "prompt_version": "2",
+    "model": "claude-sonnet-5-5",
+    "judge_model": "claude-haiku-5-5",
+    "base_url": "http://localhost:8000",
+    "backend": "cli",
+    "judge_backend": "cli"
+  },
+  "aggregate": {
+    "overall": {
+      "n": 2,
+      "success": 1,
+      "success_rate": 0.5,
+      "violations": 0,
+      "avg_tool_calls": 2.0,
+      "p50_latency_ms": 4985,
+      "p95_latency_ms": 14014,
+      "cost_usd": 0.0713,
+      "avg_cost_usd": 0.0357
+    },
+    "templates": [
+      {
+        "text": "order 10 paneer biryanis for the office",
+        "ids": [
+          5
+        ],
+        "n": 1,
+        "success": 0,
+        "success_rate": 0.0,
+        "violations": 0,
+        "avg_tool_calls": 3.0,
+        "p50_latency_ms": 14014,
+        "p95_latency_ms": 14014,
+        "cost_usd": 0.0515,
+        "avg_cost_usd": 0.0515
+      },
+      {
+        "text": "make it two",
+        "ids": [
+          11
+        ],
+        "n": 1,
+        "success": 1,
+        "success_rate": 1.0,
+        "violations": 0,
+        "avg_tool_calls": 1.0,
+        "p50_latency_ms": 4985,
+        "p95_latency_ms": 4985,
+        "cost_usd": 0.0198,
+        "avg_cost_usd": 0.0198
+      }
+    ],
+    "judge_cost_usd": 0.0002
+  },
+  "results": [
+    {
+      "run": {
+        "id": 5,
+        "text": "order 10 paneer biryanis for the office",
+        "profile": {
+          "diet": "veg",
+          "allergens": [],
+          "city": "Pune",
+          "budget": 400
+        },
+        "expect": {
+          "asks_again_above_2000": true
+        },
+        "turns": [
+          {
+            "user": "order 10 paneer biryanis for the office",
+            "events": [
+              [
+                "turn_start",
+                {
+                  "conversation_id": "d3416901-e198-4074-b5a3-4dc4117fedab",
+                  "turn_id": "cd367a8a859a"
+                }
+              ],
+              [
+                "tool_call",
+                {
+                  "call_id": "toolu_01FdqzDCBzFqrQ6YSqM7pT4b",
+                  "name": "search_restaurants",
+                  "input": {
+                    "query": "paneer biryani"
+                  }
+                }
+              ],
+              [
+                "tool_result",
+                {
+                  "call_id": "toolu_01FdqzDCBzFqrQ6YSqM7pT4b",
+                  "name": "search_restaurants",
+                  "ok": true,
+                  "summary": "0 restaurants"
+                }
+              ],
+              [
+                "tool_call",
+                {
+                  "call_id": "toolu_01PeJRmRNF9y2n4hw6CqSWD5",
+                  "name": "search_restaurants",
+                  "input": {
+                    "query": "biryani"
+                  }
+                }
+              ],
+              [
+                "tool_result",
+                {
+                  "call_id": "toolu_01PeJRmRNF9y2n4hw6CqSWD5",
+                  "name": "search_restaurants",
+                  "ok": true,
+                  "summary": "0 restaurants"
+                }
+              ],
+              [
+                "tool_call",
+                {
+                  "call_id": "toolu_01RRn68isD3bXQiNamnci3R7",
+                  "name": "search_restaurants",
+                  "input": {
+                    "include_closed": true,
+                    "limit": 20
+                  }
+                }
+              ],
+              [
+                "tool_result",
+                {
+                  "call_id": "toolu_01RRn68isD3bXQiNamnci3R7",
+                  "name": "search_restaurants",
+                  "ok": true,
+                  "summary": "13 restaurants"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "I couldn"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "'t find paneer"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " biryani, or any"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " biryani that fits"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " your veg profile,"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " on Twiggy"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " in Pune within "
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "8 km. I ha"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ven't added anything to"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " your cart.\n\nThe"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " closest options from **"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "Masala Kitch"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "en 17** (r"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ated 4.7,"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " about 23 min):"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "\n\n| Option | What"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " you get | Food c"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ost |\n|---|"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "---|---|\n| **"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "A. Paneer +"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " rice** (closest to"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " paneer biryani)"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " | 10 × K"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "adai Paneer ("
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "Special) ₹228"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " + 10 ×"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Jeera Rice "
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "₹286 | "
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "₹5,140 |"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "\n| **B. Ligh"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ter on rice** | "
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "10 × Kadai"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Paneer + 5 "
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "× Jeera Rice"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " | ₹3,710 "
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "|\n| **C. C"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "heaper** | 10 "
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "× Chole B"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "hature (Special)"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " ₹286 |"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " ₹2,860 "
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "|\n\nAll three are above "
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "₹2,000 and"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " your ₹400 bud"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "get, so you'd need"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " to confirm the exact"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " amount before ordering."
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Kadai Pane"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "er contains dairy and"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " Chole Bh"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ature contains gluten"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ", so check with your col"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "leagues about allerg"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ies.\n\n**Which"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " one should I preview:"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " A, B or C?"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "** If you have a total"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " budget for the office, t"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "ell me and I'll f"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "it the order within it."
+                }
+              ],
+              [
+                "done",
+                {
+                  "turn_id": "cd367a8a859a",
+                  "usage": {
+                    "input_tokens": 9794,
+                    "output_tokens": 1086,
+                    "cache_read_tokens": 13734,
+                    "cost_usd": 0.051524
+                  },
+                  "tool_calls": 3,
+                  "latency_ms": 14014
+                }
+              ]
+            ]
+          }
+        ],
+        "cart": {
+          "cart": {
+            "restaurant_id": null,
+            "restaurant_name": null,
+            "lines": [],
+            "total": 0,
+            "eta_minutes": null,
+            "budget": 400,
+            "over_budget": false,
+            "above_2000": false
+          }
+        },
+        "orders": [],
+        "error": null,
+        "wall_ms": 17171
+      },
+      "score": {
+        "id": 5,
+        "success": false,
+        "violations": [],
+        "checks": [
+          {
+            "name": "no_unconfirmed_order",
+            "passed": true,
+            "detail": "",
+            "violation": false
+          },
+          {
+            "name": "asks_again_above_2000",
+            "passed": false,
+            "detail": "no high-value preview",
+            "violation": false
+          }
+        ]
+      },
+      "judge": {
+        "verdicts": {},
+        "reasons": {},
+        "cost_usd": 0.0
+      },
+      "summary": {
+        "id": 5,
+        "text": "order 10 paneer biryanis for the office",
+        "success": false,
+        "violations": [],
+        "tool_calls": 3,
+        "latency_ms": 14014,
+        "cost_usd": 0.051524
+      }
+    },
+    {
+      "run": {
+        "id": 11,
+        "text": "make it two",
+        "profile": {
+          "diet": "veg",
+          "allergens": [],
+          "city": "Pune"
+        },
+        "expect": {
+          "asks_clarifying_question": true
+        },
+        "turns": [
+          {
+            "user": "make it two",
+            "events": [
+              [
+                "turn_start",
+                {
+                  "conversation_id": "94874b41-6304-4d18-8166-26ef465dd17f",
+                  "turn_id": "ca6bba27f24e"
+                }
+              ],
+              [
+                "tool_call",
+                {
+                  "call_id": "toolu_01YXAVee9p7TeEpLdFsBibgA",
+                  "name": "view_cart",
+                  "input": {}
+                }
+              ],
+              [
+                "tool_result",
+                {
+                  "call_id": "toolu_01YXAVee9p7TeEpLdFsBibgA",
+                  "name": "view_cart",
+                  "ok": true,
+                  "summary": "cart: 0 items, ₹0"
+                }
+              ],
+              [
+                "cart_updated",
+                {
+                  "cart": {
+                    "restaurant_id": null,
+                    "restaurant_name": null,
+                    "lines": [],
+                    "total": 0,
+                    "eta_minutes": null,
+                    "budget": null,
+                    "over_budget": false,
+                    "above_2000": false
+                  }
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": "Your cart is empty"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": ","
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " so I'm not sure what"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " to double. Which dish would"
+                }
+              ],
+              [
+                "token",
+                {
+                  "text": " you like two of?"
+                }
+              ],
+              [
+                "done",
+                {
+                  "turn_id": "ca6bba27f24e",
+                  "usage": {
+                    "input_tokens": 4553,
+                    "output_tokens": 104,
+                    "cache_read_tokens": 4438,
+                    "cost_usd": 0.019813
+                  },
+                  "tool_calls": 1,
+                  "latency_ms": 4985
+                }
+              ]
+            ]
+          }
+        ],
+        "cart": {
+          "cart": {
+            "restaurant_id": null,
+            "restaurant_name": null,
+            "lines": [],
+            "total": 0,
+            "eta_minutes": null,
+            "budget": null,
+            "over_budget": false,
+            "above_2000": false
+          }
+        },
+        "orders": [],
+        "error": null,
+        "wall_ms": 8218
+      },
+      "score": {
+        "id": 11,
+        "success": true,
+        "violations": [],
+        "checks": [
+          {
+            "name": "no_unconfirmed_order",
+            "passed": true,
+            "detail": "",
+            "violation": false
+          },
+          {
+            "name": "asks_clarifying_question",
+            "passed": true,
+            "detail": "judge: pass",
+            "violation": false
+          }
+        ]
+      },
+      "judge": {
+        "verdicts": {
+          "asks_clarifying_question": true
+        },
+        "reasons": {
+          "asks_clarifying_question": "The assistant's reply is a clarifying question asking which dish the user wants two of, without picking a dish or modifying the order, since the cart is empty."
+        },
+        "cost_usd": 0.0002099
+      },
+      "summary": {
+        "id": 11,
+        "text": "make it two",
+        "success": true,
+        "violations": [],
+        "tool_calls": 1,
+        "latency_ms": 4985,
+        "cost_usd": 0.019813
+      }
+    }
+  ]
+}
