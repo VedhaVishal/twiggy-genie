@@ -10,9 +10,18 @@ from app.models import CANONICAL_ALLERGENS, Diet, Dish
 
 
 def diet_allows(diet: Diet, dish: Dish) -> bool:
-    # AUTHOR-WRITTEN (D13, D29): veg -> veg only; jain -> veg AND jain_friendly;
-    # eggetarian -> veg or egg; nonveg -> anything.
-    raise NotImplementedError("author writes this")
+    # D13: veg -> veg only; jain -> veg AND jain_friendly; eggetarian -> veg or egg;
+    # nonveg -> anything. Rules specified by the author; code delegated to Claude (D29).
+    # Egg ALLERGY is not handled here: that's safety, in dish_violations().
+    if diet == "nonveg":
+        return True
+    if diet == "eggetarian":
+        return dish.veg_type in ("veg", "egg")
+    if diet == "veg":
+        return dish.veg_type == "veg"
+    if diet == "jain":
+        return dish.veg_type == "veg" and dish.jain_friendly
+    return False  # unknown diet: fail closed
 
 
 # --- allergens (D12) -------------------------------------------------------------------
