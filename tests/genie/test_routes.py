@@ -13,7 +13,7 @@ from app import auth
 from app import models as m
 from app.errors import TwiggyError
 from app.genie.agent import Agent, UserCtx
-from app.genie.runtime import Runtime, Session, get_runtime
+from app.genie.runtime import Runtime, Session, get_runtime, resolve_mcp_url
 from app.genie.settings import GenieSettings
 from app.routes import chat
 
@@ -53,9 +53,10 @@ class FakeRuntime(Runtime):
         yield self.fstore
 
     @asynccontextmanager
-    async def session(self, user, token):
+    async def session(self, user, token, base_url=None):
         self.opened += 1
         self.token = token
+        self.base_url = base_url
         try:
             agent = Agent(
                 self.fclient,
@@ -118,6 +119,26 @@ async def test_chat_streams_turn_start_tokens_and_done(client_for):
     assert ev[0][1]["turn_id"] == ev[2][1]["turn_id"]
     assert ev[1][1]["text"] == "Hello ₹250"  # no \u escapes on the wire
     assert rt.token == "tok" and rt.closed == 1  # the user's token reaches /mcp; session closed
+
+
+async def test_route_passes_the_request_base_url_for_the_mcp_address(client_for):
+    rt = FakeRuntime(FakeSqlStore(), FakeClient(Resp(text("hi"))))
+    async with await client_for(rt) as c:
+        await c.post("/api/chat", json={"message": "hi"}, headers=HDR)
+    assert rt.base_url == "http://t/"
+
+
+@pytest.mark.parametrize(
+    ("env", "base", "expected"),
+    [
+        (None, "https://x-git-feat.vercel.app/", "https://x-git-feat.vercel.app/mcp"),
+        ("", "https://app.example.com", "https://app.example.com/mcp"),
+        ("http://localhost:8000/mcp", "https://app.example.com/", "http://localhost:8000/mcp"),
+        (None, None, "http://default/mcp"),
+    ],
+)
+def test_resolve_mcp_url(env, base, expected):
+    assert resolve_mcp_url(env, base, "http://default/mcp") == expected
 
 
 async def test_other_users_conversation_is_not_found_and_session_closed(client_for):

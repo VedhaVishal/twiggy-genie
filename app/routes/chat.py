@@ -47,10 +47,11 @@ async def _start_turn(
     conversation_id: UUID | None,
     message: str | None,
     confirm: tuple[str, bool] | None,
+    base_url: str,
 ) -> StreamingResponse:
     stack = AsyncExitStack()
     try:
-        s = await stack.enter_async_context(rt.session(user, token))
+        s = await stack.enter_async_context(rt.session(user, token, base_url))
         if conversation_id is None:
             cid = await s.store.create_conversation(user.id)
         else:
@@ -87,7 +88,8 @@ async def _start_turn(
 @router.post("/chat")
 async def chat(body: ChatIn, request: Request, user: User, rt: Rt) -> StreamingResponse:
     token = auth.bearer_token(request)
-    return await _start_turn(rt, user, token, body.conversation_id, body.message, None)
+    base = str(request.base_url)
+    return await _start_turn(rt, user, token, body.conversation_id, body.message, None, base)
 
 
 @router.post("/chat/confirm")
@@ -95,7 +97,8 @@ async def chat_confirm(body: ConfirmIn, request: Request, user: User, rt: Rt) ->
     """The UI's Confirm button: equivalent to the user typing "yes" (P4, D34)."""
     token = auth.bearer_token(request)
     confirm = (body.confirmation_id, body.high_value_ack)
-    return await _start_turn(rt, user, token, body.conversation_id, None, confirm)
+    base = str(request.base_url)
+    return await _start_turn(rt, user, token, body.conversation_id, None, confirm, base)
 
 
 @router.get("/conversations/{conversation_id}")

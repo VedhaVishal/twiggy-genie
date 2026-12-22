@@ -10,6 +10,7 @@ Called by: `routes/chat.py` through the `get_runtime` dependency. Calls: `db.con
 ## Key lines
 - `profile_of()`: the only user data the model sees: diet, allergens, unverifiable allergens, budget, city. No email, address or coordinates.
 - `session()`: a context manager, so the DB connection and MCP session are closed even if the client disconnects mid-stream.
+- `resolve_mcp_url()`: `MCP_URL` wins (local runs, evals); otherwise Genie calls its own `/mcp` at the host the request came in on, so a Vercel preview URL needs no setting. Caveat: it trusts the request's scheme, so behind a proxy that reports `http` the self-call would use `http`; a deploy check covers it.
 - `client()`: created once per process, with the D37 timeout and retries.
 
 ## If you changed it
