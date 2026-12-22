@@ -31,7 +31,7 @@ async def test_expired_id_is_refused(eval_token, mcp, expire_confirmation):
     token = await eval_token("veg", "Bengaluru")
     async with mcp(token) as s:
         cid = await _previewed(s)
-        expire_confirmation(cid)
+        await expire_confirmation(cid)
         assert (await s.refused("place_order", {"confirmation_id": cid}))["code"] == (
             "CONFIRMATION_EXPIRED"
         )
