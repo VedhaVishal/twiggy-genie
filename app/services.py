@@ -100,7 +100,7 @@ def _matches_query(query: str, restaurant: dict[str, Any], dish_name: str) -> bo
 
 
 async def search_restaurants(conn: Conn, user: m.UserCtx, q: m.SearchInput) -> m.SearchOutput:
-    """City + 8 km + profile guardrails + filters (D16, D11). Only search uses the radius (D33).
+    """City + radius + profile guardrails + filters (D16, D11). Only search uses the radius (D33).
 
     One city has 20 restaurants and 500 dishes, so filtering happens in Python over one
     query: every rule is visible in one place instead of split between SQL and code.

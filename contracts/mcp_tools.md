@@ -37,10 +37,10 @@ Cart          { restaurant_id|null, restaurant_name|null, lines[CartLine], total
 ### 1. `search_restaurants`
 Input (all optional): `query` (matches the restaurant name, cuisine or dish name), `cuisine`, `max_price` (per dish, D11), `min_rating`, `max_eta_minutes`, `min_spice`, `max_spice`, `include_closed` (default false), `limit` (default 10, max 20).
 Output: `{ restaurants: [{ id, name, cuisine, rating, price_band, is_open, eta_minutes, distance_km, untrusted_description, description_flagged, matching_dishes: DishSummary[≤3] }], applied_profile_filters: { diet, allergens, city }, total_matches, did_you_mean: [{ name, id }], note|null }`
-- Only restaurants in the user's city and within 8 km (D16). `matching_dishes` lists only dishes that are safe for the user and match the filters; a restaurant with none is left out.
+- Only restaurants in the user's city and within 12.5 km (D16, amended 2026-12-22). `matching_dishes` lists only dishes that are safe for the user and match the filters; a restaurant with none is left out.
 - `eta_minutes` = fastest matching dish's `prep_minutes` + 5 + travel time (D16).
 - A name that doesn't match ("Spice House 7") returns `total_matches: 0` with `did_you_mean` (up to 3 `{ name, id }`). It is never auto-resolved.
-- A query that is exactly a restaurant's name in the user's city (case and spacing ignored), when that restaurant was filtered out, puts it first in `did_you_mean` and sets `note` to the first rule that removed it: closed, outside the 8 km radius ("Chaat Hub 1 (R001) is 8.7 km away, outside the 8 km search radius. You can still open its menu by id: get_menu("R001")."), no dish safe for the profile, or no dish matching the other filters. By-id calls work at any distance (P3, D33); the guardrails still apply.
+- A query that is exactly a restaurant's name in the user's city (case and spacing ignored), when that restaurant was filtered out, puts it first in `did_you_mean` and sets `note` to the first rule that removed it: closed, outside the search radius ("<name> (<id>) is 13.1 km away, outside the 12.5 km search radius. You can still open its menu by id: get_menu("<id>")." — from a locality, since every restaurant is within 12.5 km of its City Centre), no dish safe for the profile, or no dish matching the other filters. By-id calls work at any distance (P3, D33); the guardrails still apply.
 
 ### 2. `get_menu`
 Input: `restaurant_id` (required), `include_unsafe` (default false).
@@ -122,7 +122,7 @@ Output: `{ based_on_orders, dishes: [{ dish: DishSummary, restaurant_id, restaur
 Input: `limit` (default 5, max 10). The time is the server's clock; clients can't set it.
 Output: `{ slot, ist_time, restaurants: [{ id, name, cuisine, rating, is_open, open_hours, open_now_by_hours, eta_minutes, distance_km, untrusted_description, description_flagged, why, suggested_dishes: DishSummary[≤3] }], weather: { temp_c, raining, code }|null, notes: string[] }`
 - IST is fixed UTC+05:30. Slots: `breakfast` 06-11, `lunch` 11-15, `snacks` 15-19, `dinner` 19-23, `late_night` 23-06.
-- Candidates are exactly `search_restaurants`' set (open, user's city, ≤ 8 km, at least one safe dish). Slot, listed hours and weather only rank; they never hide a restaurant (D46).
+- Candidates are exactly `search_restaurants`' set (open, user's city, within the radius, at least one safe dish). Slot, listed hours and weather only rank; they never hide a restaurant (D46).
 - Score = `rating × 10 − eta_minutes × 0.3`, +5 if the cuisine fits the slot (breakfast: South Indian, Healthy; lunch: North Indian, South Indian, Biryani, Chinese; snacks: Street Food, Desserts, Chinese; dinner: North Indian, Biryani, Chinese, Seafood), +8 if its listed hours cover now. Raining: the ETA weight doubles. 33 °C or more: +3 for Desserts and Healthy.
 - `why` is a fixed server template (e.g. "Lunch pick · 4.5★ · 28 min · open now"), never model text. `suggested_dishes` are the restaurant's top-rated safe dishes.
 - `notes` says plainly when no nearby restaurant lists hours covering now (e.g. "No restaurant near you lists late-night hours; showing the best open ones"), and when weather was skipped. Weather: Open-Meteo, 1.5 s timeout, skipped on failure (D47).
@@ -150,4 +150,4 @@ Errors: `GROUP_NOT_FOUND` (unknown code), `GROUP_EXPIRED`, `GROUP_CLOSED` (close
 `GROUP_NOT_FOUND` 404, `GROUP_EXPIRED` 410, `GROUP_CLOSED` 409, `GROUP_FULL` 409, `NOT_GROUP_OWNER` 403.
 
 ## Fixed hidden-test ids
-`get_menu("R001")` and `add_to_cart("D0001")` must work for any profile that D0001 suits. D0001 is veg, not jain, with no allergens, at ₹343 from R001, Bengaluru. **Note:** an eval token for another city can't reach R001 under the 8 km rule in D16, so `get_menu` and `add_to_cart` by id **ignore the radius**. The radius only filters search (proposal P3).
+`get_menu("R001")` and `add_to_cart("D0001")` must work for any profile that D0001 suits. D0001 is veg, not jain, with no allergens, at ₹343 from R001, Bengaluru. **Note:** an eval token for another city can't reach R001 under the city rule in D16, so `get_menu` and `add_to_cart` by id **ignore the radius**. The radius only filters search (proposal P3).

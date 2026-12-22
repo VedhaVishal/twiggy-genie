@@ -22,7 +22,8 @@ class Settings:
     sim_speed: float = float(os.environ.get("SIM_SPEED", "6"))  # D36
     confirmation_ttl_minutes: int = 10  # D6
     high_value_threshold: int = 2000  # D9
-    delivery_radius_km: float = 8.0  # D16
+    # D16 (amended 2026-12-22): 12.5 km reaches every restaurant from its city's City Centre
+    delivery_radius_km: float = float(os.environ.get("DELIVERY_RADIUS_KM", "12.5"))
     rider_kmph: float = 20.0  # D16
     pickup_buffer_minutes: int = 5  # D16
     genie_model: str = os.environ.get("GENIE_MODEL", "claude-sonnet-5-5")  # D22

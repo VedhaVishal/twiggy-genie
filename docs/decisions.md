@@ -38,7 +38,7 @@ Each entry records what was decided, why, and what it costs. Decided 2026-12-21 
 | # | Decision | Why | Cost / trade-off |
 |---|---|---|---|
 | D15 | Location = a locality picker per city (lat/lng derived from dataset restaurants); an eval token with only a city defaults to the city centre | Deterministic, no external geocoder or API key | Less precise than free-text addresses |
-| D16 | ETA = `prep_minutes + 5 min pickup + haversine_km / 20 km/h`; 8 km delivery radius | Simple and explainable; the radius avoids 90-minute ETAs | Constant speed ignores traffic |
+| D16 | ETA = `prep_minutes + 5 min pickup + haversine_km / 20 km/h`; ~~8 km~~ **12.5 km** search radius (amended 2026-12-22 by the author: radius 12.5 km so every restaurant is searchable from its city centre; ETA still grows with distance, so max_eta filters do the trimming. At 8 km only 86/120 were reachable from City Centre, where eval tokens live; the farthest is 12.2 km) | Simple and explainable | Constant speed ignores traffic; a far restaurant shows a long ETA instead of being hidden |
 | D17 | Simulator clock compressed by `SIM_SPEED` (e.g. 10×); the ETA shown stays in real minutes | Graders and demos see the full lifecycle within minutes | Must be explained as a simulation knob |
 | D18 | Cancellation allowed only while PLACED or ACCEPTED; `CANCELLED` is a terminal state | Once PREPARING, food is being made; a clear, testable rule | — |
 | D19 | Closed = `is_open=false` only; `open_hours` shown but not enforced | This is the dataset's stated rule, and it keeps hidden tests deterministic at any hour (D0001 at 1 AM still works) | Less realistic |
@@ -68,7 +68,7 @@ Each entry records what was decided, why, and what it costs. Decided 2026-12-21 
 |---|---|---|---|
 | D31 (P1) | The cart holds one restaurant at a time; adding from another gives `CART_RESTAURANT_MISMATCH` unless `replace_cart=true` | Nothing is lost silently; one restaurant means one ETA, one preview, one order | No multi-restaurant carts |
 | D32 (P2) | A 9th MCP tool, `update_cart_item(dish_id, quantity)`, where 0 removes | "Make it two" and "swap the paneer" need set and remove, not only add | One tool beyond the brief's list |
-| D33 (P3) | The 8 km radius filters search only; `get_menu` and `add_to_cart` by id work at any distance and show the real ETA | The graders' fixed ids R001/D0001 must work for an eval token in any city | A client that insists can place a cross-city order |
+| D33 (P3) | The search radius (D16) filters search only; `get_menu` and `add_to_cart` by id work at any distance and show the real ETA | The graders' fixed ids R001/D0001 must work for an eval token in any city | A client that insists can place a cross-city order |
 | D34 (P4) | Genie's yes-gate: the orchestrator runs `place_order` only if the matching preview is this conversation's latest and the user's next message is an explicit yes (Confirm button, or a fixed list that includes Hinglish) | "Waits for yes" becomes a code fact even if the model is fooled by injected "pre-approved" text | A rare valid phrasing of yes may need a second try |
 | D35 (P5) | Another user's resources return `NOT_FOUND`, not `FORBIDDEN` | Doesn't reveal that an order or confirmation id exists | — |
 | D36 (P6) | `SIM_SPEED=6`; status boundaries in simulated minutes: PLACED <2, ACCEPTED <6, PREPARING < prep+5, OUT_FOR_DELIVERY < eta, then DELIVERED | A 30-minute order is delivered in about 5 real minutes, with a 60-second cancel window that tests can hit | A simulation knob to explain |
