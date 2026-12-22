@@ -13,12 +13,12 @@ Chapters from the AI System Design guide (amitshekhariitbhu/ai-system-design), a
 | **Prompt injection** | Data that tries to become instructions | 8 injected descriptions; quarantine + "no text changes state" (D14) |
 | **Memory** | What the agent remembers between turns | `messages` table (D23); preference memory from past orders (G2) |
 | **Streaming** | Send tokens and events as they happen | SSE (D25), short streams that reopen on serverless |
-| **Rate limiting** | Cap requests and cost | Per-IP on the eval token; per-user + daily spend cap on Genie (D22) |
+| **Rate limiting** | Cap requests and cost | Per-IP on the eval token (`RATE_LIMIT_PER_MIN`, in-memory per serverless instance: a documented trade-off); per-user + daily spend cap on Genie (D22) |
 | **Caching** | Reuse work | Prompt caching of system prompt + tools; nothing else needed |
 | **Evaluation pipeline** | Measure behaviour statistically, since outputs vary | `evals/run.py`, 40 intents; code checks + Haiku judge (D27–D28) |
 | **Observability** | Trace each step: latency, tokens, cost | Per-turn usage in `messages.usage`; tool trace via SSE (to be designed) |
 | **Fault tolerance** | Timeouts, retries, fallbacks | To be designed before Genie's agent step |
-| **Cost and latency** | Tokens cost money and time | Reported in evals; Sonnet for Genie, Haiku as judge and for comparison |
+| **Cost and latency** | Tokens cost money and time | Reported in evals; Sonnet for Genie, Haiku as judge. Infra latency measured: 372–514 ms → 16–37 ms by co-locating the function with the DB |
 
 ## Deliberately not used, and why
 | Concept | Why not here |

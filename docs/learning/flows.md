@@ -1,6 +1,6 @@
 # Flows: follow a request hop by hop
 
-Each flow names the file and function at every hop. Trace it with the code open; when a hop's file is still a stub, the flow shows the design that file must implement.
+Each flow names the file and function at every hop. Trace it with the code open; Every hop in Flows 1–3 is now built and tested on the Neon test branch; Flow 4 (Genie) is still being built.
 
 ## Flow 1: the headline order, from Claude Desktop
 > "order something spicy under ₹300 that arrives in 30 minutes, no peanuts, I'm vegetarian"
@@ -36,3 +36,10 @@ Each flow names the file and function at every hop. Trace it with the code open;
 3. Genie calls **our own** `/mcp` over HTTP with the user's token (D21), the same path as Flow 1.
 4. The SSE events `tool_call`, `tool_result`, `cart_updated` stream to the browser, which updates the trace and the cart panel live.
 5. If the cart was empty, "make it two" points at nothing → the rubric says ask; `policy.py` caps it at one question.
+
+## Flow 5: one request on the live deployment (what happens physically)
+`GET https://twiggy-genie-red.vercel.app/api/health` from India:
+1. DNS → Vercel's nearest edge: **Mumbai** (`bom1` in the `X-Vercel-Id` header).
+2. The edge forwards to our Python function, pinned to **Singapore** (`sin1`, `vercel.json` `regions`).
+3. The function (FastAPI, `app/main.py`) opens one Postgres connection to Neon, also in Singapore (`app/db.py`), runs `SELECT 1` and measures it as `db_ms`.
+4. 16–37 ms, against 372–514 ms when the same code ran on the laptop: the connection handshake crosses the sea only once.
