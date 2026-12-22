@@ -2,6 +2,7 @@ import { useEffect, useReducer, useRef, useState } from 'react'
 import { api, ApiError, store, streamSSE } from './api.js'
 import { fromHistory, initialState, reduce } from './chatState.js'
 import Discover from './Discover.jsx'
+import Markdown from './Markdown.jsx'
 import OrderCard from './OrderCard.jsx'
 import {
   LANGS,
@@ -273,7 +274,7 @@ export default function Chat({ token, onSignOut, onOpenGroup }) {
             ) : (
               <div key={m.id} className={`msg ${m.role}`}>
                 {m.role === 'assistant' && <Trace rows={m.trace} />}
-                {m.text && <p>{m.text}</p>}
+                {m.text && (m.role === 'assistant' ? <Markdown text={m.text} /> : <p>{m.text}</p>)}
                 {m.preview && <Preview p={m.preview} busy={state.busy} onConfirm={confirm} onChange={change} />}
                 {m.role === 'assistant' && state.busy && !m.text && !m.trace.length && !m.preview && <p className="muted">Thinking…</p>}
               </div>
