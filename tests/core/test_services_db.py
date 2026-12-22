@@ -707,8 +707,7 @@ async def test_mutton_biryani_note_shows_even_when_a_cuisine_match_gives_hits(co
     out = await services.search_restaurants(conn, user, m.SearchInput(query="mutton biryani"))
     assert not any("Biryani" in d.name for r in out.restaurants for d in r.matching_dishes)
     assert out.note == (
-        "No restaurant near you serves mutton biryani; it's on menus in Chennai, Hyderabad,"
-        " Mumbai."
+        "No restaurant near you serves mutton biryani; it's on menus in Chennai, Hyderabad, Mumbai."
     )
     plain = await services.search_restaurants(conn, user, m.SearchInput(query="rogan josh"))
     assert plain.total_matches >= 1 and plain.note is None
