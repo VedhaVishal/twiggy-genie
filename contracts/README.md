@@ -16,7 +16,7 @@ Frozen on `main` before the three worktrees start. Every branch builds against t
 |---|---|
 | P1 | The cart holds one restaurant at a time; adding from another gives `CART_RESTAURANT_MISMATCH` unless `replace_cart=true` |
 | P2 | Add a 9th tool, `update_cart_item(dish_id, quantity)`, for "make it two", removals and swaps |
-| P3 | The 8 km radius filters search only; `get_menu` and `add_to_cart` by id work at any distance, so the fixed test ids R001/D0001 work for any eval city |
+| P3 | The search radius (12.5 km, D16) filters search only; `get_menu` and `add_to_cart` by id work at any distance, so the fixed test ids R001/D0001 work for any eval city |
 | P4 | Genie's code-level yes-gate in front of `place_order` |
 | P5 | Another user's resources return `NOT_FOUND`, not `FORBIDDEN` |
 | P6 | `SIM_SPEED=6`: a 30-minute order is delivered in about 5 real minutes, with a 60-second cancel window |

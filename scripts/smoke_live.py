@@ -23,6 +23,7 @@ from typing import Any
 import httpx
 
 TIMEOUT_S = 30.0
+RADIUS_KM = 12.5  # D16, amended 2026-12-22
 
 
 class Refused(Exception):
@@ -158,7 +159,8 @@ def run(base_url: str, use_mcp: bool) -> int:
         b = t.call(st["tok"], "search_restaurants", args)
         expect(b["total_matches"] > 0, "no matches")
         for r in b["restaurants"]:
-            expect(r["eta_minutes"] <= 40 and r["distance_km"] <= 8, f"{r['id']} breaks eta/radius")
+            in_range = r["eta_minutes"] <= 40 and r["distance_km"] <= RADIUS_KM
+            expect(in_range, f"{r['id']} breaks eta/radius")
             for d in r["matching_dishes"]:
                 expect(d["veg_type"] == "veg", f"{d['id']} not veg")
                 expect("peanut" not in d["allergens"], f"{d['id']} has peanut")
