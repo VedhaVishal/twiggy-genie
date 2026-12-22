@@ -100,7 +100,7 @@ def _matches_query(query: str, restaurant: dict[str, Any], dish_name: str) -> bo
 
 
 async def search_restaurants(conn: Conn, user: m.UserCtx, q: m.SearchInput) -> m.SearchOutput:
-    """City + 8 km + profile guardrails + filters (D16, D11). Only search uses the radius (D33).
+    """City + radius + profile guardrails + filters (D16, D11). Only search uses the radius (D33).
 
     One city has 20 restaurants and 500 dishes, so filtering happens in Python over one
     query: every rule is visible in one place instead of split between SQL and code.
@@ -352,7 +352,11 @@ async def _load_cart(conn: Conn, user: m.UserCtx) -> tuple[m.Cart, list[dict[str
     return _cart(user, rows), rows
 
 
-async def view_cart(conn: Conn, user: m.UserCtx) -> m.CartOutput:
+async def view_cart(conn: Conn, user: m.UserCtx, q: m.ViewCartInput | None = None) -> m.CartOutput:
+    if q is not None and q.group_code:
+        from app import groups  # group carts (D43); imported here: groups imports services
+
+        return await groups.view_group(conn, user, q.group_code)
     cart, _ = await _load_cart(conn, user)
     return m.CartOutput(cart=cart)
 
@@ -360,6 +364,10 @@ async def view_cart(conn: Conn, user: m.UserCtx) -> m.CartOutput:
 async def add_to_cart(conn: Conn, user: m.UserCtx, q: m.AddToCartInput) -> m.AddToCartOutput:
     """Checks, in order: dish exists, restaurant open (D19), guardrails (D12, D13),
     one restaurant per cart (D31), quantity. Works at any distance (D33)."""
+    if q.group_code:
+        from app import groups
+
+        return await groups.add_to_group(conn, user, q)
     row = await (
         await conn.execute(
             f"""SELECT {DISH_COLS}, r.name AS r_name, r.is_open
@@ -419,6 +427,12 @@ async def add_to_cart(conn: Conn, user: m.UserCtx, q: m.AddToCartInput) -> m.Add
 
 async def update_cart_item(conn: Conn, user: m.UserCtx, q: m.UpdateCartItemInput) -> m.CartOutput:
     """Set a line's quantity; 0 removes it (D32). Any change voids open confirmations (D7)."""
+    if q.group_code:
+        from app import groups
+
+        return await groups.update_group_item(conn, user, q)
+    if q.member_no is not None:
+        raise TwiggyError("VALIDATION", "member_no needs group_code.", {"field": "member_no"})
     async with conn.transaction():
         await _lock_cart(conn, user.id)
         if q.quantity == 0:
@@ -482,6 +496,10 @@ def _ack_reasons(user: m.UserCtx, total: int) -> list[str]:
 
 
 async def preview_order(conn: Conn, user: m.UserCtx, q: m.PreviewInput) -> m.PreviewOutput:
+    if q.group_code:
+        from app import groups
+
+        return await groups.preview_group(conn, user, q)
     cart, rows = await _load_cart(conn, user)
     _check_orderable(user, rows)
     if q.max_total is not None and cart.total > q.max_total:
@@ -538,9 +556,16 @@ async def redeem_confirmation(conn: Conn, user_id: str, confirmation_id: str) ->
 
 
 async def _insert_order(
-    conn: Conn, user: m.UserCtx, confirmation_id: str, cart: m.Cart, rows: list[dict[str, Any]]
+    conn: Conn,
+    user: m.UserCtx,
+    confirmation_id: str,
+    cart: m.Cart,
+    rows: list[dict[str, Any]],
+    *,
+    clear_cart: bool = True,
 ) -> dict[str, Any]:
-    """Insert the order and its item snapshot, then empty the cart. Caller's transaction."""
+    """Insert the order and its item snapshot, then empty the solo cart (a group order leaves
+    the owner's own cart alone). Caller's transaction."""
     order_id = "ord_" + secrets.token_urlsafe(9)
     order = await (
         await conn.execute(
@@ -559,10 +584,12 @@ async def _insert_order(
             " VALUES (%s, %s, %s, %s, %s)",
             [(order_id, ln.dish_id, ln.name, ln.qty, ln.unit_price) for ln in cart.lines],
         )
-    await conn.execute("DELETE FROM cart_items WHERE user_id = %s", (user.id,))
-    await conn.execute(
-        "UPDATE carts SET restaurant_id = NULL, updated_at = now() WHERE user_id = %s", (user.id,)
-    )
+    if clear_cart:
+        await conn.execute("DELETE FROM cart_items WHERE user_id = %s", (user.id,))
+        await conn.execute(
+            "UPDATE carts SET restaurant_id = NULL, updated_at = now() WHERE user_id = %s",
+            (user.id,),
+        )
     return order
 
 
@@ -578,8 +605,8 @@ async def place_order(conn: Conn, user: m.UserCtx, q: m.PlaceOrderInput) -> m.Pl
         # 1. Load the confirmation, this user's only (D35: another user's id is NOT_FOUND).
         cnf = await (
             await conn.execute(
-                """SELECT id, cart_hash, total, requires_high_value_ack, used_at,
-                          expires_at <= now() AS expired
+                # *: works before and after migration 001 adds group_id (D42)
+                """SELECT *, expires_at <= now() AS expired
                    FROM confirmations WHERE id = %s AND user_id = %s""",
                 (q.confirmation_id, user.id),
             )
@@ -604,6 +631,14 @@ async def place_order(conn: Conn, user: m.UserCtx, q: m.PlaceOrderInput) -> m.Pl
                 " high_value_ack=true once the user confirms.",
                 {"total": cnf["total"]},
             )
+        if cnf.get("group_id"):  # a group preview: steps 3-6 over the group cart (D45)
+            from app import groups
+
+            order = await groups.place_from_confirmation(conn, user, q, cnf)
+            return m.PlaceOrderOutput(
+                order_id=order["id"], status="PLACED", total=order["total"],
+                eta_minutes=order["eta_minutes"], placed_at=order["placed_at"],
+            )  # fmt: skip
         # 3. The cart must be exactly what was previewed, prices included (D7).
         cart, rows = await _load_cart(conn, user)
         if cart_hash(cart) != cnf["cart_hash"]:

@@ -3,7 +3,7 @@
 Serverless: open a connection per request against Neon's pooled endpoint; no long-lived pool.
 """
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 
 import psycopg
 from psycopg.rows import dict_row
@@ -33,3 +33,13 @@ async def get_conn() -> AsyncIterator[psycopg.AsyncConnection]:
         yield conn
     finally:
         await conn.close()
+
+
+Connector = Callable[[], Awaitable[psycopg.AsyncConnection]]
+
+
+def get_connector() -> Connector:
+    """FastAPI dependency for a stream that outlives its request (SSE) and opens its own
+    connection. A dependency, not a direct connect() call, so tests can point it at the test
+    DB the same way they override get_conn."""
+    return connect

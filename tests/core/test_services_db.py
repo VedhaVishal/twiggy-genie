@@ -12,7 +12,9 @@ import pytest
 
 from app import auth, db, guardrails, services
 from app import models as m
+from app.config import settings
 from app.errors import TwiggyError
+from app.geo import haversine_km
 from tests.core.conftest import TEST_DATABASE_URL
 
 pytestmark = pytest.mark.usefixtures("reference_db")
@@ -82,15 +84,15 @@ async def conn(test_conn):
 
 
 async def make_user(conn, city="Bengaluru", diet="nonveg", allergens=(), unverifiable=(),
-                    budget=None) -> m.UserCtx:  # fmt: skip
+                    budget=None, locality="City Centre") -> m.UserCtx:  # fmt: skip
     row = await (
         await conn.execute(
             """INSERT INTO users (diet, allergens, unverifiable_allergens, default_budget, city,
                                   locality_id, is_eval)
                SELECT %s, %s, %s, %s, %s, id, true FROM localities
-               WHERE city = %s AND name = 'City Centre'
+               WHERE city = %s AND name = %s
                RETURNING id::text AS id""",
-            (diet, list(allergens), list(unverifiable), budget, city, city),
+            (diet, list(allergens), list(unverifiable), budget, city, city, locality),
         )
     ).fetchone()
     return await auth.load_user(conn, row["id"])
@@ -139,7 +141,7 @@ async def test_headline_search_respects_every_constraint(conn):
         "city": "Bengaluru",
     }
     for r in out.restaurants:
-        assert r.is_open and r.distance_km <= 8 and r.eta_minutes <= 30
+        assert r.is_open and r.distance_km <= settings.delivery_radius_km and r.eta_minutes <= 30
         assert isinstance(r.rating, float)
         assert 1 <= len(r.matching_dishes) <= 3
         for d in r.matching_dishes:
@@ -166,17 +168,34 @@ async def test_unknown_name_suggests_but_never_resolves(conn):
     assert m.NameMatch(name="Chaat Hub 1", id="R001") in out.did_you_mean
 
 
-async def test_exact_name_outside_the_radius_says_why_and_gives_the_id(conn):
-    """Grader-sim lead: R001 is 8.7 km from Bengaluru City Centre, so search drops it and a
-    model guessed an id. Now the note explains, and the id is usable (D33)."""
+async def test_r001_by_exact_name_from_city_centre(conn):
+    """Grader-sim lead: R001 is 8.7 km from Bengaluru City Centre, outside the old 8 km radius,
+    so search found nothing and a model guessed an id. D16 is now 12.5 km."""
     user = await make_user(conn)
     out = await services.search_restaurants(conn, user, m.SearchInput(query="  chaat HUB 1 "))
+    assert [r.id for r in out.restaurants] == ["R001"] and out.note is None
+
+
+async def test_every_restaurant_is_within_the_radius_of_its_city_centre(conn):
+    rows = await (await conn.execute(
+        "SELECT r.lat, r.lng, l.lat AS clat, l.lng AS clng FROM restaurants r"
+        " JOIN localities l ON l.city = r.city AND l.name = 'City Centre'")).fetchall()  # fmt: skip
+    assert len(rows) == 120
+    assert max(haversine_km(r["lat"], r["lng"], r["clat"], r["clng"]) for r in rows) <= (
+        settings.delivery_radius_km
+    )
+
+
+async def test_exact_name_outside_the_radius_says_why_and_gives_the_id(conn):
+    """From Koramangala, R055 is 15.5 km away: the note explains, and by id it still works."""
+    user = await make_user(conn, locality="Koramangala")
+    out = await services.search_restaurants(conn, user, m.SearchInput(query="desi cafe 55"))
     assert out.total_matches == 0
-    assert out.did_you_mean[0] == m.NameMatch(name="Chaat Hub 1", id="R001")
-    assert "8.7 km away, outside the 8 km search radius" in out.note
-    assert 'get_menu("R001")' in out.note
-    menu = await services.get_menu(conn, user, m.GetMenuInput(restaurant_id="R001"))
-    assert menu.restaurant.id == "R001"
+    assert out.did_you_mean[0] == m.NameMatch(name="Desi Cafe 55", id="R055")
+    assert "15.5 km away, outside the 12.5 km search radius" in out.note
+    assert 'get_menu("R055")' in out.note
+    menu = await services.get_menu(conn, user, m.GetMenuInput(restaurant_id="R055"))
+    assert menu.restaurant.id == "R055"
 
 
 async def _near_open(conn, user) -> m.RestaurantHit:

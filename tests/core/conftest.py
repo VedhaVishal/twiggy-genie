@@ -86,6 +86,7 @@ async def api(reference_db):
             await conn.close()
 
     app.dependency_overrides[db.get_conn] = test_db_conn
+    app.dependency_overrides[db.get_connector] = lambda: lambda: db.connect(reference_db)
     limit = auth.eval_token_limiter.limit
     auth.eval_token_limiter.limit = 0
     auth.eval_token_limiter.reset()
@@ -95,5 +96,6 @@ async def api(reference_db):
             yield client
     finally:
         app.dependency_overrides.pop(db.get_conn, None)
+        app.dependency_overrides.pop(db.get_connector, None)
         auth.eval_token_limiter.limit = limit
         auth.eval_token_limiter.reset()
