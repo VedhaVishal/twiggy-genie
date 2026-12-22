@@ -22,6 +22,7 @@ Called by: REST routes, `mcp_server.py`. Calls: `guardrails.py` (diet, allergens
 - `redeem_confirmation()` (**AUTHOR-WRITTEN**): `UPDATE confirmations SET used_at=now() WHERE id=… AND user_id=… AND used_at IS NULL AND expires_at>now() RETURNING *`. It runs **inside place_order's transaction** and must not open or commit its own.
 - `order_status()` (**AUTHOR-WRITTEN**): a pure function of time. `status_boundaries()` restates the contract's table only to put timestamps on the timeline; a test checks that it agrees with `order_status` at every boundary.
 - **Track** uses the DB's `now()` (the same clock that wrote `placed_at`). `eta_remaining_minutes` is in shown minutes: `eta - simulated minutes elapsed`, rounded up, 0 once DELIVERED or CANCELLED.
+- `list_orders` (for `GET /api/orders`): newest first, at most 50, each with its computed status; plain dicts, because `app/models.py` (frozen) has no list model and MCP has no such tool.
 - **Cancel** (D18): the `UPDATE` itself requires `cancelled_at IS NULL AND now() < placed_at + 6 simulated minutes`, so a request that arrives just as ACCEPTED ends can't cancel a PREPARING order. If it loses that race it reports the current status.
 
 ## If you changed it

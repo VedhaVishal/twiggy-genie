@@ -729,3 +729,28 @@ async def cancel_order(conn: Conn, user: m.UserCtx, q: m.CancelInput) -> m.Cance
         f"The order is {status}; it can be cancelled only while PLACED or ACCEPTED.",
         {"order_id": o["id"], "status": status},
     )
+
+
+async def list_orders(conn: Conn, user: m.UserCtx, limit: int = 50) -> list[dict[str, Any]]:
+    """GET /api/orders: the user's orders, newest first, each with its computed status."""
+    rows = await (
+        await conn.execute(
+            """SELECT o.id, o.total, o.prep_minutes, o.eta_minutes, o.placed_at, o.cancelled_at,
+                      r.name AS restaurant_name, now() AS now
+               FROM orders o JOIN restaurants r ON r.id = o.restaurant_id
+               WHERE o.user_id = %s ORDER BY o.placed_at DESC LIMIT %s""",
+            (user.id, limit),
+        )
+    ).fetchall()
+    return [
+        {
+            "order_id": o["id"],
+            "restaurant_name": o["restaurant_name"],
+            "status": _status(o, o["now"]),
+            "total": o["total"],
+            "eta_minutes": o["eta_minutes"],
+            "placed_at": o["placed_at"],
+            "cancelled_at": o["cancelled_at"],
+        }
+        for o in rows
+    ]
