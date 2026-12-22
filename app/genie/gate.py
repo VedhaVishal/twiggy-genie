@@ -141,7 +141,7 @@ def check_place_order(
         if amount is not None:
             if _yes_with_amount(text, amount):
                 return GateDecision(True, "ok", high_value_ack=True)
-            if is_affirmative(text) or any(c.isdigit() for c in text):
+            if is_affirmative(_NUMBER.sub(" ", text)):  # a yes with the wrong or no amount
                 return GateDecision(
                     False,
                     f"this order needs the amount confirmed: yes plus ₹{amount}",

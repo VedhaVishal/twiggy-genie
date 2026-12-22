@@ -5,7 +5,6 @@ return real HTTP errors; everything after is the agent's SSE stream.
 """
 
 import uuid
-from contextlib import AsyncExitStack
 from typing import Annotated
 from uuid import UUID
 
@@ -49,38 +48,36 @@ async def _start_turn(
     confirm: tuple[str, bool] | None,
     base_url: str,
 ) -> StreamingResponse:
-    stack = AsyncExitStack()
-    try:
-        s = await stack.enter_async_context(rt.session(user, token, base_url))
+    # Checks first, on a DB-only connection, so refusals are real HTTP errors (D35, D38).
+    async with rt.store() as store:
         if conversation_id is None:
-            cid = await s.store.create_conversation(user.id)
+            cid = await store.create_conversation(user.id)
         else:
             cid = str(conversation_id)
-            if not await s.store.owns(cid, user.id):  # also covers other users' ids (D35)
+            if not await store.owns(cid, user.id):  # also covers other users' ids (D35)
                 raise TwiggyError("NOT_FOUND", "No such conversation.")
-        if await s.store.chats_last_hour(user.id) >= genie_settings.chats_per_hour:
+        if await store.chats_last_hour(user.id) >= genie_settings.chats_per_hour:
             raise TwiggyError(
                 "RATE_LIMITED",
                 "You've reached the hourly chat limit; try again a little later.",
                 {"retry_after_s": 600},
             )
-    except BaseException:
-        await stack.aclose()
-        raise
 
     turn_id = uuid.uuid4().hex[:12]
 
     async def gen():
         try:
-            yield fmt("turn_start", {"conversation_id": cid, "turn_id": turn_id})
-            async for event, data in s.agent.run_turn(
-                cid, s.user, message, confirm_button=confirm, turn_id=turn_id
-            ):
-                yield fmt(event, data)
+            # The MCP session holds anyio cancel scopes, which must open and close in the SAME
+            # task. Starlette runs this generator in the response task, so open it here, not
+            # in the request handler (found by the first real run; fakes can't catch it).
+            async with rt.session(user, token, base_url) as s:
+                yield fmt("turn_start", {"conversation_id": cid, "turn_id": turn_id})
+                async for event, data in s.agent.run_turn(
+                    cid, s.user, message, confirm_button=confirm, turn_id=turn_id
+                ):
+                    yield fmt(event, data)
         except Exception:  # the stream must end with done or error (sse_events.md)
             yield fmt("error", {"code": "INTERNAL", "message": "Something went wrong."})
-        finally:
-            await stack.aclose()
 
     return StreamingResponse(gen(), media_type="text/event-stream", headers=SSE_HEADERS)
 

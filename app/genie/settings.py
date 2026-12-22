@@ -17,9 +17,25 @@ class GenieSettings:
     eval_daily_cap_usd: float = float(os.environ.get("GENIE_EVAL_DAILY_CAP_USD", "25"))  # D38
     effort: str = os.environ.get("GENIE_EFFORT", "medium")  # D22, set explicitly
     max_tokens: int = int(os.environ.get("GENIE_MAX_TOKENS", "4096"))
+    claude_bin: str = os.environ.get("GENIE_CLAUDE_BIN", "claude")  # D41 (cli backend)
+    cli_model: str = os.environ.get("GENIE_CLI_MODEL", "sonnet")  # D41: a CLI alias
 
 
 genie_settings = GenieSettings()
+
+
+def resolve_backend(env_backend: str | None, api_key: str | None) -> str:
+    """`api` (Messages API) or `cli` (the author's local Claude Code, D41).
+
+    GENIE_BACKEND wins; otherwise `api` only if an API key exists, else `cli`.
+    """
+    if env_backend:
+        b = env_backend.strip().lower()
+        if b not in ("api", "cli"):
+            raise ValueError(f"GENIE_BACKEND must be 'api' or 'cli', got {env_backend!r}")
+        return b
+    return "api" if api_key else "cli"
+
 
 # $ per million tokens, Claude API list prices (claude-api skill, cached 2026-10-06).
 # Cache write = 1.25x input, cache read = 0.1x input. Unknown models fall back to Sonnet 5.5.

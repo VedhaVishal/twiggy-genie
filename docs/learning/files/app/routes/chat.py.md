@@ -9,7 +9,7 @@ Called by: the web app (step 5), the eval harness (step 6). Calls: `runtime.sess
 
 ## Key lines
 - `_start_turn`: opens the session and runs the checks **before** the stream starts, so a foreign conversation is a real HTTP 404 (D35) and the hourly limit (20, D38) a real 429. Only then does it return the `StreamingResponse`.
-- `except BaseException: await stack.aclose(); raise`: a refused request still closes the DB and MCP connections.
+- The MCP session is opened **inside** `gen()`, not in the handler: it holds anyio cancel scopes, which must open and close in the same task, and Starlette runs the generator in the response task. The first real run hit "Attempted to exit a cancel scope that isn't the current task's" before this was moved; the fake-runtime tests now assert the same task enters and exits. The checks use a separate DB-only connection (`rt.store()`).
 - `gen()`: always ends with `done` or `error` (sse_events.md); an unexpected exception becomes a generic `INTERNAL` error event, never provider text.
 - `chat_confirm`: runs a normal turn with the Confirm click as the user's reply (D34/P4); the yes-gate then decides, so the button can't skip the checks.
 - `order_status_events`: one lookup before streaming (404 for unknown or foreign orders), then the polling stream on its own connection. Browsers' `EventSource` can't send an Authorization header, so the web app must read it with `fetch`.

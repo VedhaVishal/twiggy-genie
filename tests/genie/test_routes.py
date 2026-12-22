@@ -1,5 +1,6 @@
 """Route tests with a fake runtime: no DB, no model, no /mcp."""
 
+import asyncio
 import json
 from contextlib import asynccontextmanager
 from types import SimpleNamespace
@@ -55,6 +56,7 @@ class FakeRuntime(Runtime):
     @asynccontextmanager
     async def session(self, user, token, base_url=None):
         self.opened += 1
+        self.entered_in = asyncio.current_task()
         self.token = token
         self.base_url = base_url
         try:
@@ -69,6 +71,7 @@ class FakeRuntime(Runtime):
             yield Session(agent, self.fstore, UserCtx("u1", {"diet": "veg"}))
         finally:
             self.closed += 1
+            self.exited_in = asyncio.current_task()
 
 
 USER = m.UserCtx(
@@ -119,6 +122,8 @@ async def test_chat_streams_turn_start_tokens_and_done(client_for):
     assert ev[0][1]["turn_id"] == ev[2][1]["turn_id"]
     assert ev[1][1]["text"] == "Hello ₹250"  # no \u escapes on the wire
     assert rt.token == "tok" and rt.closed == 1  # the user's token reaches /mcp; session closed
+    # anyio cancel scopes (inside the real MCP session) must exit in the task that entered them
+    assert rt.entered_in is rt.exited_in
 
 
 async def test_route_passes_the_request_base_url_for_the_mcp_address(client_for):
@@ -146,7 +151,7 @@ async def test_other_users_conversation_is_not_found_and_session_closed(client_f
     async with await client_for(rt) as c:
         r = await c.post("/api/chat", json={"conversation_id": OTHER, "message": "hi"}, headers=HDR)
     assert r.status_code == 404 and r.json()["error"]["code"] == "NOT_FOUND"
-    assert rt.opened == rt.closed == 1
+    assert rt.opened == rt.closed == 0  # refused before any model or /mcp session starts
 
 
 async def test_hourly_limit_returns_429_before_any_model_call(client_for):
@@ -155,7 +160,7 @@ async def test_hourly_limit_returns_429_before_any_model_call(client_for):
     async with await client_for(rt) as c:
         r = await c.post("/api/chat", json={"message": "hi"}, headers=HDR)
     assert r.status_code == 429 and r.json()["error"]["code"] == "RATE_LIMITED"
-    assert client.requests == [] and rt.closed == 1
+    assert client.requests == [] and rt.opened == 0
 
 
 async def test_bad_conversation_id_or_empty_message_is_rejected(client_for):

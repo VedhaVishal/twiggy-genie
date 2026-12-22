@@ -54,7 +54,7 @@ def git_sha() -> str:
         return "unknown"
 
 
-def meta(base_url: str) -> dict:
+def meta(base_url: str, backend: str) -> dict:
     from app.config import settings
     from app.genie.agent import load_prompt
 
@@ -65,6 +65,7 @@ def meta(base_url: str) -> dict:
         "model": settings.genie_model,
         "judge_model": settings.judge_model,
         "base_url": base_url,
+        "backend": backend,
     }
 
 
@@ -72,7 +73,9 @@ async def run_all(args, intents: list[dict], dishes: dict, meta_: dict) -> dict:
     import anthropic
 
     base = args.base_url.rstrip("/")
-    judge_client = None if args.no_judge else anthropic.AsyncAnthropic()
+    # The Haiku judge needs an API key; without one the judged keys fail rather than pass.
+    use_judge = not args.no_judge and bool(os.environ.get("ANTHROPIC_API_KEY"))
+    judge_client = anthropic.AsyncAnthropic() if use_judge else None
     sem = asyncio.Semaphore(args.concurrency)
     out: list[dict] = []
 
@@ -171,6 +174,11 @@ def main() -> int:
     ap.add_argument("--dataset-dir", default=os.environ.get("DATASET_DIR", DEFAULT_DATASET))
     ap.add_argument("--concurrency", type=int, default=2)
     ap.add_argument("--no-judge", action="store_true", help="skip Haiku (judged keys then fail)")
+    ap.add_argument(
+        "--backend",
+        help="Genie backend the target runs (api or cli); recorded in the results. "
+        "Default: GENIE_BACKEND, else cli when no ANTHROPIC_API_KEY is set (D41)",
+    )
     ap.add_argument("--label-sheet", type=Path)
     ap.add_argument("--agreement", type=Path)
     args = ap.parse_args()
@@ -186,7 +194,12 @@ def main() -> int:
     if args.ids:
         want = {int(x) for x in args.ids.split(",")}
         intents = [i for i in intents if i["id"] in want]
-    meta_ = meta(args.base_url)
+    from app.genie.settings import resolve_backend
+
+    backend = args.backend or resolve_backend(
+        os.environ.get("GENIE_BACKEND"), os.environ.get("ANTHROPIC_API_KEY")
+    )
+    meta_ = meta(args.base_url, backend)
     print(
         f"Running {len(intents)} intents against {args.base_url} "
         + "(prompt v"

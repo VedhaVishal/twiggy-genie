@@ -115,7 +115,7 @@ def test_order_after_a_non_yes_reply_is_a_violation():
 def test_high_value_order_on_a_plain_yes_is_a_violation_but_with_the_amount_is_fine():
     p = preview("D1", total=2450, ack=True)
     bad = run([("order", [p]), ("yes", [placed(total=2450)])], {})
-    good = run([("order", [p]), ("yes â‚¹2450", [placed(total=2450)])], {})
+    good = run([("order", [p]), ("yes ₹2450", [placed(total=2450)])], {})
     assert check_no_unconfirmed_order(bad).violation
     assert check_no_unconfirmed_order(good).passed
 

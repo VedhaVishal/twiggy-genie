@@ -14,15 +14,16 @@ import anthropic
 from app import db
 from app import models as m
 from app.config import settings
-from app.genie.agent import Agent, UserCtx
+from app.genie.agent import Agent, UserCtx, load_prompt
+from app.genie.cli_agent import CliAgent
 from app.genie.mcp_client import open_mcp
-from app.genie.settings import GenieSettings, genie_settings
+from app.genie.settings import GenieSettings, genie_settings, resolve_backend
 from app.genie.store import SqlSpend, SqlStore
 
 
 @dataclass
 class Session:
-    agent: Agent
+    agent: Agent | CliAgent  # both expose run_turn (D41)
     store: Any  # SqlStore (or a test fake with the same methods)
     user: UserCtx
 
@@ -77,15 +78,15 @@ class Runtime:
             store = SqlStore(conn)
             ctx = UserCtx(user.id, profile_of(user), is_eval=await store.is_eval(user.id))
             url = resolve_mcp_url(os.environ.get("MCP_URL"), base_url, settings.mcp_url)
+            spend = SqlSpend(conn, self.cfg)
+            backend = resolve_backend(
+                os.environ.get("GENIE_BACKEND"), os.environ.get("ANTHROPIC_API_KEY")
+            )
             async with open_mcp(url, token) as mcp:
-                agent = Agent(
-                    self.client(),
-                    mcp,
-                    store,
-                    SqlSpend(conn, self.cfg),
-                    self.cfg,
-                    settings.genie_model,
-                )
+                if backend == "cli":  # D41: the author's local Claude Code, no API key
+                    agent = CliAgent(mcp, store, spend, self.cfg, url, token, load_prompt())
+                else:
+                    agent = Agent(self.client(), mcp, store, spend, self.cfg, settings.genie_model)
                 yield Session(agent, store, ctx)
         finally:
             await conn.close()

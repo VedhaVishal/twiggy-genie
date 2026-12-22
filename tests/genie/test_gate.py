@@ -151,6 +151,18 @@ def test_high_value_plain_yes_is_blocked_and_asks_for_the_amount(reply):
     assert not d.allowed and d.error_code == AWAITING and d.needs_amount == 2450
 
 
+@pytest.mark.parametrize("reply", ["yes 2540", "yes 245"])
+def test_high_value_yes_with_a_wrong_amount_asks_for_the_right_one(reply):
+    d = check_place_order(P, [*high_preview(1), user(3, reply)])
+    assert not d.allowed and d.needs_amount == 2450
+
+
+@pytest.mark.parametrize("reply", ["make it 2", "no 2450", "add 3 naan"])
+def test_high_value_edits_with_numbers_are_not_mistaken_for_a_yes(reply):
+    d = check_place_order(P, [*high_preview(1), user(3, reply)])
+    assert not d.allowed and d.needs_amount is None
+
+
 @pytest.mark.parametrize("reply", ["yes 2540", "yes 245", "yes 2450 and 100", "2450", "no 2450"])
 def test_high_value_wrong_amount_or_no_yes_is_blocked(reply):
     assert not check_place_order(P, [*high_preview(1), user(3, reply)]).allowed

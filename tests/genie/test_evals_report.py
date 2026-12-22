@@ -145,4 +145,4 @@ def test_metrics_sum_the_done_events():
 
 
 def test_results_json_round_trips_with_non_ascii():
-    assert json.loads(json.dumps({"t": "â‚¹250"}, ensure_ascii=False))["t"] == "â‚¹250"
+    assert json.loads(json.dumps({"t": "₹250"}, ensure_ascii=False))["t"] == "₹250"

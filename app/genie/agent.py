@@ -124,12 +124,46 @@ def summarize(name: str, res: ToolResult) -> str:
         return f"{len(p.get('dishes', []))} dishes"
     if name in CART_TOOLS:
         c = p.get("cart", {})
-        return f"cart: {len(c.get('lines', []))} items, â‚¹{c.get('total', 0)}"
+        return f"cart: {len(c.get('lines', []))} items, ₹{c.get('total', 0)}"
     if name == "preview_order":
-        return f"preview â‚¹{p.get('total')}, {p.get('eta_minutes')} min"
+        return f"preview ₹{p.get('total')}, {p.get('eta_minutes')} min"
     if name == "place_order":
         return f"order {p.get('order_id')} placed"
     return "ok"
+
+
+PREVIEW_FIELDS = (
+    "confirmation_id",
+    "total",
+    "eta_minutes",
+    "cart",
+    "requires_high_value_ack",
+    "reasons",
+    "expires_at",
+)
+
+
+def result_events(name: str, res: ToolResult) -> list[tuple[str, dict]]:
+    """SSE events a successful tool result implies, shared by both backends (D41)."""
+    if not res.ok:
+        return []
+    p = res.payload
+    if name in CART_TOOLS and "cart" in p:
+        return [("cart_updated", {"cart": p["cart"]})]
+    if name == "preview_order":
+        return [("confirmation_required", {k: p.get(k) for k in PREVIEW_FIELDS})]
+    if name == "place_order":
+        return [
+            (
+                "order_placed",
+                {
+                    "order_id": p.get("order_id"),
+                    "total": p.get("total"),
+                    "eta_minutes": p.get("eta_minutes"),
+                },
+            )
+        ]
+    return []
 
 
 def _dump(block: Any) -> dict:
@@ -366,34 +400,10 @@ class Agent:
                 res = _err("MCP_UNAVAILABLE", "The ordering service is unreachable right now.")
             yield res
             return
-        p = res.payload
-        if res.ok and name in CART_TOOLS and "cart" in p:
-            yield "cart_updated", {"cart": p["cart"]}
         if res.ok and name == "preview_order":
-            turn.pending_id = p.get("confirmation_id")
-            yield (
-                "confirmation_required",
-                {
-                    k: p.get(k)
-                    for k in (
-                        "confirmation_id",
-                        "total",
-                        "eta_minutes",
-                        "cart",
-                        "requires_high_value_ack",
-                        "reasons",
-                        "expires_at",
-                    )
-                },
-            )
+            turn.pending_id = res.payload.get("confirmation_id")
         if res.ok and name == "place_order":
             turn.placed = True
-            yield (
-                "order_placed",
-                {
-                    "order_id": p.get("order_id"),
-                    "total": p.get("total"),
-                    "eta_minutes": p.get("eta_minutes"),
-                },
-            )
+        for ev in result_events(name, res):
+            yield ev
         yield res
