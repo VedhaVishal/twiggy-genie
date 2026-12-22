@@ -6,6 +6,7 @@ Read first: `docs/decisions.md`, `contracts/schema.sql`, `contracts/http_api.md`
 `app/config.py`, `app/db.py`, `app/geo.py`, `app/auth.py`, `app/errors.py`, `app/services.py` (except the AUTHOR-WRITTEN functions), `app/main.py`, `app/routes/` (except `chat.py`), `scripts/`, `data/localities.json`, `vercel.json`, `api/`, `tests/core/`, `.env.example`.
 
 ## Build, in order (one commit each, reviewed)
+0. **De-risk the deploy first.** Get the skeleton live on Vercel today: `api/index.py` exposing `app.main:app`, a `vercel.json` routing `/api/*` (and later `/mcp`) to it, `GET /api/health` answering on the public URL, and `DATABASE_URL` reaching Neon (`SELECT 1`). Record the Python version Vercel supports in D5. Unknown platform problems should surface on day 1, not day 5.
 1. `scripts/apply_schema.py`: applies `contracts/schema.sql` to `DATABASE_URL`; idempotent (drop and recreate in dev only, behind a `--reset` flag).
 2. `data/localities.json`: about 5 named localities per city inside the dataset's lat/lng box, plus **"City Centre"** (the centroid of that city's restaurants).
 3. `scripts/seed.py`: loads restaurants and dishes from `DATASET_DIR` with ids unchanged, and fills `description_safe` and `description_flagged` using `app.guardrails.sanitize_description`. Assert 120 restaurants, 3,000 dishes, 9 closed, all 8 injected descriptions flagged.
