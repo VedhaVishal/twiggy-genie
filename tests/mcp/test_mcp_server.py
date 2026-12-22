@@ -327,3 +327,10 @@ async def test_connection_is_closed_after_every_request():
     async with mcp_client("tok-alice") as client:
         await client.call_tool("view_cart", {})
     assert FakeConn.opened > 0 and FakeConn.opened == FakeConn.closed
+
+
+async def test_missing_required_argument_is_validation(fakes):
+    async with mcp_client("tok-alice") as client:
+        res = await client.call_tool("place_order", {})
+    assert _error_body(res)["error"]["code"] == "VALIDATION"
+    assert fakes == []
