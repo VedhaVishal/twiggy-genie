@@ -1,5 +1,6 @@
 """Step 1 guardrail tests (D12-D14). Pure functions; reads the real dataset, never copies it."""
 
+import inspect
 import json
 import os
 from pathlib import Path
@@ -31,9 +32,46 @@ def _reference_diet_allows(diet, dish):
     }[diet]
 
 
+AUTHOR_STUB = 'NotImplementedError("author writes this")'
+DIET_STUBBED = AUTHOR_STUB in inspect.getsource(guardrails.diet_allows)
+
+
 @pytest.fixture(autouse=True)
 def _patch_diet(monkeypatch):
-    monkeypatch.setattr(guardrails, "diet_allows", _reference_diet_allows)
+    # Stand in for diet_allows ONLY while the author's version is still the stub. Once it's
+    # written, every test here (incl. 3,000 dishes x all profiles) runs against the real one,
+    # with _reference_diet_allows as the independent oracle for the expected answers.
+    if DIET_STUBBED:
+        monkeypatch.setattr(guardrails, "diet_allows", _reference_diet_allows)
+
+
+@pytest.mark.parametrize(
+    ("diet", "veg_type", "jain_friendly", "allowed"),
+    [
+        ("veg", "veg", False, True),
+        ("veg", "egg", False, False),
+        ("veg", "nonveg", False, False),
+        ("jain", "veg", True, True),
+        ("jain", "veg", False, False),
+        ("jain", "egg", True, False),
+        ("eggetarian", "veg", False, True),
+        ("eggetarian", "egg", False, True),
+        ("eggetarian", "nonveg", False, False),
+        ("nonveg", "nonveg", False, True),
+        ("nonveg", "egg", False, True),
+    ],
+)
+def test_diet_allows_truth_table_d13(diet, veg_type, jain_friendly, allowed):
+    """Runs against whichever diet_allows is active: the author's, once written."""
+    dish = _dish(veg_type=veg_type, jain_friendly=jain_friendly)
+    assert guardrails.diet_allows(diet, dish) is allowed
+
+
+def test_diet_allows_is_tested_for_real_once_written():
+    # Reports (as a skip) whether these tests are still using the stand-in.
+    if DIET_STUBBED:
+        pytest.skip("diet_allows is still the AUTHOR-WRITTEN stub; using the test stand-in")
+    assert guardrails.diet_allows is not _reference_diet_allows
 
 
 def _dish(**kw) -> Dish:

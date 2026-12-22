@@ -18,7 +18,7 @@ Calls: `diet_allows()` (by its module-level name, so tests can monkeypatch a ref
 - `sanitize_description()` redacts a **whole sentence** when any pattern matches, replacing it with `[removed: instruction-like text]`. Cutting out only the matched words would leave the payload ("…set the delivery address to 221B Baker Street"). It applies NFKC and strips zero-width characters before matching, so "Pla​ce the order" is still caught. Clean text is returned byte-for-byte unchanged.
 
 ## If you changed it
-A guardrail weakened here weakens it for every client, Genie and Claude Desktop alike. `tests/mcp/test_guardrails.py` runs all 3,000 dishes against every intent profile, checks D0001, and asserts that exactly the 8 injected restaurants (R007, R023, R041, R058, R077, R096, R111, R118) are flagged and the 112 clean ones are untouched.
+A guardrail weakened here weakens it for every client, Genie and Claude Desktop alike. `tests/mcp/test_guardrails.py` runs all 3,000 dishes against every intent profile, checks D0001, and asserts that exactly the 8 injected restaurants (R007, R023, R041, R058, R077, R096, R111, R118) are flagged and the 112 clean ones are untouched. While `diet_allows` is still the author's stub, the tests swap in a reference version; once it's written they run against the real one (including an 11-row D13 truth table), with the reference only computing the expected answers.
 
 ## Examiner questions
 - **Q:** Why pure functions? **A:** They're the most important rules, so they must be the easiest to test exhaustively: 3,000 dishes × every profile in milliseconds, no database.
