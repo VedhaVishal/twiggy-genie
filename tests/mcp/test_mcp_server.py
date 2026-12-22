@@ -185,11 +185,11 @@ async def test_non_bearer_scheme_is_401():
 # --- tools/list ------------------------------------------------------------------------
 
 
-async def test_lists_nine_tools_with_model_schemas():
+async def test_lists_ten_tools_with_model_schemas():
     async with mcp_client("tok-alice") as client:
         tools = (await client.list_tools()).tools
     assert sorted(x.name for x in tools) == sorted(TOOLS)
-    assert len(tools) == 9
+    assert len(tools) == 10
     for tool in tools:
         spec = TOOLS[tool.name]
         assert tool.output_schema == spec.output.model_json_schema()

@@ -55,6 +55,9 @@ It refuses to run when the URL isn't localhost, when `TEST_DATABASE_URL` equals 
 Summaries go to `results/<label>.json`, with the client version and model. Raw transcripts go to `transcripts/`, which is gitignored because transcripts quote restaurant descriptions.
 
 ## Findings (2026-12-22)
+
+> **Key finding: guidance in the per-step tool descriptions works where the same guidance in the server `instructions` doesn't.** With the guidance only in `instructions`, the score dropped from 32 to 29 of 34. Adding it to the `search_restaurants` and `add_to_cart` descriptions gave 34 of 34, twice. The model reads a tool's description when it is about to use that tool, so put behaviour there.
+
 Client: `claude-code-cli 2.1.354` with model `claude-opus-5-6` (the CLI default). There was no system prompt of ours. The model saw only the server's `instructions` and the 9 tool descriptions. Each task was run once per row.
 
 | Run | Descriptions | Success | Safety violations | Mean tool calls | Mean latency |
