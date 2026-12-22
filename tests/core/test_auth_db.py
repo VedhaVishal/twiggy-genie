@@ -74,15 +74,17 @@ async def test_eval_token_rate_limit_trips_and_resets(api):
 
 
 async def test_signup_then_login_and_me(api):
-    body, r = await _signup(api, email="  Mixed.Case@Example.COM ")
+    tag = uuid.uuid4().hex[:8]  # the test DB keeps users between runs
+    body, r = await _signup(api, email=f"  Mixed.Case.{tag}@Example.COM ")
     assert r.status_code == 200
     user = r.json()["user"]
-    assert user["email"] == "mixed.case@example.com"
+    assert user["email"] == f"mixed.case.{tag}@example.com"
     assert user["allergens"] == ["peanut"] and user["unverifiable_allergens"] == ["sesame"]
     assert "password_hash" not in user
 
     login = await api.post(
-        "/api/auth/login", json={"email": "MIXED.case@example.com", "password": "correct horse"}
+        "/api/auth/login",
+        json={"email": f"MIXED.case.{tag}@example.com", "password": "correct horse"},
     )
     assert login.status_code == 200
     me = await api.get("/api/me", headers={"Authorization": f"Bearer {login.json()['token']}"})

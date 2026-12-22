@@ -35,7 +35,7 @@ def table_names(sql: str) -> list[str]:
 async def existing_tables(conn: psycopg.AsyncConnection, names: list[str]) -> set[str]:
     rows = await conn.execute(
         "SELECT table_name FROM information_schema.tables "
-        "WHERE table_schema = 'public' AND table_name = ANY(%s)",
+        "WHERE table_schema = current_schema() AND table_name = ANY(%s)",
         (names,),
     )
     return {r["table_name"] for r in await rows.fetchall()}
@@ -50,12 +50,17 @@ async def apply(
         present = await existing_tables(conn, names)
         if reset and present:
             if "orders" in present and not force:
-                cur = await conn.execute("SELECT count(*) AS n FROM orders")
+                cur = await conn.execute(
+                    "SELECT count(*) AS n FROM orders"  # present, so current_schema()'s own
+                )
                 if (await cur.fetchone())["n"] > 0:
                     raise SchemaError("refusing --reset: the database has orders (add --force)")
-            # reverse creation order, CASCADE for the FKs; identifiers come from schema.sql only
+            # Schema-qualified: an unqualified name missing from this schema would resolve to
+            # the next schema on the search_path and drop a table there. Identifiers come from
+            # schema.sql and the server, never from input. Reverse order, CASCADE for the FKs.
+            schema = (await (await conn.execute("SELECT current_schema() AS s")).fetchone())["s"]
             for name in reversed(names):
-                await conn.execute(f"DROP TABLE IF EXISTS {name} CASCADE")
+                await conn.execute(f'DROP TABLE IF EXISTS "{schema}".{name} CASCADE')
             present = set()
         if present == set(names):
             return "unchanged"
