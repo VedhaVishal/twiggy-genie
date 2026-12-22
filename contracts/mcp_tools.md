@@ -41,6 +41,7 @@ Output: `{ restaurants: [{ id, name, cuisine, rating, price_band, is_open, eta_m
 - `eta_minutes` = fastest matching dish's `prep_minutes` + 5 + travel time (D16).
 - A name that doesn't match ("Spice House 7") returns `total_matches: 0` with `did_you_mean` (up to 3 `{ name, id }`). It is never auto-resolved.
 - A query that is exactly a restaurant's name in the user's city (case and spacing ignored), when that restaurant was filtered out, puts it first in `did_you_mean` and sets `note` to the first rule that removed it: closed, outside the search radius ("<name> (<id>) is 13.1 km away, outside the 12.5 km search radius. You can still open its menu by id: get_menu("<id>")." — from a locality, since every restaurant is within 12.5 km of its City Centre), no dish safe for the profile, or no dish matching the other filters. By-id calls work at any distance (P3, D33); the guardrails still apply.
+- A query naming a dish that no nearby restaurant has, but other cities do, sets `note` to "No restaurant near you serves <query>; it's on menus in <cities>." (D49). It can come with hits, when the words matched a cuisine or restaurant name instead of the dish.
 
 ### 2. `get_menu`
 Input: `restaurant_id` (required), `include_unsafe` (default false).

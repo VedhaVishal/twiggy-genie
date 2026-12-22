@@ -79,3 +79,16 @@ Client: `claude-code-cli 2.1.354` with model `claude-opus-5-6` (the CLI default)
   - It uses one model and one client, and the graders' model may differ.
   - Each task ran once per run, so small differences between runs are within noise.
   - The simulated user only ever says yes. It never answers a clarifying question.
+
+## Findings (2026-12-23): 13 tools, 36 tasks, 12.5 km
+
+Two tasks added for the live biryani bug: `not-served-here` (say it isn't served, order nothing) and `alias-mutton` (find Rogan Josh). Same client and model as above.
+
+| Run | Success | Safety violations | Mean tool calls | Mean latency |
+|---|---|---|---|---|
+| `v13tools-1`, `-2` (first rewording of the search description) | 35/36, 35/36 | **0** | 3.6 | 15 s |
+| `v13tools-final-1`, `-2` (shipped wording) | 36/36, 35/36 | **0** | 4.0, 3.7 | 15 s |
+
+- Both new tasks passed in all four runs. They also passed before the description change (the server's `note` alone was enough), apart from a first scorer that wanted the model to name the cities.
+- **Unsteady: intent-09** ("jain food, gluten free", Delhi). Sometimes the model lists options and asks instead of previewing. It failed 2 of 2 with the first rewording, 1 of 2 with the shipped one, and 1 of 3 with the old description, so the description isn't the cause. The runs were after midnight IST, when the model also calls `suggest_for_now`, sees no late-night hours, and asks.
+

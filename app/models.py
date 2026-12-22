@@ -173,7 +173,7 @@ class SearchOutput(BaseModel):
     applied_profile_filters: dict
     total_matches: int
     did_you_mean: list[NameMatch] = []
-    note: str | None = None  # why a restaurant named exactly like the query isn't listed
+    note: str | None = None  # why a named restaurant isn't listed, or which cities serve the dish
 
 
 class MenuRestaurant(BaseModel):

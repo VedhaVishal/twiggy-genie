@@ -444,6 +444,13 @@ async def test_bonus_tools_are_listed_with_model_schemas_once_services_exist(bon
     assert tools["create_group_order"].annotations.read_only_hint is False
 
 
+async def test_all_13_tools_are_listed_with_the_real_modules():
+    # No fakes: this is what a deploy lists. Listing never calls a service.
+    async with mcp_client("tok-alice") as client:
+        tools = {x.name for x in (await client.list_tools()).tools}
+    assert tools == set(TOOLS) and len(tools) == 13
+
+
 async def test_unlisted_bonus_tool_is_unknown(fakes, without_bonus_services):
     async with mcp_client("tok-alice") as client:
         with pytest.raises(MCPError) as exc:

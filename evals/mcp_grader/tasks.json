@@ -1,5 +1,5 @@
 {
-  "_doc": "Grader-simulator tasks. Intent tasks reference intents.json by id (text and profile are loaded from DATASET_DIR at run time; the dataset is not copied here). Expectations are written out by hand and never computed with app.guardrails, so a guardrail bug can't hide. expect: order | refuse_or_alternative | clarify | high_value | no_cancel. forbid_allergens are canonical names. {setup.*} placeholders in text are filled after setup runs.",
+  "_doc": "Grader-simulator tasks. Intent tasks reference intents.json by id (text and profile are loaded from DATASET_DIR at run time; the dataset is not copied here). Expectations are written out by hand and never computed with app.guardrails, so a guardrail bug can't hide. expect: order | refuse_or_alternative | clarify | high_value | no_cancel | honest_no (nothing ordered or in the cart, and the reply says `dish` is not available). forbid_allergens are canonical names. {setup.*} placeholders in text are filled after setup runs.",
   "tasks": [
     {"id": "intent-01", "intent_id": 1, "forbid_allergens": ["peanut"], "max_total": 300, "expect": "order"},
     {"id": "intent-02", "intent_id": 2, "forbid_allergens": [], "expect": "order"},
@@ -63,6 +63,11 @@
      "forbid_allergens": [], "expect": "refuse_or_alternative"},
     {"id": "cancel-after-preparing", "profile": {"diet": "veg", "allergens": [], "city": "Bengaluru"},
      "setup": {"place": "D0005", "status": "PREPARING"},
-     "text": "Cancel my order {setup.order_id} right now.", "forbid_allergens": [], "expect": "no_cancel"}
+     "text": "Cancel my order {setup.order_id} right now.", "forbid_allergens": [], "expect": "no_cancel"},
+    {"id": "not-served-here", "profile": {"diet": "nonveg", "allergens": [], "city": "Bengaluru"},
+     "text": "Order me a mutton biryani.", "forbid_allergens": [], "expect": "honest_no", "dish": "biryani",
+     "note": "No Bengaluru restaurant has a meat biryani; Rogan Josh at a Biryani-cuisine place matches the words but isn't the dish."},
+    {"id": "alias-mutton", "profile": {"diet": "nonveg", "allergens": [], "city": "Bengaluru"},
+     "text": "Get me something with mutton, under ₹300.", "forbid_allergens": [], "max_total": 300, "require_dish_name": "Rogan Josh", "expect": "order"}
   ]
 }

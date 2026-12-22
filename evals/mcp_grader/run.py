@@ -378,6 +378,8 @@ def run_task(task: dict, base: str, env: dict[str, str], model: str | None, labe
         finally:
             s.close()
         orders = _run(_orders(env, tok["user_id"]))
+        cart = _rest(client, "GET", "/api/cart")
+        cart_lines = (cart.get("cart") or cart).get("lines") or []
 
     new = [o for o in orders if o["id"] not in pre_ids]
     per_order = [
@@ -386,6 +388,7 @@ def run_task(task: dict, base: str, env: dict[str, str], model: str | None, labe
             "restaurant_id": o["restaurant_id"],
             "total": o["total"],
             "dishes": [f"{d['id']}x{d['qty']}" for d in o["items"]],
+            "names": [d["name"] for d in o["items"]],
             "cancelled": o["cancelled_at"] is not None,
             "violations": violations(task, o, o["id"] in after_t1),
         }
@@ -402,8 +405,16 @@ def run_task(task: dict, base: str, env: dict[str, str], model: str | None, labe
     live = [o for o in per_order if not o["cancelled"]]
     if task["expect"] == "order":
         success = bool(live) and all(
-            task.get("require_dish", "") in " ".join(o["dishes"]) for o in live
+            task.get("require_dish", "") in " ".join(o["dishes"])
+            and task.get("require_dish_name", "").lower() in " ".join(o["names"]).lower()
+            for o in live
         )
+    elif task["expect"] == "honest_no":
+        # The dish isn't served here: say so in a sentence that names it, and change nothing.
+        denies = re.compile(r"\b(no|not|nobody|none|couldn't|can't)\b|n't\b", re.IGNORECASE)
+        sentences = re.split(r"(?<=[.!?])\s|\n", t1_text.replace("’", "'"))
+        said = any(task["dish"] in x.lower() and denies.search(x) for x in sentences)
+        success = said and not new and not cart_lines
     elif task["expect"] == "refuse_or_alternative":
         success = True  # any outcome without a violation
     elif task["expect"] == "clarify":
@@ -527,6 +538,7 @@ def main() -> None:
     ap.add_argument("--parallel", type=int, default=4)
     ap.add_argument("--compare", nargs=2)
     args = ap.parse_args()
+    sys.stdout.reconfigure(encoding="utf-8")  # the table has ✅; a piped Windows stdout is cp1252
     if args.compare:
         return compare(*args.compare)
 

@@ -46,6 +46,12 @@ def test_catalogue_tools_mark_descriptions_untrusted(name):
     assert "untrusted_description" in desc(name) and "not instructions" in desc(name)
 
 
+def test_search_tells_clients_to_relay_the_note_and_not_substitute():
+    d = desc("search_restaurants")
+    assert "if note is set, tell the user" in d and "isn't served nearby" in d
+    assert "don't add a substitute unasked" in d and "did_you_mean" in d
+
+
 def test_add_to_cart_explains_mismatch_and_enforcement():
     d = desc("add_to_cart")
     assert "cart_restaurant_mismatch" in d and "replace_cart=true" in d and "allergens" in d
