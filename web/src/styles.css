@@ -87,6 +87,12 @@ aside { grid-area: side; overflow: auto; display: flex; flex-direction: column; 
 .msg.assistant { align-self: flex-start; }
 .note { align-self: center; font-size: 0.9rem; color: var(--muted); text-align: center; }
 .note.error { color: var(--bad); }
+.mic { min-width: 44px; }
+.mic.on { background: var(--bad, #c0392b); color: #fff; }
+.voicebar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 0 0.75rem 0.75rem; font-size: 0.9rem; }
+.voicebar select { width: auto; }
+.voicebar label { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-weight: 400; }
+.voicebar label input { width: auto; margin: 0; }
 .note.banner { padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line, #ccc); background: rgba(127, 127, 127, 0.1); }
 .composer { display: flex; gap: 0.5rem; padding: 0.75rem; border-top: 1px solid var(--line); }
 
