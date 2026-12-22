@@ -1,4 +1,4 @@
--- Twiggy Genie: database contract (Postgres 16, Neon)
+-- Twiggy Genie: database contract (Postgres 18 on Neon; nothing here needs more than 13)
 -- Frozen on main before the parallel build. Change only through a reviewed commit to main.
 -- Money is in whole rupees (INT). Times are TIMESTAMPTZ (UTC); display in IST.
 

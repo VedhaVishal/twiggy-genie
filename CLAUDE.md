@@ -12,7 +12,8 @@ uv run pytest -q                          # all tests
 uv run pytest tests/test_smoke.py::test_health -q   # one test
 uv run ruff check .                       # lint (run before every commit, with pytest)
 uv run ruff format .
-uv run uvicorn app.main:app --reload      # local server: REST under /api, MCP at /mcp
+uv run uvicorn app.main:app --reload --loop asyncio:SelectorEventLoop   # local server: REST under /api, MCP at /mcp
+                                          # (psycopg async can't use Windows' Proactor loop; uvicorn's plain "asyncio" is Proactor on Windows)
 ```
 
 Configuration comes from `.env` (template: `.env.example`): `DATABASE_URL` (Neon, pooled), `TEST_DATABASE_URL`, `JWT_SECRET`, `SIM_SPEED`, `DATASET_DIR`, `ANTHROPIC_API_KEY`, `GENIE_MODEL`, `MCP_URL`.

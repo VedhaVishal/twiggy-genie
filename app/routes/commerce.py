@@ -1,0 +1,97 @@
+"""Commerce REST routes (contracts/http_api.md, M2). Owner: core.
+
+Thin adapters: parse, call the service, return its model. No business rule lives here, so
+REST and /mcp behave identically (CLAUDE.md: one implementation, two front doors).
+"""
+
+from datetime import datetime
+from typing import Annotated
+
+import psycopg
+from fastapi import APIRouter, Depends, Query
+from fastapi.exceptions import RequestValidationError
+from pydantic import BaseModel, ValidationError
+
+from app import auth, db, services
+from app import models as m
+
+router = APIRouter(prefix="/api")
+
+Conn = Annotated[psycopg.AsyncConnection, Depends(db.get_conn)]
+User = Annotated[m.UserCtx, Depends(auth.current_user)]
+
+
+class OrderSummary(BaseModel):
+    """GET /api/orders item (http_api.md). Local, because app/models.py is frozen and MCP has
+    no list tool; as a response model it is documented in OpenAPI and validated on the way out."""
+
+    order_id: str
+    restaurant_name: str
+    status: m.OrderStatus
+    total: int
+    eta_minutes: int
+    placed_at: datetime
+    cancelled_at: datetime | None
+
+
+class QuantityIn(BaseModel):
+    """PATCH body; the 0–50 bound is checked by UpdateCartItemInput, in one place."""
+
+    quantity: int
+
+
+@router.get("/restaurants")
+async def search(user: User, conn: Conn, q: Annotated[m.SearchInput, Query()]) -> m.SearchOutput:
+    return await services.search_restaurants(conn, user, q)
+
+
+@router.get("/restaurants/{restaurant_id}/menu")
+async def menu(
+    restaurant_id: str, user: User, conn: Conn, include_unsafe: bool = False
+) -> m.MenuOutput:
+    q = m.GetMenuInput(restaurant_id=restaurant_id, include_unsafe=include_unsafe)
+    return await services.get_menu(conn, user, q)
+
+
+@router.get("/cart")
+async def cart(user: User, conn: Conn) -> m.CartOutput:
+    return await services.view_cart(conn, user)
+
+
+@router.post("/cart/items")
+async def add_item(body: m.AddToCartInput, user: User, conn: Conn) -> m.AddToCartOutput:
+    return await services.add_to_cart(conn, user, body)
+
+
+@router.patch("/cart/items/{dish_id}")
+async def update_item(dish_id: str, body: QuantityIn, user: User, conn: Conn) -> m.CartOutput:
+    try:
+        q = m.UpdateCartItemInput(dish_id=dish_id, quantity=body.quantity)
+    except ValidationError as e:  # the client's input: 422, not the catch-all 500
+        raise RequestValidationError(e.errors()) from e
+    return await services.update_cart_item(conn, user, q)
+
+
+@router.post("/orders/preview")
+async def preview(user: User, conn: Conn, body: m.PreviewInput | None = None) -> m.PreviewOutput:
+    return await services.preview_order(conn, user, body or m.PreviewInput())
+
+
+@router.post("/orders")
+async def place(body: m.PlaceOrderInput, user: User, conn: Conn) -> m.PlaceOrderOutput:
+    return await services.place_order(conn, user, body)
+
+
+@router.get("/orders")
+async def orders(user: User, conn: Conn) -> list[OrderSummary]:
+    return [OrderSummary(**o) for o in await services.list_orders(conn, user)]
+
+
+@router.get("/orders/{order_id}")
+async def track(order_id: str, user: User, conn: Conn) -> m.TrackOutput:
+    return await services.track_order(conn, user, m.TrackInput(order_id=order_id))
+
+
+@router.post("/orders/{order_id}/cancel")
+async def cancel(order_id: str, user: User, conn: Conn) -> m.CancelOutput:
+    return await services.cancel_order(conn, user, m.CancelInput(order_id=order_id))
