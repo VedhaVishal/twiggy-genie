@@ -24,9 +24,9 @@ async def other_veg(conn) -> str:
 
 
 async def group_of(conn, owner, *friends) -> str:
-    code = (await groups.create_group(conn, owner)).join_code
+    code = (await groups.create_group_order(conn, owner)).join_code
     for f in friends:
-        await groups.join_group(conn, f, m.JoinGroupInput(code=code))
+        await groups.join_group_order(conn, f, m.JoinGroupInput(code=code))
     return code
 
 
@@ -55,8 +55,8 @@ def place(conn, user, cid):
 
 async def test_create_is_idempotent_with_a_128_bit_code(conn):
     owner = await make_user(conn)
-    first = await groups.create_group(conn, owner)
-    again = await groups.create_group(conn, owner)
+    first = await groups.create_group_order(conn, owner)
+    again = await groups.create_group_order(conn, owner)
     assert first.join_code == again.join_code and len(first.join_code) == 22  # 16 bytes
     assert first.join_url.endswith("/g/" + first.join_code)
     assert first.group.you_are_owner and first.group.status == "OPEN"
@@ -66,10 +66,10 @@ async def test_create_is_idempotent_with_a_128_bit_code(conn):
 async def test_join_is_idempotent_and_non_members_see_nothing(conn):
     owner, friend, stranger = [await make_user(conn) for _ in range(3)]
     code = await group_of(conn, owner, friend)
-    again = await groups.join_group(conn, friend, m.JoinGroupInput(code=code))
+    again = await groups.join_group_order(conn, friend, m.JoinGroupInput(code=code))
     assert [mb.member_no for mb in again.group.members] == [1, 2]
     assert again.group.members[1].name == "Guest 2" and not again.group.you_are_owner
-    await refused(groups.join_group(conn, stranger, m.JoinGroupInput(code="nope")),
+    await refused(groups.join_group_order(conn, stranger, m.JoinGroupInput(code="nope")),
                   "GROUP_NOT_FOUND")  # fmt: skip
     await refused(groups.view_group(conn, stranger, code), "GROUP_NOT_FOUND")
     await refused(add(conn, stranger, code, "D0001"), "GROUP_NOT_FOUND")
@@ -79,7 +79,8 @@ async def test_group_is_full_at_ten_members(conn):
     owner = await make_user(conn)
     code = await group_of(conn, owner, *[await make_user(conn) for _ in range(9)])
     await refused(
-        groups.join_group(conn, await make_user(conn), m.JoinGroupInput(code=code)), "GROUP_FULL"
+        groups.join_group_order(conn, await make_user(conn), m.JoinGroupInput(code=code)),
+        "GROUP_FULL",
     )
 
 
@@ -186,11 +187,11 @@ async def test_only_the_owner_previews_and_a_late_add_voids_the_preview(conn):
     await refused(add(conn, friend, code, "D0001"), "GROUP_CLOSED")
     await refused(place(conn, owner, p.confirmation_id), "CONFIRMATION_USED")
     await refused(
-        groups.join_group(conn, await make_user(conn), m.JoinGroupInput(code=code)),
+        groups.join_group_order(conn, await make_user(conn), m.JoinGroupInput(code=code)),
         "GROUP_CLOSED",
     )
     # A new group can be made once the old one is placed.
-    assert (await groups.create_group(conn, owner)).join_code != code
+    assert (await groups.create_group_order(conn, owner)).join_code != code
 
 
 async def test_a_member_profile_change_after_adding_blocks_the_preview(conn):
@@ -235,7 +236,7 @@ async def test_owner_closes_and_later_joins_and_adds_are_refused(conn):
     assert out.group.status == "CLOSED"
     await refused(add(conn, friend, code, "D0001"), "GROUP_CLOSED")
     await refused(
-        groups.join_group(conn, await make_user(conn), m.JoinGroupInput(code=code)),
+        groups.join_group_order(conn, await make_user(conn), m.JoinGroupInput(code=code)),
         "GROUP_CLOSED",
     )
     await refused(groups.close_group(conn, owner, code), "GROUP_CLOSED")
@@ -253,7 +254,7 @@ async def test_expired_group_refuses_changes_and_create_makes_a_new_one(conn):
     await refused(preview(conn, owner, code), "GROUP_EXPIRED")
     await refused(place(conn, owner, p.confirmation_id), "GROUP_EXPIRED")
     assert (await groups.view_group(conn, friend, code)).group.status == "EXPIRED"
-    fresh = await groups.create_group(conn, owner)
+    fresh = await groups.create_group_order(conn, owner)
     assert fresh.join_code != code and fresh.group.status == "OPEN"
 
 

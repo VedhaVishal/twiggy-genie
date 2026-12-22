@@ -35,7 +35,7 @@ async def my_usual(user: User, conn: Conn) -> m.UsualOutput:
 
 @router.post("/groups")
 async def create_group(user: User, conn: Conn) -> m.CreateGroupOutput:
-    return await groups.create_group(conn, user)
+    return await groups.create_group_order(conn, user)
 
 
 @router.post("/groups/join")
@@ -43,7 +43,7 @@ async def join_group(
     body: m.JoinGroupInput, request: Request, user: User, conn: Conn
 ) -> m.JoinGroupOutput:
     auth.eval_token_limiter.check(auth.client_ip(request))  # shares the eval limit (D44)
-    return await groups.join_group(conn, user, body)
+    return await groups.join_group_order(conn, user, body)
 
 
 @router.get("/groups/{code}")

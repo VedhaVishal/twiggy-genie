@@ -15,7 +15,7 @@ Called by: `services.add_to_cart` / `update_cart_item` / `view_cart` / `preview_
 - **`place_from_confirmation`** runs inside `place_order`'s transaction: lock the group row, check it's open (read-only, so a refusal keeps the id), compare the hash, re-run the guardrails, `redeem_confirmation`, insert the order (the owner's, delivered to the owner, `clear_cart=False` so their solo cart is untouched), then mark the group `PLACED`.
 - **`SELECT ... FOR UPDATE`** on the group row in every write: concurrent adds and a place can't interleave between the hash check and the insert.
 - **One price per dish per group**: a second member adding a dish copies the existing line's `unit_price`, so merging per dish into `order_items` (PK order, dish) is always well defined.
-- **`create_group` is idempotent**: `ON CONFLICT (owner_id) WHERE status = 'OPEN' DO NOTHING` on a partial unique index, then re-select. A retrying client gets the same group and code; two parallel creates can't make two open groups.
+- **`create_group_order` is idempotent**: `ON CONFLICT (owner_id) WHERE status = 'OPEN' DO NOTHING` on a partial unique index, then re-select. A retrying client gets the same group and code; two parallel creates can't make two open groups.
 - **Plain-text code (D44)**: 128-bit `token_urlsafe(16)`, 2 h. It only lets someone add lines to a cart the owner must still review and confirm, so hashing it buys nothing and would stop the owner re-sharing the link.
 - **P5**: a non-member with a code can join (that's what the link is for), but every other call gets `GROUP_NOT_FOUND`. A member calling an owner-only action gets `NOT_GROUP_OWNER` (403), since they already know the group exists.
 

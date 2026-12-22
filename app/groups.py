@@ -288,7 +288,7 @@ def group_hash(group_id: str, restaurant_id: str | None, rows: list[dict[str, An
 # Operations -----------------------------------------------------------------------------------
 
 
-async def create_group(conn: Conn, user: m.UserCtx) -> m.CreateGroupOutput:
+async def create_group_order(conn: Conn, user: m.UserCtx) -> m.CreateGroupOutput:
     """Idempotent: the owner's OPEN group comes back with its code (D44)."""
     async with conn.transaction():
         await conn.execute(
@@ -323,7 +323,7 @@ async def create_group(conn: Conn, user: m.UserCtx) -> m.CreateGroupOutput:
     )
 
 
-async def join_group(conn: Conn, user: m.UserCtx, q: m.JoinGroupInput) -> m.JoinGroupOutput:
+async def join_group_order(conn: Conn, user: m.UserCtx, q: m.JoinGroupInput) -> m.JoinGroupOutput:
     async with conn.transaction():
         g = await _group(conn, q.code, lock=True)
         members = await _members(conn, g["id"])
