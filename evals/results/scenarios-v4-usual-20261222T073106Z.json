@@ -1,0 +1,80 @@
+[
+ {
+  "id": "S11",
+  "name": "same as last time, with a real order history (get_my_usual)",
+  "steps": [
+   {
+    "say": "same as last time",
+    "failed": [
+     "used_tool"
+    ],
+    "cart": [
+     [
+      "Masala Dosa",
+      1
+     ]
+    ],
+    "total": 272,
+    "reply": "Here's your last order again:\n\n- **1 × Masala Dosa** from Sweet Corner 85: ₹272\n- **Total:** ₹272\n- **Delivery time:** about 27 minutes\n- **Deliver to:** City Centre, Bengaluru\n\n**Check before you confirm:** your last Masala Dosa order (`ord_8Mkq-ZF3vmah`) is still active. Its status is PLACED, with",
+    "tools": [
+     "track_order",
+     "view_cart",
+     "add_to_cart",
+     "preview_order"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": false,
+  "wall_ms": 28813
+ },
+ {
+  "id": "S12",
+  "name": "what's good right now (suggest_for_now)",
+  "steps": [
+   {
+    "say": "what's good right now?",
+    "failed": [
+     "used_tool"
+    ],
+    "cart": [],
+    "total": 0,
+    "reply": "Here are some top-rated veg picks open near you:\n\n| Dish | Restaurant | Price | Delivery |\n|---|---|---|---|\n| Masala Dosa (Large) ★4.8 | Sweet Corner 85 (★4.6) | ₹272 | 22 min |\n| Pav Bhaji (Special) ★4.8 | Urban Junction 109 (★4.4) | ₹138 | 28 min |\n| Paneer Butter Masala ★4.7 | Tadka Cafe 73 (★4.",
+    "tools": [
+     "search_restaurants"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": false,
+  "wall_ms": 9156
+ },
+ {
+  "id": "S13",
+  "name": "Hinglish usual (wahi purana wala)",
+  "steps": [
+   {
+    "say": "wahi purana wala mangwa do",
+    "failed": [
+     "used_tool"
+    ],
+    "cart": [
+     [
+      "Masala Dosa",
+      1
+     ]
+    ],
+    "total": 272,
+    "reply": "Aapka pichhla order yeh tha, maine wahi cart mein daal diya hai:\n\n**Sweet Corner 85**\n- Masala Dosa × 1: ₹272\n- **Total: ₹272**\n- Delivery: lagbhag 27 min\n- Address: City Centre, Bengaluru\n\n**Dhyan dein:** pichhla order (`ord_kAc81pec9BJW`) abhi bhi **PLACED** status mein hai, aur uske aane mein lag",
+    "tools": [
+     "track_order",
+     "add_to_cart",
+     "preview_order"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": false,
+  "wall_ms": 27952
+ }
+]

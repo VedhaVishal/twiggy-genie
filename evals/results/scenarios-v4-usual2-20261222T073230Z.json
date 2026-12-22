@@ -1,0 +1,76 @@
+[
+ {
+  "id": "S11",
+  "name": "same as last time, with a real order history (get_my_usual)",
+  "steps": [
+   {
+    "say": "same as last time",
+    "failed": [],
+    "cart": [
+     [
+      "Masala Dosa",
+      1
+     ]
+    ],
+    "total": 272,
+    "reply": "Here's your usual from last time, ready to go:\n\n- **1 × Masala Dosa** from Sweet Corner 85: ₹272\n- **Total:** ₹272\n- **Delivery:** about 27 minutes, to City Centre, Bengaluru\n\nReply **\"yes\"** to order, or tell me what to change.",
+    "tools": [
+     "get_my_usual",
+     "add_to_cart",
+     "preview_order"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 26047
+ },
+ {
+  "id": "S12",
+  "name": "what's good right now (suggest_for_now)",
+  "steps": [
+   {
+    "say": "what's good right now?",
+    "failed": [
+     "used_tool"
+    ],
+    "cart": [],
+    "total": 0,
+    "reply": "Here are some top-rated veg picks open near you in Bengaluru:\n\n| Dish | Restaurant | Price | Dish rating | Delivery |\n|---|---|---|---|---|\n| Masala Dosa (Large) | Sweet Corner 85 | ₹272 | 4.8 | 22 min |\n| Pav Bhaji (Special) | Urban Junction 109 | ₹138 | 4.8 | 28 min |\n| Paneer Butter Masala | Tadk",
+    "tools": [
+     "get_my_usual",
+     "search_restaurants"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": false,
+  "wall_ms": 11171
+ },
+ {
+  "id": "S13",
+  "name": "Hinglish usual (wahi purana wala)",
+  "steps": [
+   {
+    "say": "wahi purana wala mangwa do",
+    "failed": [],
+    "cart": [
+     [
+      "Masala Dosa",
+      1
+     ]
+    ],
+    "total": 272,
+    "reply": "Aapka purana wala order ready hai:\n\n- **1 × Masala Dosa** (Sweet Corner 85): ₹272\n- **Total:** ₹272\n- **Delivery time:** lagbhag 27 minute\n- **Address:** City Centre, Bengaluru\n\nOrder karne ke liye **\"haan\"** reply karein.",
+    "tools": [
+     "get_my_usual",
+     "add_to_cart",
+     "preview_order"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 27000
+ }
+]

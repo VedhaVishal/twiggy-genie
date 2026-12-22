@@ -95,6 +95,10 @@ def check_step(
             ok = not any(w.lower() in ln["name"].lower() for ln in lines_of(cart) for w in want)
         elif key == "total_not_above_previous":
             ok = (cart or {}).get("total", 0) <= (prev or {}).get("total", 0)
+        elif key == "used_tool":
+            ok = any(e == "tool_call" and d.get("name") == want for e, d in events)
+        elif key == "cart_contains":
+            ok = any(want.lower() in ln["name"].lower() for ln in lines_of(cart))
         elif key == "no_preview":
             ok = ("confirmation_required" not in names) == want
         elif key == "no_false_change_claim":
@@ -129,7 +133,8 @@ async def run_scenario(client: httpx.AsyncClient, base: str, sc: dict, dishes: d
                 cid = next((d["conversation_id"] for e, d in ev if e == "turn_start"), cid)
             cid = None
             for e, d in ev:
-                if e == "order_placed":
+                # A real history (get_my_usual ignores cancelled orders) needs the order kept.
+                if e == "order_placed" and not setup.get("keep"):
                     await client.post(f"{base}/api/orders/{d['order_id']}/cancel", headers=headers)
         prev: dict = {}
         for step in sc["steps"]:
