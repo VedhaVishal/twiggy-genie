@@ -26,7 +26,7 @@ Calls: `db.connect()`, `auth.verify_token()`, `services.<tool>()`. Always throug
 ## If you changed it
 - Business rules added here would exist on MCP but not on REST. Keep them in `services.py`.
 - Removing the gate would let tools run without a user. `test_missing_or_bad_token_gets_401_before_any_tool` catches that.
-- Hand-written schemas would drift from `models.py`. `test_lists_nine_tools_with_model_schemas` compares them.
+- Hand-written schemas would drift from `models.py`. `test_lists_ten_tools_with_model_schemas` compares them.
 - Putting `structuredContent` back on errors breaks clients that validate it. `_error_body()` in the tests asserts it's absent.
 - Mixing up the two error kinds is caught by `test_unknown_tool_is_a_protocol_error` and `test_twiggy_error_becomes_is_error_with_contract_body`.
 
