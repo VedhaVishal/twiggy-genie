@@ -490,12 +490,19 @@ async def redeem_confirmation(conn: Conn, user_id: str, confirmation_id: str) ->
     The atomic single-use redeem. Returns the row, or None if another call got there first
     or it expired.
     """
-    # AUTHOR-WRITTEN (D6, D29): the atomic single-use redeem.
-    # UPDATE confirmations SET used_at = now()
-    #  WHERE id = %s AND user_id = %s AND used_at IS NULL AND expires_at > now()
-    #  RETURNING *
-    # Returns the row, or None if someone else got there first / it expired.
-    raise NotImplementedError("author writes this")
+    # D6: one UPDATE is both the check and the claim. Postgres row-locks the matching row,
+    # so of two concurrent calls the second waits, re-checks `used_at IS NULL` after the
+    # first commits, matches nothing, and gets None. No SELECT-then-UPDATE gap to race in.
+    # user_id in the WHERE: someone else's id behaves exactly like a missing one.
+    # Spec by the author; code delegated to Claude (D29, amended 2026-12-22).
+    return await (
+        await conn.execute(
+            """UPDATE confirmations SET used_at = now()
+               WHERE id = %s AND user_id = %s AND used_at IS NULL AND expires_at > now()
+               RETURNING *""",
+            (confirmation_id, user_id),
+        )
+    ).fetchone()
 
 
 async def _insert_order(
@@ -595,11 +602,22 @@ def order_status(
     sim_speed: float,
     cancelled_at: datetime | None,
 ) -> m.OrderStatus:
-    # AUTHOR-WRITTEN (D17, D36, D29): pure function of time.
-    # m = elapsed real minutes * sim_speed
+    # D17, D36: m = elapsed real minutes * sim_speed (simulated minutes).
     # CANCELLED if cancelled_at; PLACED m<2; ACCEPTED m<6; PREPARING m<max(6, prep+5);
-    # OUT_FOR_DELIVERY m<eta; else DELIVERED.
-    raise NotImplementedError("author writes this")
+    # OUT_FOR_DELIVERY m<eta; else DELIVERED. No stored status, no worker: read = compute.
+    # Spec by the author; code delegated to Claude (D29, amended 2026-12-22).
+    if cancelled_at is not None:
+        return "CANCELLED"
+    m_sim = (now - placed_at).total_seconds() / 60 * sim_speed
+    if m_sim < 2:
+        return "PLACED"
+    if m_sim < ACCEPTED_ENDS_SIM_MIN:
+        return "ACCEPTED"
+    if m_sim < max(ACCEPTED_ENDS_SIM_MIN, prep_minutes + 5):
+        return "PREPARING"
+    if m_sim < eta_minutes:
+        return "OUT_FOR_DELIVERY"
+    return "DELIVERED"
 
 
 CANCELLABLE = ("PLACED", "ACCEPTED")  # D18
