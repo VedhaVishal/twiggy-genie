@@ -11,10 +11,12 @@ def test_unhandled_exception_is_internal_envelope_without_details():
 
     from app.main import app
 
-    @app.get("/api/_test_boom")
     async def boom():
         raise RuntimeError("secret detail postgresql://user:pw@host")
 
+    app.add_api_route("/api/_test_boom", boom)
+    # first, ahead of the /api/{rest:path} guard that mount_frontend registers last
+    app.router.routes.insert(0, app.router.routes.pop())
     try:
         r = TestClient(app, raise_server_exceptions=False).get("/api/_test_boom")
     finally:
