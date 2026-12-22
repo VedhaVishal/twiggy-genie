@@ -184,11 +184,22 @@ async def search_restaurants(conn: Conn, user: m.UserCtx, q: m.SearchInput) -> m
         hits.append((rank, hit))
 
     hits.sort(key=lambda h: h[0])
-    did_you_mean: list[str] = []
-    if not hits and q.query:
-        # Never auto-resolved: a near-miss name is only suggested (mcp_tools.md).
-        names = [r["name"] for r in by_restaurant.values()]
-        did_you_mean = difflib.get_close_matches(q.query, names, n=3, cutoff=0.5)
+    did_you_mean: list[m.NameMatch] = []
+    note = None
+    if q.query:
+        by_name = {_norm(r["name"]): r for r in by_restaurant.values()}
+        exact = by_name.get(_norm(q.query))
+        if exact and exact["id"] not in {h.id for _, h in hits}:
+            note = _why_not_listed(user, q, exact)
+            did_you_mean.append(m.NameMatch(name=exact["name"], id=exact["id"]))
+        if not hits:
+            # Never auto-resolved: a near-miss name is only suggested (mcp_tools.md).
+            names = [r["name"] for r in by_restaurant.values()]
+            for name in difflib.get_close_matches(q.query, names, n=3, cutoff=0.5):
+                r = by_name[_norm(name)]
+                if r is not exact:
+                    did_you_mean.append(m.NameMatch(name=r["name"], id=r["id"]))
+        did_you_mean = did_you_mean[:3]
     return m.SearchOutput(
         restaurants=[h for _, h in hits[: q.limit]],
         applied_profile_filters={
@@ -198,7 +209,28 @@ async def search_restaurants(conn: Conn, user: m.UserCtx, q: m.SearchInput) -> m
         },
         total_matches=len(hits),
         did_you_mean=did_you_mean,
+        note=note,
     )
+
+
+def _norm(name: str) -> str:
+    return " ".join(name.lower().split())
+
+
+def _why_not_listed(user: m.UserCtx, q: m.SearchInput, r: dict[str, Any]) -> str:
+    """The first rule that removed a restaurant the user named exactly (checked in search's
+    order). Fixed server text: the name is dataset data, the rest is ours."""
+    label = f"{r['name']} ({r['id']})"
+    by_id = f'You can still open its menu by id: get_menu("{r["id"]}").'
+    if not r["is_open"] and not q.include_closed:
+        return f"{label} is closed right now."
+    dist = _distance_km(user, r)
+    if dist > settings.delivery_radius_km:
+        km = settings.delivery_radius_km
+        return f"{label} is {dist:.1f} km away, outside the {km:g} km search radius. {by_id}"
+    if all(_violations(user, d) for d in r["dishes"]):
+        return f"{label} has no dishes safe for your diet and allergens."
+    return f"{label} has no dish that matches your other filters. {by_id}"
 
 
 async def _restaurant(conn: Conn, restaurant_id: str) -> dict[str, Any]:

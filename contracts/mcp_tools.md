@@ -36,10 +36,11 @@ Cart          { restaurant_id|null, restaurant_name|null, lines[CartLine], total
 
 ### 1. `search_restaurants`
 Input (all optional): `query` (matches the restaurant name, cuisine or dish name), `cuisine`, `max_price` (per dish, D11), `min_rating`, `max_eta_minutes`, `min_spice`, `max_spice`, `include_closed` (default false), `limit` (default 10, max 20).
-Output: `{ restaurants: [{ id, name, cuisine, rating, price_band, is_open, eta_minutes, distance_km, untrusted_description, description_flagged, matching_dishes: DishSummary[≤3] }], applied_profile_filters: { diet, allergens, city }, total_matches }`
+Output: `{ restaurants: [{ id, name, cuisine, rating, price_band, is_open, eta_minutes, distance_km, untrusted_description, description_flagged, matching_dishes: DishSummary[≤3] }], applied_profile_filters: { diet, allergens, city }, total_matches, did_you_mean: [{ name, id }], note|null }`
 - Only restaurants in the user's city and within 8 km (D16). `matching_dishes` lists only dishes that are safe for the user and match the filters; a restaurant with none is left out.
 - `eta_minutes` = fastest matching dish's `prep_minutes` + 5 + travel time (D16).
-- A name that doesn't match ("Spice House 7") returns `total_matches: 0` with `did_you_mean` (up to 3 names). It is never auto-resolved.
+- A name that doesn't match ("Spice House 7") returns `total_matches: 0` with `did_you_mean` (up to 3 `{ name, id }`). It is never auto-resolved.
+- A query that is exactly a restaurant's name in the user's city (case and spacing ignored), when that restaurant was filtered out, puts it first in `did_you_mean` and sets `note` to the first rule that removed it: closed, outside the 8 km radius ("Chaat Hub 1 (R001) is 8.7 km away, outside the 8 km search radius. You can still open its menu by id: get_menu("R001")."), no dish safe for the profile, or no dish matching the other filters. By-id calls work at any distance (P3, D33); the guardrails still apply.
 
 ### 2. `get_menu`
 Input: `restaurant_id` (required), `include_unsafe` (default false).

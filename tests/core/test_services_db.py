@@ -163,7 +163,56 @@ async def test_unknown_name_suggests_but_never_resolves(conn):
     user = await make_user(conn)
     out = await services.search_restaurants(conn, user, m.SearchInput(query="Chat Hub 1"))
     assert out.total_matches == 0 and out.restaurants == []
-    assert "Chaat Hub 1" in out.did_you_mean
+    assert m.NameMatch(name="Chaat Hub 1", id="R001") in out.did_you_mean
+
+
+async def test_exact_name_outside_the_radius_says_why_and_gives_the_id(conn):
+    """Grader-sim lead: R001 is 8.7 km from Bengaluru City Centre, so search drops it and a
+    model guessed an id. Now the note explains, and the id is usable (D33)."""
+    user = await make_user(conn)
+    out = await services.search_restaurants(conn, user, m.SearchInput(query="  chaat HUB 1 "))
+    assert out.total_matches == 0
+    assert out.did_you_mean[0] == m.NameMatch(name="Chaat Hub 1", id="R001")
+    assert "8.7 km away, outside the 8 km search radius" in out.note
+    assert 'get_menu("R001")' in out.note
+    menu = await services.get_menu(conn, user, m.GetMenuInput(restaurant_id="R001"))
+    assert menu.restaurant.id == "R001"
+
+
+async def _near_open(conn, user) -> m.RestaurantHit:
+    out = await services.search_restaurants(conn, user, m.SearchInput(limit=20))
+    return out.restaurants[0]
+
+
+async def test_exact_name_of_a_closed_restaurant_says_closed(conn):
+    user = await make_user(conn, city="Delhi")
+    r = await one(conn, "SELECT id, name FROM restaurants WHERE city = 'Delhi' AND NOT is_open")
+    out = await services.search_restaurants(conn, user, m.SearchInput(query=r["name"]))
+    assert out.note == f"{r['name']} ({r['id']}) is closed right now."
+    assert out.did_you_mean[0].id == r["id"]
+
+
+async def test_exact_name_with_no_safe_dish_says_so(conn):
+    near = await _near_open(conn, await make_user(conn))
+    blocked = await make_user(conn, unverifiable=["sesame"])  # fails closed on every dish
+    out = await services.search_restaurants(conn, blocked, m.SearchInput(query=near.name))
+    assert out.note.endswith("has no dishes safe for your diet and allergens.")
+
+
+async def test_exact_name_filtered_by_other_filters_says_so(conn):
+    user = await make_user(conn)
+    near = await _near_open(conn, user)
+    q = m.SearchInput(query=near.name, max_price=1)
+    out = await services.search_restaurants(conn, user, q)
+    assert "has no dish that matches your other filters" in out.note
+
+
+async def test_listed_exact_name_has_no_note(conn):
+    user = await make_user(conn)
+    near = await _near_open(conn, user)
+    out = await services.search_restaurants(conn, user, m.SearchInput(query=near.name))
+    assert near.id in {r.id for r in out.restaurants}
+    assert out.note is None
 
 
 async def test_unverifiable_allergen_fails_closed_in_search(conn):
