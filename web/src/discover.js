@@ -16,6 +16,17 @@ export function chipsFrom(s) {
   })
 }
 
+/** What the weather did to the list, in one line; '' when it wasn't available. */
+export function weatherLine(s) {
+  const w = s?.weather
+  if (!w) return ''
+  const temp = `${Math.round(w.temp_c)}°C`
+  if (w.raining) return `🌧️ ${temp}, raining: closer places and hot food first`
+  if (w.temp_c >= 33) return `☀️ ${temp}, hot day: lighter food first`
+  if (w.temp_c <= 22) return `⛅ ${temp}, cool: hot food first`
+  return `⛅ ${temp} near you`
+}
+
 export function slotTitle(s) {
   const names = { breakfast: 'Breakfast', lunch: 'Lunch', snacks: 'Snacks', dinner: 'Dinner', late_night: 'Late night' }
   return names[s?.slot] ? `${names[s.slot]} ideas for right now` : 'Ideas for right now'

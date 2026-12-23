@@ -13,6 +13,9 @@ import {
   LANGS,
   readResults,
   recognitionCtor,
+  canAutoSend,
+  SEND_DELAY,
+  REOPEN_DELAY,
   recognitionError,
   speakable,
   RATE,
@@ -182,9 +185,11 @@ const IDEAS = [
   ['🏷️ Under ₹250', 'Something under ₹250'],
 ]
 
-// Voice (browser only). A spoken phrase fills the text box and is NEVER sent by itself: the
-// user reads it and presses Send, so a voice "yes" passes the same gate as a typed one.
-function useVoice({ setInput, busy, lastReply }) {
+// Voice (browser only, D74). A spoken phrase fills the box and is sent after a short pause that
+// can be cancelled; canAutoSend says when it must wait for a tap instead. With hands-free on,
+// the mic reopens once Genie has finished.
+function useVoice({ input, setInput, state, onSend, lastReply }) {
+  const busy = state.busy
   const support = speechSupport(typeof window === 'undefined' ? {} : window)
   const [lang, setLang] = useState(() => store.get('genie_voice_lang') || 'en-IN')
   const [listening, setListening] = useState(false)
@@ -195,6 +200,16 @@ function useVoice({ setInput, busy, lastReply }) {
   const wasBusy = useRef(false)
   const speaking = useRef([]) // Chrome drops utterances that nothing holds on to
   const timer = useRef(null)
+  const [sending, setSending] = useState(false) // the countdown before an auto-send
+  const [handsFree, setHandsFree] = useState(false) // off on every load
+  const hands = useRef(false)
+  const sendTimer = useRef(null)
+  const reopenTimer = useRef(null)
+  const turn = useRef(0) // bumps when speech is cut off, so old "finished talking" events are ignored
+  const silences = useRef(0)
+  const spokenDraft = useRef(false) // the box holds words that came from the microphone
+  const latest = useRef({})
+  latest.current = { input, state, onSend, lang } // timers and mic callbacks read this, not old closures
 
   useEffect(() => {
     window.speechSynthesis?.getVoices?.() // voices load late: ask early
@@ -205,30 +220,109 @@ function useVoice({ setInput, busy, lastReply }) {
     store.set('genie_voice_lang', code)
   }
 
-  function toggleListening() {
-    setNote('')
-    if (listening) return rec.current?.stop()
+  function stopHandsFree() {
+    hands.current = false
+    setHandsFree(false)
+  }
+
+  function cancelSend() {
+    clearTimeout(sendTimer.current)
+    setSending(false)
+  }
+
+  function hush() {
+    turn.current += 1
     clearTimeout(timer.current)
+    clearTimeout(reopenTimer.current)
+    window.speechSynthesis?.cancel?.()
+  }
+
+  // Anything the user does by hand wins over what voice was about to do.
+  function interrupt() {
+    cancelSend()
+    hush()
+    rec.current?.abort?.()
+    rec.current = null
+    setListening(false)
+    setHeard('')
+  }
+
+  function reopen() {
+    clearTimeout(reopenTimer.current)
+    reopenTimer.current = setTimeout(() => {
+      if (hands.current && !latest.current.state.busy) listen()
+    }, REOPEN_DELAY)
+  }
+
+  function toggleHandsFree() {
+    if (hands.current) {
+      stopHandsFree()
+      return interrupt()
+    }
+    hands.current = true
+    silences.current = 0
+    setHandsFree(true)
+    setReadAloud(true)
+    store.set('genie_read_aloud', '1')
+    if (!latest.current.state.busy) listen()
+  }
+
+  function toggleListening() {
+    if (listening) {
+      stopHandsFree()
+      return rec.current?.stop()
+    }
+    listen()
+  }
+
+  function listen() {
+    cancelSend()
+    hush()
+    rec.current?.abort?.()
+    setNote('')
     const Ctor = recognitionCtor(window)
     if (!Ctor) return setNote(unsupportedMessage(support))
-    window.speechSynthesis?.cancel?.() // don't listen to Genie talking
     const r = new Ctor()
-    r.lang = lang
+    r.lang = latest.current.lang
     r.interimResults = true
     r.continuous = false
     r.maxAlternatives = 3
+    const boxWasEmpty = !latest.current.input.trim()
+    let spoken = ''
+    let unsure = false
     r.onresult = (ev) => {
-      const { final, interim } = readResults(ev)
+      if (rec.current !== r) return
+      const { final, interim, disputed } = readResults(ev)
       setHeard(interim)
       if (final) {
+        spoken = withTranscript(spoken, final)
+        spokenDraft.current = true
+        unsure = unsure || disputed
         setHeard('')
         setInput((prev) => withTranscript(prev, final))
       }
     }
-    r.onerror = (ev) => setNote(recognitionError(ev.error))
+    r.onerror = (ev) => {
+      if (rec.current !== r || ev.error === 'aborted') return
+      if (ev.error === 'no-speech' && hands.current && ++silences.current < 2) return
+      stopHandsFree()
+      setNote(recognitionError(ev.error))
+    }
     r.onend = () => {
+      if (rec.current !== r) return
       setListening(false)
       setHeard('')
+      if (!spoken) return reopen()
+      silences.current = 0
+      if (!boxWasEmpty) return // typed words are in the box too: leave sending to the user
+      setSending(true)
+      sendTimer.current = setTimeout(() => {
+        setSending(false)
+        const now = latest.current
+        if (now.state.busy) return
+        if (canAutoSend(now.state, spoken, unsure)) now.onSend(spoken)
+        else setNote('Check the words, then tap Confirm or press Send.')
+      }, SEND_DELAY)
     }
     rec.current = r
     setListening(true)
@@ -236,6 +330,7 @@ function useVoice({ setInput, busy, lastReply }) {
       r.start()
     } catch {
       setListening(false)
+      stopHandsFree()
       setNote(recognitionError('x'))
     }
   }
@@ -245,19 +340,22 @@ function useVoice({ setInput, busy, lastReply }) {
     setReadAloud(next)
     store.set('genie_read_aloud', next ? '1' : '0')
     if (!next) {
-      clearTimeout(timer.current)
-      window.speechSynthesis?.cancel?.()
+      hush()
+      reopen()
     }
   }
 
   // Read the reply aloud once the turn is finished (not word by word while it streams).
   useEffect(() => {
-    if (wasBusy.current && !busy && readAloud && support.synthesis && lastReply) {
-      const text = speakable(lastReply)
-      if (text) {
+    if (wasBusy.current && !busy) {
+      const text = readAloud && support.synthesis ? speakable(lastReply) : ''
+      const end = state.messages.at(-1)
+      if (end?.error || end?.banner) stopHandsFree() // a failed turn must not loop
+      if (!text) reopen()
+      else {
         const synth = window.speechSynthesis
-        synth.cancel()
-        clearTimeout(timer.current)
+        hush()
+        const mine = turn.current
         const code = speechLang(text, lang)
         let voice = pickVoice(synth.getVoices(), code)
         if (voice && /[\u0900-\u097F]/.test(text) && !voice.lang.startsWith('hi')) voice = null
@@ -268,6 +366,8 @@ function useVoice({ setInput, busy, lastReply }) {
           u.rate = RATE
           return u
         })
+        const last = speaking.current.at(-1)
+        if (last) last.onend = last.onerror = () => turn.current === mine && reopen()
         // Speaking in the same tick as cancel() clips the first words.
         timer.current = setTimeout(() => speaking.current.forEach((u) => synth.speak(u)), 120)
       }
@@ -276,12 +376,11 @@ function useVoice({ setInput, busy, lastReply }) {
   }, [busy]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => () => {
-    rec.current?.abort?.()
-    clearTimeout(timer.current)
-    window.speechSynthesis?.cancel?.()
-  }, [])
+    hands.current = false
+    interrupt()
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  return { support, lang, chooseLang, listening, heard, note, readAloud, toggleListening, toggleReadAloud }
+  return { support, lang, chooseLang, listening, heard, note, readAloud, toggleListening, toggleReadAloud, sending, cancelSend, handsFree, toggleHandsFree, interrupt, spokenDraft }
 }
 
 export default function Chat({ token, onSignOut, onOpenGroup }) {
@@ -290,7 +389,7 @@ export default function Chat({ token, onSignOut, onOpenGroup }) {
   const bottom = useRef(null)
   const inputRef = useRef(null)
   const lastReply = [...state.messages].reverse().find((m) => m.role === 'assistant')?.text || ''
-  const voice = useVoice({ setInput, busy: state.busy, lastReply })
+  const voice = useVoice({ input, setInput, state, onSend: sendText, lastReply })
 
   // Restore the last conversation after a reload (text only).
   useEffect(() => {
@@ -335,14 +434,23 @@ export default function Chat({ token, onSignOut, onOpenGroup }) {
 
   function send(e) {
     e.preventDefault()
-    const text = input.trim()
+    sendText(input)
+  }
+
+  function sendText(raw) {
+    const text = raw.trim()
     if (!text || state.busy) return
-    window.speechSynthesis?.cancel?.() // stop reading the previous reply
+    voice.interrupt() // drops a pending auto-send and stops reading the previous reply
+    const spoken = voice.spokenDraft.current
+    voice.spokenDraft.current = false
     setInput('')
-    run('/api/chat', { conversation_id: state.conversationId, message: text }, text)
+    run('/api/chat', { conversation_id: state.conversationId, message: text, voice: spoken }, text)
   }
 
   function confirm(confirmationId, ack) {
+    voice.interrupt()
+    if (voice.spokenDraft.current) setInput('') // the held "yes" is answered by this click
+    voice.spokenDraft.current = false
     run('/api/chat/confirm', {
       conversation_id: state.conversationId,
       confirmation_id: confirmationId,
@@ -352,6 +460,8 @@ export default function Chat({ token, onSignOut, onOpenGroup }) {
 
   // A chip or "Order my usual" fills the box; the user still presses Send.
   function pick(text) {
+    voice.cancelSend()
+    voice.spokenDraft.current = false
     setInput(text)
     inputRef.current?.focus()
   }
@@ -366,6 +476,8 @@ export default function Chat({ token, onSignOut, onOpenGroup }) {
   }
 
   function change() {
+    voice.cancelSend()
+    voice.spokenDraft.current = false
     setInput('Change: ')
     inputRef.current?.focus()
   }
@@ -390,6 +502,8 @@ export default function Chat({ token, onSignOut, onOpenGroup }) {
   }
 
   function newChat() {
+    voice.interrupt()
+    voice.spokenDraft.current = false
     store.set('genie_conversation', null)
     dispatch({ type: 'reset' })
   }
@@ -466,7 +580,7 @@ export default function Chat({ token, onSignOut, onOpenGroup }) {
           <input
             ref={inputRef}
             value={input}
-            onChange={(e) => setInput(e.target.value)}
+            onChange={(e) => { voice.cancelSend(); if (!e.target.value) voice.spokenDraft.current = false; setInput(e.target.value) }}
             placeholder="I want something spicy, under ₹250, in 30 minutes"
             aria-label="Message to Genie"
             disabled={state.busy}
@@ -505,9 +619,16 @@ export default function Chat({ token, onSignOut, onOpenGroup }) {
               <input type="checkbox" checked={voice.readAloud} onChange={voice.toggleReadAloud} /> Read replies aloud
             </label>
           )}
+          {voice.support.recognition && voice.support.synthesis && (
+            <label>
+              <input type="checkbox" checked={voice.handsFree} onChange={voice.toggleHandsFree} /> Hands-free
+            </label>
+          )}
           {voice.listening && <span className="muted" aria-live="polite">Listening… {voice.heard}</span>}
-          {!voice.listening && input && voice.support.recognition && (
-            <span className="muted">Check the text, then press Send. Nothing is sent by voice alone.</span>
+          {voice.sending && (
+            <span className="muted" aria-live="polite">
+              Sending… <button type="button" onClick={voice.cancelSend}>Cancel</button>
+            </span>
           )}
         </div>
         {(voice.note || unsupportedMessage(voice.support)) && (

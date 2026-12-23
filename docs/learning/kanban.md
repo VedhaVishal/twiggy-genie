@@ -30,8 +30,12 @@ The author specified the rules and delegated the code. **The author must still b
 | Test suite on main against the Neon test branch | 209 passed (core branch: 221) | — |
 | Test suite on main, with groups, suggestions and search notes | 625 passed, 1 skipped | — |
 | Branch `fix/backlog-gaps` (strict schemas, yes-gate, limits), 23 Dec, not deployed | full suite passed on the test branch; Haiku scenarios 17/17 (CLI backend) | `docs/decisions.md` D51-D54 |
-| Branch `feat/nineteen-gaps` (D56-D69), 23 Dec, not deployed | price check on 571 stored replies: 10 flags after tuning; migration 002 must run on production first | `docs/decisions.md` |
+| Branch `feat/nineteen-gaps` (D56-D69), 23 Dec, deployed 78d66e0 | price check on 571 stored replies: 10 flags after tuning; migration 002 must run on production first | `docs/decisions.md` |
 | Genie on Haiku, prompt v5 | scenarios 15/15, subset 11/13, Hinglish 7/8, 0 violations | `evals/FINDINGS.md` |
 | Live order on the Vercel preview (REST) | token → search → add → preview → place 200 → same id 409 `CONFIRMATION_USED` → track → cancel 200 → cancel again 409 | `flows.md` Flow 1 |
 | Live traps on the preview | "peanuts" user + D0010 → 409 `ALLERGEN_VIOLATION`; veg user + D0002 → 409 `DIET_VIOLATION` | `files/app/guardrails.py.md` |
-| Web app redesign, voice, profile editor, restaurant list, photos, prompt v7 (D70-D72), 23 Dec, not deployed | 22/22 scenarios on Haiku locally; web tests 34 pass | `docs/decisions.md` |
+| Web app redesign, voice, profile editor, restaurant list, photos, prompt v7 (D70-D72), 23 Dec, deployed 78d66e0 | 22/22 scenarios on Haiku locally; web tests 34 pass | `docs/decisions.md` |
+| Voice auto-send and hands-free (D74), 23 Dec, not deployed | web tests 38 pass; stubbed-mic check in the browser; real microphone not yet tried | `docs/decisions.md` |
+| Hinglish: spoken script, Hindi food words, prompt v9 (D75-D76), 23 Dec, not deployed | prompt v9 final: scenarios 25/25, Hinglish 8/8 with 0 violations (Haiku, local; single runs vary by one); full tests 683 pass, 1 expected health failure | `evals/results/` |
+| Group order page restyled, share per member (D77), 23 Dec, not deployed | web tests 38 pass; two-person run over the API: shares add up, a late add voids the preview, order placed and cancelled; photos load in the browser | `docs/decisions.md` |
+| Weather-aware dish ideas and weather line (D78), 23 Dec, not deployed | unit tests and local browser | `docs/decisions.md` |

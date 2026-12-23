@@ -9,6 +9,8 @@ conversation if none was shown yet. A preview ends a request: the user has
 something concrete to react to, so a later "make it vegan" is a new request.
 """
 
+import re
+
 MAX_CLARIFYING_QUESTIONS = 1
 
 
@@ -26,3 +28,15 @@ def clarifying_questions_asked(messages: list[dict]) -> int:
 
 def may_ask_clarifying_question(messages: list[dict]) -> bool:
     return clarifying_questions_asked(messages) < MAX_CLARIFYING_QUESTIONS
+
+
+ROMAN_HINGLISH = (
+    "The user spoke this and the browser wrote it in Devanagari. Reply in Hinglish using Roman "
+    "letters, not Devanagari."
+)
+_DEVANAGARI = re.compile("[\u0900-\u097f]")
+
+
+def script_note(message: str | None, voice: bool) -> str | None:
+    """Speech recognition writes Hinglish in Devanagari; typed Devanagari stays Hindi (D75)."""
+    return ROMAN_HINGLISH if voice and _DEVANAGARI.search(message or "") else None

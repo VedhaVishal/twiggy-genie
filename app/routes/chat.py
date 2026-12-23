@@ -35,6 +35,7 @@ SSE_HEADERS = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
 class ChatIn(BaseModel):
     conversation_id: UUID | None = None
     message: str = Field(min_length=1, max_length=2000)
+    voice: bool = False  # spoken, not typed (D75)
 
 
 class FeedbackIn(BaseModel):
@@ -56,6 +57,7 @@ async def _start_turn(
     message: str | None,
     confirm: tuple[str, bool] | None,
     base_url: str,
+    voice: bool = False,
 ) -> StreamingResponse:
     # Checks first, on a DB-only connection, so refusals are real HTTP errors (D35, D38).
     async with rt.store() as store:
@@ -97,7 +99,7 @@ async def _start_turn(
             async with rt.session(user, token, base_url) as s:
                 yield fmt("turn_start", {"conversation_id": cid, "turn_id": turn_id})
                 async for event, data in s.agent.run_turn(
-                    cid, s.user, message, confirm_button=confirm, turn_id=turn_id
+                    cid, s.user, message, confirm_button=confirm, turn_id=turn_id, voice=voice
                 ):
                     if event in ("done", "error"):
                         last = fmt(event, data)
@@ -118,7 +120,9 @@ async def _start_turn(
 async def chat(body: ChatIn, request: Request, user: User, rt: Rt) -> StreamingResponse:
     token = auth.bearer_token(request)
     base = str(request.base_url)
-    return await _start_turn(rt, user, token, body.conversation_id, body.message, None, base)
+    return await _start_turn(
+        rt, user, token, body.conversation_id, body.message, None, base, body.voice
+    )
 
 
 @router.post("/chat/confirm")

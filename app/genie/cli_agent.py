@@ -33,7 +33,7 @@ from app.genie.cli_runner import CliTimeout, CliUnavailable, start, stream_lines
 from app.genie.cli_stream import Emit, Rows, StreamMapper, usage_of
 from app.genie.gate import AWAITING, check_place_order, is_negative
 from app.genie.mcp_client import McpTools, McpUnavailable, ToolResult
-from app.genie.policy import may_ask_clarifying_question
+from app.genie.policy import may_ask_clarifying_question, script_note
 from app.genie.redact import redact
 from app.genie.settings import GenieSettings
 
@@ -198,6 +198,7 @@ class CliAgent:
         *,
         confirm_button: tuple[str, bool] | None = None,
         turn_id: str | None = None,
+        voice: bool = False,  # the message came from the microphone (D75)
     ) -> AsyncIterator[tuple[str, dict]]:
         t0 = time.monotonic()
         turn_id = turn_id or uuid.uuid4().hex[:12]
@@ -251,6 +252,8 @@ class CliAgent:
         # 2) The model path.
         if latest and decision.stale:
             text = f"{text}\n\n(System note: {REPREVIEW})"
+        if note := script_note(message, voice):
+            text = f"{text}\n\n(System note: {note})"
         async for ev in self._think(conversation_id, user, rows, text, t0, turn_id):
             yield ev
 

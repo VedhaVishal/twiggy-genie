@@ -11,6 +11,8 @@ import {
   pickVoice,
   chunks,
   bestAlternative,
+  canAutoSend,
+  disputedDiet,
 } from './voice.js'
 
 test('support detection: Chrome has both, Firefox has synthesis only, bare has none', () => {
@@ -92,4 +94,22 @@ test('a guess that says non veg wins over a mishearing', () => {
 test('with no Hindi voice installed, the male Indian English voice stands in', () => {
   const voices = [{ name: 'Microsoft Ravi - English (India)', lang: 'en-IN' }]
   assert.equal(pickVoice(voices, 'hi-IN').name, 'Microsoft Ravi - English (India)')
+})
+
+test('spoken words wait for a tap when they could confirm or cancel an order', () => {
+  const open = { messages: [{ preview: { status: 'open' } }] }
+  const idle = { messages: [{ preview: { status: 'placed' } }] }
+  assert.equal(canAutoSend(idle, 'one chicken biryani'), true)
+  assert.equal(canAutoSend(open, 'haan kar do'), false)
+  assert.equal(canAutoSend({ messages: [], restored: true }, 'yes'), false)
+  assert.equal(canAutoSend(idle, 'cancel my order'), false)
+  assert.equal(canAutoSend(idle, 'mera order कैंसल karo'), false)
+  assert.equal(canAutoSend(idle, 'non veg thali', true), false)
+})
+
+test('a veg top guess against a non veg alternative is disputed', () => {
+  const alts = (...t) => t.map((transcript) => ({ transcript }))
+  assert.equal(disputedDiet(alts('a veg thali', 'a non veg thali')), true)
+  assert.equal(disputedDiet(alts('a non veg thali', 'a veg thali')), false)
+  assert.equal(disputedDiet(alts('a thali', 'a non veg thali')), false)
 })

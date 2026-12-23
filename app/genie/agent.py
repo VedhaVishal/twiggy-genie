@@ -26,7 +26,7 @@ import anthropic
 from app.genie.check import mismatch
 from app.genie.gate import AWAITING, _human_text, check_place_order
 from app.genie.mcp_client import McpTools, McpUnavailable, ToolResult, to_anthropic_tools
-from app.genie.policy import may_ask_clarifying_question
+from app.genie.policy import may_ask_clarifying_question, script_note
 from app.genie.redact import redact
 from app.genie.settings import PRICES, GenieSettings
 from app.genie.timing import lap
@@ -287,6 +287,7 @@ class Agent:
         *,
         confirm_button: tuple[str, bool] | None = None,  # (confirmation_id, high_value_ack)
         turn_id: str | None = None,
+        voice: bool = False,  # the message came from the microphone (D75)
     ) -> AsyncIterator[tuple[str, dict]]:
         """One user turn. A typed message, or a Confirm click (equivalent to "yes", D34)."""
         t0 = time.monotonic()
@@ -300,6 +301,7 @@ class Agent:
         rows = await self.store.load(conversation_id)
         extra_system = None if may_ask_clarifying_question(rows) else NO_MORE_QUESTIONS
         corrected = False
+        note = script_note(message, voice)
 
         while True:
             if time.monotonic() > turn.deadline:
@@ -307,7 +309,8 @@ class Agent:
                 return
             final = turn.tool_calls >= self.cfg.max_tool_calls_per_turn
             resp = None
-            async for kind, val in self._ask(rows, user, tools, extra_system, final, turn):
+            extra = "\n".join(filter(None, (extra_system, note))) or None
+            async for kind, val in self._ask(rows, user, tools, extra, final, turn):
                 if kind == "token":
                     turn.said += val
                     yield "token", {"text": val}

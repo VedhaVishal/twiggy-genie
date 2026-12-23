@@ -105,3 +105,13 @@ Three things. The tools were sent with `strict: true`, which rejects the number 
 **Q: How do you stop parallel requests overshooting the daily spend cap?** The estimated cost is added in the same statement that tests the cap, then corrected after the call (D63).
 
 **Q: The model states a wrong price. Then what?** Code compares every ₹ amount with the tool results and adds a correction line (D56). It can't unsay a streamed word, and it doesn't check dish names.
+
+**Q: How does voice work, and why not Whisper?** The browser turns speech into text and reads replies aloud, so there is no key, server or per-minute cost. Whisper or Sarvam would be more accurate, but the audio would go through our server and cost money (D74).
+
+**Q: Can a misheard "yes" place an order?** Not from the web app: while a preview is open, spoken words only fill the box and need a tap (D74).
+
+**Q: How is Hinglish handled?** The model reads it directly. Code adds two things: a table of Hindi food words so search works without a model, and a note to answer spoken Hindi in Roman letters (D75, D76).
+
+**Q: How does group ordering stay safe?** Each dish is checked against the adder's and the organiser's diet and allergies; only the organiser previews and confirms, and any later change voids the preview (D45).
+
+**Q: How do time and weather change suggestions?** The IST meal slot and listed hours rank restaurants, each dish has mealtimes, and rain, cold or heat reorder the dishes. Nothing is hidden, and if the weather service fails the rest still works (D46, D47, D78).

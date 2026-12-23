@@ -13,7 +13,7 @@ from datetime import UTC, datetime, timedelta, timezone
 import httpx
 
 from app import models as m
-from app.meals import eaten_at
+from app.meals import eaten_at, suits_weather
 from app.services import Conn, _dish, _summary, _violations, search_restaurants
 
 IST = timezone(timedelta(hours=5, minutes=30), "IST")  # fixed offset: India has no DST
@@ -38,6 +38,7 @@ SLOT_BONUS = 5.0
 HOURS_BONUS = 8.0
 MEAL_PENALTY = 20.0  # a restaurant with nothing for this meal ranks low, not hidden
 HOT_C = 33.0
+COOL_C = 22.0
 HOT_BONUS = 3.0
 HOT_CUISINES = frozenset({"Desserts", "Healthy"})
 
@@ -106,10 +107,18 @@ async def fetch_weather(lat: float, lng: float) -> m.Weather | None:
     return weather
 
 
+def weather_mood(weather: m.Weather | None) -> str | None:
+    if weather is None:
+        return None
+    if weather.raining or weather.temp_c <= COOL_C:
+        return "warm"
+    return "light" if weather.temp_c >= HOT_C else None
+
+
 async def _meal_dishes(
-    conn: Conn, user: m.UserCtx, ids: list[str], slot: str
+    conn: Conn, user: m.UserCtx, ids: list[str], slot: str, mood: str | None = None
 ) -> dict[str, list[m.DishSummary]]:
-    """Per restaurant: safe dishes eaten in this slot, budget first, then best rated."""
+    """Per restaurant: safe dishes eaten in this slot; budget, then weather, then rating."""
     cur = await conn.execute(
         "SELECT * FROM dishes WHERE restaurant_id = ANY(%s) ORDER BY id", (ids,)
     )
@@ -120,7 +129,14 @@ async def _meal_dishes(
             out[row["restaurant_id"]].append(_summary(d))
     budget = user.default_budget
     for dishes in out.values():
-        dishes.sort(key=lambda d: (budget is not None and d.price > budget, -d.rating, d.price))
+        dishes.sort(
+            key=lambda d: (
+                budget is not None and d.price > budget,
+                not suits_weather(d.name, mood),
+                -d.rating,
+                d.price,
+            )
+        )
     return out
 
 
@@ -140,7 +156,8 @@ async def suggest_for_now(
         ).fetchall()
     }
     weather = await fetch_weather(user.lat, user.lng)
-    meal_dishes = await _meal_dishes(conn, user, [r.id for r in found.restaurants], slot)
+    ids = [r.id for r in found.restaurants]
+    meal_dishes = await _meal_dishes(conn, user, ids, slot, weather_mood(weather))
     eta_weight = 0.6 if weather and weather.raining else 0.3  # rain: prefer what's near
 
     scored: list[tuple[float, m.Suggestion]] = []

@@ -1,6 +1,6 @@
-// Browser-only voice helpers (Web Speech API). No server, no API cost, nothing here sends a
-// message: a transcript only fills the text box, and the user presses Send. So a spoken "yes"
-// goes through exactly the same gate as a typed one, and is always visible first.
+// Browser-only voice helpers (Web Speech API). No server of ours and no API cost. A spoken
+// request is sent after a short, cancellable pause (D74). The server cannot tell a spoken "yes"
+// from a typed one, so canAutoSend holds back anything that could confirm or cancel an order.
 
 export const LANGS = [
   { code: 'en-IN', label: 'English' },
@@ -33,6 +33,24 @@ export function unsupportedMessage(support) {
 }
 
 export const RATE = 1.2
+export const SEND_DELAY = 2000 // ms to read the words and press Cancel
+export const REOPEN_DELAY = 400 // ms after Genie stops talking, so the mic doesn't hear it
+
+/** May spoken words be sent without a tap? Never while an order preview is open, never right
+ * after a reload (the server may still hold a preview the screen no longer shows), never for a
+ * cancellation, and never when the recogniser disagreed about veg or non veg. */
+export function canAutoSend(state, text, disputedDiet = false) {
+  if (state.restored || disputedDiet) return false
+  if (state.messages.some((m) => m.preview?.status === 'open')) return false
+  return !/cancel|कैंसल|रद्द/i.test(text || '')
+}
+
+/** True when the top guess says veg and another guess says non veg. */
+export function disputedDiet(result) {
+  const all = Array.from({ length: result?.length || 0 }, (_, i) => result[i]?.transcript || '')
+  const nonVeg = /\bnon[\s-]?veg\b/i
+  return /\bveg\b/i.test(all[0] || '') && !nonVeg.test(all[0]) && all.some((t) => nonVeg.test(t))
+}
 
 // The browser doesn't say whether a voice is male, so we go by the names the usual engines use.
 const MALE = /\b(male|prabhat|ravi|madhur|hemant|david|mark|guy|ryan|george|rishi|aaron|daniel)\b/i
@@ -107,7 +125,8 @@ export function readResults(event) {
     if (results[i].isFinal) final += alt
     else interim += alt
   }
-  return { final: final.trim(), interim: interim.trim() }
+  const disputed = Array.from(results).some((r) => r.isFinal && disputedDiet(r))
+  return { final: final.trim(), interim: interim.trim(), ...(disputed && { disputed }) }
 }
 
 const ERRORS = {

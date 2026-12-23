@@ -113,6 +113,25 @@ QUERY_ALIASES: dict[str, tuple[str, ...]] = {
     "prawns": ("prawn",),
     "shrimp": ("prawn",),
     "crab": ("crab",),
+    # Hindi food words, spoken or typed; outside MCP callers send them too (D76).
+    "murg": ("chicken",),
+    "kukkad": ("chicken",),
+    "anda": ("egg",),
+    "ande": ("egg",),
+    "chawal": ("rice",),
+    "jhinga": ("prawn",),
+    "machli": ("fish",),
+    "machhli": ("fish",),
+    "kekda": ("crab",),
+    "चिकन": ("chicken",),
+    "मुर्ग": ("chicken",),
+    "मटन": ("mutton", "rogan josh"),
+    "अंडा": ("egg",),
+    "चावल": ("rice",),
+    "झींगा": ("prawn",),
+    "मछली": ("fish",),
+    "पनीर": ("paneer",),
+    "बिरयानी": ("biryani",),
 }
 
 

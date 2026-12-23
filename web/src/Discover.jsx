@@ -1,15 +1,11 @@
 import { useEffect, useState } from 'react'
 import { api } from './api.js'
-import { photoKey } from './photos.js'
-import { USUAL_PROMPT, chipsFrom, distinctPicks, slotTitle, usualSummary } from './discover.js'
+import { photoFor } from './art.js'
+import { USUAL_PROMPT, chipsFrom, distinctPicks, slotTitle, usualSummary, weatherLine } from './discover.js'
 import { SUGGESTIONS, USUAL } from './fixtures.js'
 
 // Shown on an empty chat. Each part hides itself if its endpoint isn't there yet or fails:
 // the chat must never be blocked by a nice-to-have. `?demo=1` shows contract fixtures.
-// built by Vite; node tests never import this file
-const PHOTOS = import.meta.glob('./assets/food/*.webp', { eager: true, import: 'default' })
-const photoFor = (name) => PHOTOS[`./assets/food/${photoKey(name)}.webp`]
-
 const ICONS = [
   [/biryani|rice|pulao/i, '🍛'], [/pizza/i, '🍕'], [/burger/i, '🍔'], [/noodle|chow|pasta/i, '🍜'],
   [/dosa|idli|uttapam|roti|naan|paratha|wrap|roll/i, '🫓'], [/chai|coffee|lassi|juice|shake/i, '🥤'],
@@ -50,6 +46,7 @@ export default function Discover({ token, onPick, onStartGroup, only }) {
       {only !== 'usual' && chips.length > 0 && (
         <section aria-label="Suggestions">
           <h2>🔥 {slotTitle(sugg)}</h2>
+          {weatherLine(sugg) && <p className="muted">{weatherLine(sugg)}</p>}
           <div className="picks">
             {distinctPicks(sugg).map(({ r, dish }) => {
               const prompt = dish ? `Order ${dish.name} from ${r.name}` : `Show me the menu at ${r.name}`
@@ -66,7 +63,7 @@ export default function Discover({ token, onPick, onStartGroup, only }) {
               )
             })}
           </div>
-          {sugg.notes?.length > 0 && <p className="muted">{sugg.notes[0]}</p>}
+          {sugg.notes?.filter((n) => !n.startsWith('It\'s raining')).slice(0, 1).map((n) => <p key={n} className="muted">{n}</p>)}
         </section>
       )}
       {only !== 'usual' && <p><button onClick={onStartGroup}>👥 Start a group order</button></p>}

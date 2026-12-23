@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { api, ApiError, streamSSE } from './api.js'
+import { photoFor } from './art.js'
 import { GROUP, GROUP_CART } from './fixtures.js'
 import {
   canPreview,
@@ -60,7 +61,7 @@ function Menu({ code, token, group, onChanged, onError }) {
           {restaurants.map((r) => (
             <button key={r.id} className="chip" onClick={() => setPick(r.id)}>
               <strong>{r.name}</strong>
-              <span className="muted">{r.cuisine} · {r.eta_minutes} min</span>
+              <span className="muted">{r.cuisine} · ★ {r.rating} · {r.eta_minutes} min</span>
             </button>
           ))}
         </div>
@@ -75,7 +76,8 @@ function Menu({ code, token, group, onChanged, onError }) {
           const q = myQty(group, d.id)
           return (
             <li key={d.id}>
-              <span>{d.name} <span className="muted">{rupee(d.price)} · spice {d.spice_level}</span></span>
+              <span className="thumb" aria-hidden="true">{photoFor(d.name) ? <img src={photoFor(d.name)} alt="" /> : '🍽️'}</span>
+              <span className="dish">{d.name}<span className="muted">{rupee(d.price)} · spice {d.spice_level}</span></span>
               <span className="qty">
                 {q > 0 && <button disabled={busy} onClick={() => setQty(d, q - 1)} aria-label={`One less ${d.name}`}>−</button>}
                 {q > 0 && <strong>{q}</strong>}
@@ -221,16 +223,20 @@ export default function Group({ code, token, onBack }) {
   }
 
   return (
-    <div className="shell group">
+    <div className="group">
       <header>
-        <h1>Group order</h1>
-        <button onClick={onBack}>Back to Genie</button>
+        <div className="brand">
+          <img src="/logo.png" alt="" width="40" height="40" />
+          <h1>Group order</h1>
+        </div>
+        <button onClick={onBack}>← Back to Genie</button>
       </header>
-      <main className="chat">
+      <main>
         {(s.error || notice) && <p className="note error" role="alert">{s.error || notice}</p>}
         {!g && !s.error && <p className="muted">Opening the group…</p>}
         {g && (
           <>
+            <section className="panel">
             <p><strong>{statusLine(s.closed ? { status: s.closed.status } : g)}</strong>
               {g.restaurant_name ? ` · ${g.restaurant_name}` : ' · no restaurant yet'}
               {` · organised by ${g.owner_name}`}</p>
@@ -238,11 +244,12 @@ export default function Group({ code, token, onBack }) {
               <input readOnly value={link} aria-label="Share link" onFocus={(e) => e.target.select()} />
               <button onClick={copy}>{copied ? 'Copied' : 'Copy link'}</button>
             </div>
+            </section>
             <ul className="members">
               {memberRows(g).map((m) => (
-                <li key={m.member_no}>
+                <li key={m.member_no} className="panel">
                   <strong>{m.name}{m.is_owner ? ' (organiser)' : ''}</strong>
-                  <span className="muted"> · {rupee(m.subtotal)}</span>
+                  <span className="share-due">share {rupee(m.subtotal)}</span>
                   <ul>
                     {m.lines.map((l) => (
                       <li key={l.dish_id}>

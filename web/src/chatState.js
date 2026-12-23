@@ -6,6 +6,7 @@ export const initialState = {
   messages: [], // { id, role: 'user'|'assistant'|'note', text, trace: [], preview: null }
   cart: null,
   order: null, // { order_id, total, eta_minutes }
+  restored: false, // reloaded from history and nothing typed since (voice must not auto-send)
   busy: false,
 }
 
@@ -43,11 +44,12 @@ export function reduce(state, action) {
     case 'reset':
       return { ...initialState }
     case 'load':
-      return { ...state, conversationId: action.conversationId, messages: action.messages }
+      return { ...state, conversationId: action.conversationId, messages: action.messages, restored: true }
     case 'send': // a typed message, or the Confirm click (no text of its own)
       return {
         ...state,
         busy: true,
+        restored: action.text ? false : state.restored,
         messages: [
           ...state.messages,
           ...(action.text ? [{ id: nid(), role: 'user', text: action.text }] : []),
@@ -57,7 +59,7 @@ export function reduce(state, action) {
     case 'event':
       return onEvent(state, action.event, action.data)
     case 'failed':
-      return { ...state, busy: false, messages: [...state.messages, { id: nid(), role: 'note', text: action.message }] }
+      return { ...state, busy: false, messages: [...state.messages, { id: nid(), role: 'note', text: action.message, error: true }] }
     default:
       return state
   }

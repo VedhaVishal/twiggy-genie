@@ -39,3 +39,25 @@ def eaten_at(dish_name: str, slot: str) -> bool:
     """Sizes and variants ("(Large)", "(Combo)") are the same dish."""
     slots = MEALS.get(_SIZE.sub("", dish_name).strip())
     return slots is None or slot in slots
+
+
+# What sits well in the weather (D78). Also opinion; it only reorders, never hides.
+_WARM = frozenset(
+    {
+        "Aloo Paratha", "Chole Bhature", "Egg Biryani", "Hyderabadi Chicken Biryani",
+        "Medu Vada", "Millet Khichdi", "Mutton Biryani", "Paneer Biryani", "Pav Bhaji",
+        "Rogan Josh", "Vada Pav", "Veg Dum Biryani", "Veg Hakka Noodles", "Gulab Jamun",
+    }
+)  # fmt: skip
+_LIGHT = frozenset(
+    {
+        "Fruit Custard", "Lemon Rice", "Paneer Tikka Salad", "Quinoa Salad", "Rasmalai",
+        "Sprouts Chaat",
+    }
+)  # fmt: skip
+
+
+def suits_weather(dish_name: str, mood: str | None) -> bool:
+    """mood: "warm" (rain or cool), "light" (hot day) or None."""
+    table = {"warm": _WARM, "light": _LIGHT}.get(mood or "", frozenset())
+    return _SIZE.sub("", dish_name).strip() in table

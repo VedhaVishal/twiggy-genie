@@ -1,3 +1,4 @@
+import { weatherLine } from './discover.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { chipsFrom, slotTitle, usualSummary, USUAL_PROMPT } from './discover.js'
@@ -80,4 +81,11 @@ test('member rows attach each member their own lines', () => {
   assert.equal(statusLine(GROUP), 'Open')
   assert.equal(statusLine({ status: 'PLACED' }), 'Order placed')
   assert.deepEqual(memberRows(null), [])
+})
+
+test('the weather line says what the weather did, and is empty without weather', () => {
+  assert.match(weatherLine({ weather: { temp_c: 27.6, raining: true } }), /28°C, raining/)
+  assert.match(weatherLine({ weather: { temp_c: 36, raining: false } }), /lighter/)
+  assert.match(weatherLine({ weather: { temp_c: 18, raining: false } }), /hot food/)
+  assert.equal(weatherLine({ weather: null }), '')
 })
