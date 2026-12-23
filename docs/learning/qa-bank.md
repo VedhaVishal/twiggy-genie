@@ -123,3 +123,5 @@ Three things. The tools were sent with `strict: true`, which rejects the number 
 **Q: How do you interrupt Genie while it talks?** A second recogniser listens only for stop words while it reads, plus a Stop button. Full talk-over needs echo cancellation the browser's speech API doesn't give (D82).
 
 **Q: The transcript is wrong. What do you do?** A small model call fixes mishearings using nearby names, before anything is shown; code drops the fix if it changes a number, veg or non veg, cancel or a yes (D81).
+
+**Q: What happens when the user says yes?** Code checks the gate (the latest preview, a plain yes, the amount for a big order) and calls `place_order` itself. No model is involved unless the order is refused, when the model explains why (D84).

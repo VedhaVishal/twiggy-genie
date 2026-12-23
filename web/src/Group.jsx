@@ -75,6 +75,7 @@ function Menu({ code, token, group, onChanged, onError }) {
   }
   return (
     <section aria-label="Menu">
+      {!group.restaurant_id && <button className="link" onClick={() => { setPick(null); setDishes([]) }}>← Other restaurants</button>}
       <h3>{group.restaurant_name || 'Menu'}</h3>
       <ul className="menu">
         {dishes.filter((d) => d.safe_for_you !== false).map((d) => {
@@ -234,7 +235,7 @@ export default function Group({ code, token, onBack }) {
           <img src="/logo.png" alt="" width="40" height="40" />
           <h1>Group order</h1>
         </div>
-        <button onClick={onBack}>← Back to Genie</button>
+        <button className="primary" onClick={onBack}>⌂ Home</button>
       </header>
       <main>
         {(s.error || notice) && <p className="note error" role="alert">{s.error || notice}</p>}

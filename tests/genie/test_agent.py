@@ -135,7 +135,7 @@ async def test_place_order_without_a_yes_is_blocked_in_code():
     assert "order_placed" not in names(ev)
 
 
-async def test_yes_after_preview_places_the_order_without_the_high_value_ack():
+async def test_yes_after_preview_places_the_order_in_code_without_the_ack():
     rows = [
         {
             "id": 1,
@@ -144,15 +144,15 @@ async def test_yes_after_preview_places_the_order_without_the_high_value_ack():
             "pending_confirmation_id": "cnf_1",
         },
     ]
-    client = FakeClient(
-        Resp(use("t1", "place_order", confirmation_id="cnf_1", high_value_ack=True)),
-        Resp(text("Placed!")),
-    )
+    client = FakeClient()  # no scripted reply: a model call would fail the test
     mcp = FakeMcp({"place_order": ok({"order_id": "o1", "total": 250, "eta_minutes": 25})})
-    agent, _ = mk(client, mcp, store=MemStore(rows))
+    agent, store = mk(client, mcp, store=MemStore(rows))
     ev = await run(agent, "Yes!")
-    assert ("order_placed", {"order_id": "o1", "total": 250, "eta_minutes": 25}) in ev
+    assert client.requests == []
+    assert names(ev) == ["tool_call", "order_placed", "tool_result", "token", "done"]
     assert mcp.calls == [("place_order", {"confirmation_id": "cnf_1", "high_value_ack": False})]
+    assert "Order o1 is placed: ₹250" in ev[-2][1]["text"]
+    assert [r["role"] for r in store.rows[-3:]] == ["assistant", "user", "assistant"]
 
 
 def _high_rows():
@@ -168,18 +168,12 @@ def _high_rows():
 
 
 async def test_high_value_plain_yes_asks_for_the_amount_and_never_calls_the_server():
-    client = FakeClient(
-        Resp(use("t1", "place_order", confirmation_id="cnf_1")), Resp(text("Amount?"))
-    )
-    mcp = FakeMcp({"place_order": ok({"order_id": "o1"})})
-    agent, store = mk(client, mcp, store=MemStore(_high_rows()))
+    client, mcp = FakeClient(), FakeMcp({"place_order": ok({"order_id": "o1"})})
+    agent, _ = mk(client, mcp, store=MemStore(_high_rows()))
     ev = await run(agent, "yes")
-    assert mcp.calls == []
-    stored = [
-        r for r in store.rows if r["content"] and r["content"][0].get("type") == "tool_result"
-    ]
-    assert "₹2450" in stored[-1]["content"][0]["content"]
+    assert mcp.calls == [] and client.requests == []
     assert "guardrail" in names(ev)
+    assert "₹2450" in next(d["text"] for n, d in ev if n == "token")
 
 
 async def test_high_value_yes_with_the_amount_sends_the_ack():
@@ -213,13 +207,35 @@ async def test_confirm_button_can_carry_the_ack():
     assert mcp.calls[0][1]["high_value_ack"] is True
 
 
-async def test_stale_confirmation_id_is_blocked_even_after_yes():
+async def test_the_model_cannot_place_an_older_preview():
     rows = [{"id": 1, "role": "assistant", "content": [], "pending_confirmation_id": "cnf_new"}]
     client = FakeClient(Resp(use("t1", "place_order", confirmation_id="cnf_old")), Resp(text("no")))
     mcp = FakeMcp({"place_order": ok({})})
     agent, _ = mk(client, mcp, store=MemStore(rows))
-    await run(agent, "yes")
+    await run(agent, "what about the other one")
     assert mcp.calls == []
+
+
+async def test_a_refused_order_goes_to_the_model_to_explain():
+    rows = [{"id": 1, "role": "assistant", "content": [], "pending_confirmation_id": "cnf_1"}]
+    client = FakeClient(Resp(text("The cart changed. Shall I preview it again?")))
+    mcp = FakeMcp({"place_order": refused("CART_CHANGED", "The cart changed.")})
+    agent, _ = mk(client, mcp, store=MemStore(rows))
+    ev = await run(agent, "yes")
+    assert len(mcp.calls) == 1 and len(client.requests) == 1
+    assert "CART_CHANGED" in json.dumps(client.requests[0]["messages"])
+    assert ev[-1][1]["tool_calls"] == 1 and "order_placed" not in names(ev)
+
+
+async def test_no_answer_from_the_order_service_is_never_retried():
+    rows = [{"id": 1, "role": "assistant", "content": [], "pending_confirmation_id": "cnf_1"}]
+    client, mcp = FakeClient(), FakeMcp({"place_order": UNAVAILABLE})
+    agent, _ = mk(client, mcp, store=MemStore(rows))
+    ev = await run(agent, "yes")
+    assert len(mcp.calls) == 1 and client.requests == []
+    assert "Check My Orders" in next(d["text"] for n, d in ev if n == "token").replace(
+        "check", "Check"
+    )
 
 
 async def test_tool_call_cap_ends_with_a_tool_free_final_call():

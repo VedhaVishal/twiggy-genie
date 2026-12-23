@@ -12,7 +12,6 @@ evals on their machine (D41). The public deployment needs the `api` backend.
 import contextlib
 import json
 import os
-import re
 import shutil
 import tempfile
 import time
@@ -25,6 +24,9 @@ from app.genie.agent import (
     Spend,
     Store,
     UserCtx,
+    _first_reply_after,
+    amount_reply,
+    declined_reply,
     result_events,
     summarize,
 )
@@ -130,31 +132,6 @@ def write_mcp_config(url: str, token: str) -> str:
     return path
 
 
-_ROMAN_HINDI = {"nahi", "nahin", "ruko", "ruk", "mat", "karo", "abhi", "rehne", "na"}
-
-
-def _hinglish(text: str) -> bool:
-    """Roman-script Hindi words or any Devanagari: reply in kind."""
-    words = set(re.findall(r"\w+", text.casefold()))
-    return bool(words & _ROMAN_HINDI) or any("ऀ" <= ch <= "ॿ" for ch in text)
-
-
-def _first_reply_after(rows: list[dict], preview_id: str) -> bool:
-    """True when the newest user text row is the first human reply after that preview."""
-    seen = False
-    replies = 0
-    for r in sorted(rows, key=lambda r: r["id"]):
-        if r.get("pending_confirmation_id") == preview_id:
-            seen, replies = True, 0
-        elif seen and r["role"] == "user":
-            blocks = r["content"] if isinstance(r["content"], list) else []
-            if any(b.get("type") == "text" for b in blocks) and not any(
-                b.get("type") == "tool_result" for b in blocks
-            ):
-                replies += 1
-    return seen and replies == 1
-
-
 def _j(value) -> str:
     return json.dumps(value, ensure_ascii=False)
 
@@ -226,11 +203,7 @@ class CliAgent:
                 return
             if decision.needs_amount is not None:
                 yield "guardrail", {"code": AWAITING, "message": decision.reason}
-                reply = (
-                    f"This order is ₹{decision.needs_amount}, which needs a second "
-                    f'confirmation. Reply "yes ₹{decision.needs_amount}" to place it, '
-                    "or tell me what to change."
-                )
+                reply = amount_reply(decision.needs_amount)
                 yield "token", {"text": reply}
                 await self._store_text(conversation_id, reply, 0.0)
                 yield "done", self._done(turn_id, 0, 0.0, t0, {})
@@ -239,11 +212,7 @@ class CliAgent:
             if message is not None and is_negative(message) and _first_reply_after(rows, latest):
                 # A bare "nahi / ruko / no" to a fresh preview: nothing to order, nothing to ask
                 # the model. Answer in the user's language (D34: only a yes places an order).
-                reply = (
-                    "Theek hai, order nahi kiya. Kya badalna hai batao."
-                    if _hinglish(message)
-                    else "Okay, I haven't ordered anything. What would you like to change?"
-                )
+                reply = declined_reply(message)
                 yield "token", {"text": reply}
                 await self._store_text(conversation_id, reply, 0.0)
                 yield "done", self._done(turn_id, 0, 0.0, t0, {})
@@ -434,7 +403,13 @@ class CliAgent:
             "assistant",
             blocks or [{"type": "text", "text": ""}],
             is_clarifying=asked,
-            usage=self._row_usage(usage),
+            usage=self._row_usage(
+                {
+                    **usage,
+                    "turn_id": turn_id,
+                    "steps": [{"step": "turn", "ms": int((time.monotonic() - t0) * 1000)}],
+                }
+            ),
         )
         done = self._done(turn_id, mapper.tool_calls, usage["cost_usd"], t0, usage)
         yield "done", {**done, "message_id": row["id"] if row else None}

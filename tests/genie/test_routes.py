@@ -18,7 +18,7 @@ from app.genie.runtime import Runtime, Session, get_runtime, resolve_mcp_url
 from app.genie.settings import GenieSettings
 from app.routes import chat
 
-from .fakes import FakeClient, FakeMcp, MemSpend, MemStore, Resp, text
+from .fakes import FakeClient, FakeMcp, MemSpend, MemStore, Resp, ok, text
 
 CID = "11111111-1111-1111-1111-111111111111"
 OTHER = "22222222-2222-2222-2222-222222222222"
@@ -61,8 +61,9 @@ class FakeSqlStore(MemStore):
 
 
 class FakeRuntime(Runtime):
-    def __init__(self, store, client):
+    def __init__(self, store, client, mcp=None):
         self.fstore, self.fclient = store, client
+        self.fmcp = mcp or FakeMcp({})
         self.opened = self.closed = 0
 
     @asynccontextmanager
@@ -78,7 +79,7 @@ class FakeRuntime(Runtime):
         try:
             agent = Agent(
                 self.fclient,
-                FakeMcp({}),
+                self.fmcp,
                 self.fstore,
                 MemSpend(),
                 GenieSettings(),
@@ -225,12 +226,14 @@ async def test_bad_conversation_id_or_empty_message_is_rejected(client_for):
 async def test_confirm_button_runs_a_turn_as_a_yes(client_for):
     rows = [{"id": 1, "role": "assistant", "content": [], "pending_confirmation_id": "cnf_1"}]
     store = FakeSqlStore(rows=rows)
-    rt = FakeRuntime(store, FakeClient(Resp(text("Done."))))
+    mcp = FakeMcp({"place_order": ok({"order_id": "o1", "total": 250, "eta_minutes": 25})})
+    rt = FakeRuntime(store, FakeClient(), mcp)
     body = {"conversation_id": CID, "confirmation_id": "cnf_1", "high_value_ack": True}
     async with await client_for(rt) as c:
         r = await c.post("/api/chat/confirm", json=body, headers=HDR)
     assert r.status_code == 200 and parse(r.text)[-1][0] == "done"
     assert store.rows[1]["content"] == [{"type": "text", "text": "yes"}]
+    assert mcp.calls == [("place_order", {"confirmation_id": "cnf_1", "high_value_ack": True})]
 
 
 async def test_missing_token_is_refused_by_the_route(client_for):

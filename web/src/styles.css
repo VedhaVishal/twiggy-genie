@@ -262,4 +262,5 @@ aside > * { flex-shrink: 0; }
 .group .dish .muted { font-size: 0.85rem; }
 .group header .brand { order: 0; }
 .group header > button { order: 1; margin-left: auto; }
+.group > header { position: sticky; top: 0; z-index: 5; } /* Home stays in reach on a long menu */
 .panel.hot .lines button.remove { width: auto; margin: 0 0 0 8px; padding: 0 7px; border-radius: 999px; font-size: 0.75rem; }

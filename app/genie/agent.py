@@ -14,6 +14,7 @@ import asyncio
 import contextlib
 import importlib
 import json
+import re
 import time
 import uuid
 from collections.abc import AsyncIterator
@@ -24,12 +25,12 @@ from typing import Any, Protocol
 import anthropic
 
 from app.genie.check import mismatch
-from app.genie.gate import AWAITING, _human_text, check_place_order
+from app.genie.gate import AWAITING, _human_text, check_place_order, is_negative
 from app.genie.mcp_client import McpTools, McpUnavailable, ToolResult, to_anthropic_tools
 from app.genie.policy import may_ask_clarifying_question, script_note
 from app.genie.redact import redact
 from app.genie.settings import PRICES, GenieSettings
-from app.genie.timing import lap
+from app.genie.timing import begin, lap, steps
 
 PROMPT_PATH = Path(__file__).with_name("prompt.md")
 CART_TOOLS = {"add_to_cart", "update_cart_item", "view_cart"}
@@ -109,6 +110,13 @@ class UserCtx:
 @dataclass
 class _Turn:
     usage: Usage = field(default_factory=Usage)
+    turn_id: str = ""
+    answered: bool = False  # replied without the model (D84)
+    started: float = field(default_factory=time.monotonic)
+
+    def elapsed_ms(self) -> int:
+        return int((time.monotonic() - self.started) * 1000)
+
     tool_calls: int = 0
     pending_id: str | None = None
     placed: bool = False
@@ -264,6 +272,54 @@ def _err(code: str, message: str, details: dict | None = None) -> ToolResult:
     )
 
 
+_ROMAN_HINDI = {"nahi", "nahin", "ruko", "ruk", "mat", "karo", "abhi", "rehne", "na"}
+
+
+def _hinglish(text: str) -> bool:
+    """Roman-script Hindi words or any Devanagari: reply in kind."""
+    words = set(re.findall(r"\w+", text.casefold()))
+    return bool(words & _ROMAN_HINDI) or any("ऀ" <= ch <= "ॿ" for ch in text)
+
+
+def _first_reply_after(rows: list[dict], preview_id: str) -> bool:
+    """True when the newest user text row is the first human reply after that preview."""
+    seen = False
+    replies = 0
+    for r in sorted(rows, key=lambda r: r["id"]):
+        if r.get("pending_confirmation_id") == preview_id:
+            seen, replies = True, 0
+        elif seen and r["role"] == "user":
+            blocks = r["content"] if isinstance(r["content"], list) else []
+            if any(b.get("type") == "text" for b in blocks) and not any(
+                b.get("type") == "tool_result" for b in blocks
+            ):
+                replies += 1
+    return seen and replies == 1
+
+
+def amount_reply(amount: int) -> str:
+    return (
+        f"This order is ₹{amount}, which needs a second confirmation. "
+        f'Reply "yes ₹{amount}" to place it, or tell me what to change.'
+    )
+
+
+def declined_reply(message: str) -> str:
+    if _hinglish(message):
+        return "Theek hai, order nahi kiya. Kya badalna hai batao."
+    return "Okay, I haven't ordered anything. What would you like to change?"
+
+
+def placed_reply(payload: dict, message: str | None) -> str:
+    order, total, eta = payload.get("order_id"), payload.get("total"), payload.get("eta_minutes")
+    if message and _hinglish(message):
+        return f"Ho gaya! Order {order} place ho gaya: ₹{total}, lagbhag {eta} minute mein."
+    return f"Done! Order {order} is placed: ₹{total}, arriving in about {eta} minutes."
+
+
+UNKNOWN_REPLY = "I couldn't confirm the order. Please check My Orders before trying again."
+
+
 class Agent:
     def __init__(
         self,
@@ -291,14 +347,23 @@ class Agent:
     ) -> AsyncIterator[tuple[str, dict]]:
         """One user turn. A typed message, or a Confirm click (equivalent to "yes", D34)."""
         t0 = time.monotonic()
+        begin()
         turn = _Turn(deadline=t0 + self.cfg.turn_deadline_s, model=self.model)
-        turn_id = turn_id or uuid.uuid4().hex[:12]
+        turn_id = turn.turn_id = turn_id or uuid.uuid4().hex[:12]
         button_id, button_ack = confirm_button or (None, False)
         text = redact(message) if message is not None else "yes"
         await self.store.append(conversation_id, "user", [{"type": "text", "text": text}])
-        tools = to_anthropic_tools(await self.mcp.list_tools())
-
         rows = await self.store.load(conversation_id)
+        # D84: the gate's answers need no model. A yes places the order here, in code.
+        async for ev in self._code_path(conversation_id, rows, message, confirm_button, turn):
+            yield ev
+        if turn.answered:
+            lap("turn", t0, tools=turn.tool_calls, model="code")
+            yield "done", self._done_data(turn_id, turn, t0)
+            return
+        if turn.tool_calls:  # a refused order: the model reads the result and explains
+            rows = await self.store.load(conversation_id)
+        tools = to_anthropic_tools(await self.mcp.list_tools())
         extra_system = None if may_ask_clarifying_question(rows) else NO_MORE_QUESTIONS
         corrected = False
         note = script_note(message, voice)
@@ -394,23 +459,96 @@ class Agent:
             await self.store.append(conversation_id, "user", results)
             rows = await self.store.load(conversation_id)
 
-        u = turn.usage
         lap("turn", t0, tools=turn.tool_calls, model=turn.model)
+        yield "done", self._done_data(turn_id, turn, t0)
+
+    def _done_data(self, turn_id: str, turn: _Turn, t0: float) -> dict:
+        u = turn.usage
+        return {
+            "turn_id": turn_id,
+            "message_id": turn.message_id,
+            "usage": {
+                "input_tokens": u.input_tokens,
+                "output_tokens": u.output_tokens,
+                "cache_read_tokens": u.cache_read_tokens,
+                "cost_usd": round(u.cost_usd, 6),
+            },
+            "tool_calls": turn.tool_calls,
+            "latency_ms": int((time.monotonic() - t0) * 1000),
+        }
+
+    async def _code_path(self, cid: str, rows: list[dict], message, confirm_button, turn: _Turn):
+        """What the gate alone can answer. Sets `turn.answered` when no model call is needed."""
+        latest = next(
+            (
+                r["pending_confirmation_id"]
+                for r in reversed(rows)
+                if r.get("pending_confirmation_id")
+            ),
+            None,
+        )
+        if not latest:
+            return
+        button_id, button_ack = confirm_button or (None, False)
+        decision = check_place_order(latest, rows, button_id, button_ack)
+        if decision.allowed:
+            async for ev in self._place(cid, latest, decision.high_value_ack, message, turn):
+                yield ev
+            return
+        if decision.needs_amount is not None:
+            yield "guardrail", {"code": AWAITING, "message": decision.reason}
+            reply = amount_reply(decision.needs_amount)
+        elif message is not None and is_negative(message) and _first_reply_after(rows, latest):
+            reply = declined_reply(message)
+        else:
+            return
+        yield "token", {"text": reply}
+        await self._say(cid, reply, turn)
+
+    async def _place(self, cid: str, confirmation_id: str, ack: bool, message, turn: _Turn):
+        call_id = f"code_{uuid.uuid4().hex[:8]}"
+        args = {"confirmation_id": confirmation_id, "high_value_ack": ack}
+        turn.tool_calls += 1
+        yield "tool_call", {"call_id": call_id, "name": "place_order", "input": args}
+        started = time.monotonic()
+        try:
+            res = await self.mcp.call_tool("place_order", args)
+        except McpUnavailable:  # outcome unknown: never retried automatically (D37)
+            turn.unknown = True
+            res = _err("ORDER_OUTCOME_UNKNOWN", "The ordering service didn't answer.")
+        lap("tool", started, name="place_order", ok=res.ok)
+        for ev in result_events("place_order", res):
+            yield ev
         yield (
-            "done",
+            "tool_result",
             {
-                "turn_id": turn_id,
-                "message_id": turn.message_id,
-                "usage": {
-                    "input_tokens": u.input_tokens,
-                    "output_tokens": u.output_tokens,
-                    "cache_read_tokens": u.cache_read_tokens,
-                    "cost_usd": round(u.cost_usd, 6),
-                },
-                "tool_calls": turn.tool_calls,
-                "latency_ms": int((time.monotonic() - t0) * 1000),
+                "call_id": call_id,
+                "name": "place_order",
+                "ok": res.ok,
+                "summary": summarize("place_order", res),
+                **({} if res.ok else {"error_code": res.payload["error"]["code"]}),
             },
         )
+        use = {"type": "tool_use", "id": call_id, "name": "place_order", "input": args}
+        await self.store.append(cid, "assistant", [use])
+        result = {
+            "type": "tool_result",
+            "tool_use_id": call_id,
+            "content": json.dumps(for_model(res.payload), ensure_ascii=False),
+            **({} if res.ok else {"is_error": True}),
+        }
+        await self.store.append(cid, "user", [result])
+        if not res.ok and not turn.unknown:
+            return  # the model explains why and offers a fresh preview
+        turn.placed = res.ok
+        reply = placed_reply(res.payload, message) if res.ok else UNKNOWN_REPLY
+        yield "token", {"text": reply}
+        await self._say(cid, reply, turn)
+
+    async def _say(self, cid: str, reply: str, turn: _Turn) -> None:
+        turn.model = "code"
+        await self._store_assistant(cid, [{"type": "text", "text": reply}], turn, False)
+        turn.answered = True
 
     async def _store_assistant(self, cid: str, blocks: list[dict], turn: _Turn, clarifying: bool):
         u = turn.usage
@@ -427,6 +565,9 @@ class Agent:
                 "output_tokens": u.output_tokens,
                 "cache_read_tokens": u.cache_read_tokens,
                 "cost_usd": round(u.cost_usd, 6),
+                # so far in this turn: the last reply row has them all
+                "steps": [*steps(), {"step": "turn", "ms": turn.elapsed_ms()}],
+                "turn_id": turn.turn_id,
             },
         )
         turn.pending_id = None  # a preview flags only the row that carried it
