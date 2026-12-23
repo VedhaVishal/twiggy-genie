@@ -14,6 +14,12 @@ if sys.platform == "win32":
 
 
 @pytest.fixture(autouse=True)
+def _any_hour(monkeypatch):
+    """Opening hours (D79) are off in tests, so results don't depend on when they run."""
+    monkeypatch.setenv("ENFORCE_HOURS", "0")
+
+
+@pytest.fixture(autouse=True)
 def _no_request_limits():
     """The login, signup and /mcp limits are off in tests; the tests for them turn one on."""
     from app import auth

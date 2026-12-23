@@ -43,6 +43,7 @@ export default function Discover({ token, onPick, onStartGroup, only }) {
           <button className="primary" onClick={() => onPick(USUAL_PROMPT)}>Order my usual</button>
         </section>
       )}
+      {only !== 'usual' && chips.length === 0 && sugg?.notes?.[0] && <p className="panel">{sugg.notes[0]}</p>}
       {only !== 'usual' && chips.length > 0 && (
         <section aria-label="Suggestions">
           <h2>🔥 {slotTitle(sugg)}</h2>

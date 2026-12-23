@@ -22,6 +22,7 @@ from app import models as m
 from app.config import settings
 from app.errors import TwiggyError
 from app.guardrails import sanitize_description
+from app.hours import closed_message, open_now
 from app.services import (
     DISH_COLS,
     HIGH_VALUE_INSTRUCTIONS,
@@ -123,7 +124,8 @@ async def _rows(conn: Conn, group_id: str) -> list[dict[str, Any]]:
         await conn.execute(
             f"""
             SELECT gi.adder_id::text AS adder_id, gi.qty, gi.unit_price, {DISH_COLS},
-                   r.name AS r_name, r.is_open, r.lat, r.lng, gm.member_no, u.display_name
+                   r.name AS r_name, r.is_open, r.open_hours, r.lat, r.lng,
+                   gm.member_no, u.display_name
             FROM group_cart_items gi
             JOIN dishes d ON d.id = gi.dish_id
             JOIN restaurants r ON r.id = d.restaurant_id
@@ -258,10 +260,10 @@ async def _check_orderable(conn: Conn, owner: m.UserCtx, rows: list[dict[str, An
     (profiles can change after adding), plus the open check."""
     if not rows:
         raise TwiggyError("CART_EMPTY", "The group cart is empty.")
-    if not rows[0]["is_open"]:
+    if not open_now(rows[0], test=owner.is_test):
         raise TwiggyError(
             "RESTAURANT_CLOSED",
-            f"{rows[0]['r_name']} is closed and isn't taking orders.",
+            closed_message(rows[0]["r_name"], rows[0]),
             {"restaurant_id": rows[0]["restaurant_id"]},
         )
     # The caller here is always the owner, so the owner's own rules are "yours".
@@ -380,7 +382,7 @@ async def add_to_group(conn: Conn, user: m.UserCtx, q: m.AddToCartInput) -> m.Ad
         )
     row = await (
         await conn.execute(
-            f"""SELECT {DISH_COLS}, r.name AS r_name, r.is_open
+            f"""SELECT {DISH_COLS}, r.name AS r_name, r.is_open, r.open_hours
                 FROM dishes d JOIN restaurants r ON r.id = d.restaurant_id WHERE d.id = %s""",
             (q.dish_id,),
         )
@@ -394,10 +396,10 @@ async def add_to_group(conn: Conn, user: m.UserCtx, q: m.AddToCartInput) -> m.Ad
                 "DISH_NOT_FOUND", f"Dish {q.dish_id} not found.", {"dish_id": q.dish_id}
             )
         dish = _dish(row)
-        if not row["is_open"]:
+        if not open_now(row, test=user.is_test):
             raise TwiggyError(
                 "RESTAURANT_CLOSED",
-                f"{row['r_name']} is closed and isn't taking orders.",
+                closed_message(row["r_name"], row),
                 {"restaurant_id": dish.restaurant_id},
             )
         _check_line(user, await _owner(conn, g), dish)

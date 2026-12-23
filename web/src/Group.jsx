@@ -21,12 +21,16 @@ function Menu({ code, token, group, onChanged, onError }) {
   const [pick, setPick] = useState(null)
   const [dishes, setDishes] = useState([])
   const [busy, setBusy] = useState(false)
+  const [closed, setClosed] = useState('')
   const rid = group.restaurant_id || pick
 
   // An empty group has no restaurant yet: the first member to add a dish fixes it.
   useEffect(() => {
     if (group.restaurant_id) return
-    api('/api/restaurants?limit=10', { token }).then((r) => setRestaurants(r.restaurants || [])).catch(() => {})
+    api('/api/restaurants?limit=10', { token }).then((r) => {
+      setRestaurants(r.restaurants || [])
+      if (!r.restaurants?.length) setClosed(r.note || 'No restaurant can take orders right now.')
+    }).catch(() => {})
   }, [group.restaurant_id, token])
 
   useEffect(() => {
@@ -57,6 +61,7 @@ function Menu({ code, token, group, onChanged, onError }) {
       <section aria-label="Pick a restaurant">
         <h3>Pick a restaurant</h3>
         <p className="muted">The first dish added decides the restaurant for everyone.</p>
+        {closed && <p className="warn">{closed}</p>}
         <div className="chips">
           {restaurants.map((r) => (
             <button key={r.id} className="chip" onClick={() => setPick(r.id)}>

@@ -158,7 +158,8 @@ TOOLS: dict[str, ToolSpec] = {
         m.SuggestOutput,
         "suggest.suggest_for_now",
         "Suggest restaurants for the current meal time (server clock, IST), from the same safe, "
-        "open, nearby set as search_restaurants. Time, listed hours and weather only rank; "
+        "nearby set as search_restaurants. Only restaurants open now are listed; time and weather "
+        "rank them; "
         "`why` is a fixed server summary and notes explain gaps. Use it for 'what should I eat "
         "now'; then add_to_cart and preview_order as normal.",
         True,

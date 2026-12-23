@@ -10,6 +10,7 @@ from typing import Any
 
 from app import models as m
 from app.geo import eta_minutes
+from app.hours import open_now
 from app.services import DISH_COLS, Conn, _dish, _distance_km, _summary, _violations
 
 HISTORY_ORDERS = 50
@@ -55,7 +56,7 @@ async def get_my_usual(conn: Conn, user: m.UserCtx) -> m.UsualOutput:
         await conn.execute(
             f"""
             SELECT r.id AS r_id, r.name AS r_name, r.cuisine, r.rating AS r_rating, r.city,
-                   r.is_open, r.lat, r.lng, {DISH_COLS}
+                   r.is_open, r.open_hours, r.lat, r.lng, {DISH_COLS}
             FROM restaurants r JOIN dishes d ON d.restaurant_id = r.id
             WHERE r.id = ANY(%s)
             """,
@@ -69,7 +70,8 @@ async def get_my_usual(conn: Conn, user: m.UserCtx) -> m.UsualOutput:
         r = restaurants.setdefault(
             row["r_id"],
             {"id": row["r_id"], "name": row["r_name"], "cuisine": row["cuisine"],
-             "rating": float(row["r_rating"]), "city": row["city"], "is_open": row["is_open"],
+             "rating": float(row["r_rating"]), "city": row["city"],
+             "is_open": open_now(row, test=user.is_test),
              "lat": row["lat"], "lng": row["lng"], "safe_prep": []},
         )  # fmt: skip
         d = _dish(row)

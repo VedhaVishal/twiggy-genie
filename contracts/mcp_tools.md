@@ -22,7 +22,7 @@ These come from the token owner's profile and **cannot be turned off by any para
 
 - **Diet (D13):** veg allows `veg` only; jain needs `veg` **and** `jain_friendly`; eggetarian allows `veg` or `egg`; nonveg allows anything.
 - **Allergens (D12):** a dish is unsafe if its allergens overlap the user's. An egg allergy also blocks `veg_type=egg`. If the profile has an allergen we can't verify, every add is refused with `UNVERIFIABLE_ALLERGEN`.
-- **Closed restaurants (D19):** a restaurant with `is_open=false` can't be added to the cart, previewed or ordered from.
+- **Closed restaurants (D79, replaces D19):** a restaurant is open only when `is_open` is true and the IST time is inside its `open_hours`. A closed one is left out of search and can't be added to the cart, previewed or ordered from (`RESTAURANT_CLOSED`). Accounts from `/api/eval/token` follow `is_open` alone (D80). `ENFORCE_HOURS=0` turns the clock check off for everyone.
 - **Untrusted text (D14):** a restaurant description is returned only as `untrusted_description` (patterns removed) with `description_flagged`.
 
 ## Shared types
@@ -126,7 +126,7 @@ Output: `{ based_on_orders, dishes: [{ dish: DishSummary, restaurant_id, restaur
 Input: `limit` (default 5, max 10). The time is the server's clock; clients can't set it.
 Output: `{ slot, ist_time, restaurants: [{ id, name, cuisine, rating, is_open, open_hours, open_now_by_hours, eta_minutes, distance_km, untrusted_description, description_flagged, why, suggested_dishes: DishSummary[≤3] }], weather: { temp_c, raining, code }|null, notes: string[] }`
 - IST is fixed UTC+05:30. Slots: `breakfast` 06-11, `lunch` 11-15, `snacks` 15-19, `dinner` 19-23, `late_night` 23-06.
-- Candidates are exactly `search_restaurants`' set (open, user's city, within the radius, at least one safe dish). Slot, listed hours and weather only rank; they never hide a restaurant (D46).
+- Candidates are exactly `search_restaurants`' set (open, user's city, within the radius, at least one safe dish), so only places open now (D79). Slot and weather only rank them (D46).
 - Score = `rating × 10 − eta_minutes × 0.3`, +5 if the cuisine fits the slot (breakfast: South Indian, Healthy; lunch: North Indian, South Indian, Biryani, Chinese; snacks: Street Food, Desserts, Chinese; dinner: North Indian, Biryani, Chinese, Seafood), +8 if its listed hours cover now. Raining: the ETA weight doubles. 33 °C or more: +3 for Desserts and Healthy.
 - `why` is a fixed server template (e.g. "Lunch pick · 4.5★ · 28 min · open now"), never model text. `suggested_dishes` are the restaurant's top-rated safe dishes.
 - `notes` says plainly when no nearby restaurant lists hours covering now (e.g. "No restaurant near you lists late-night hours; showing the best open ones"), and when weather was skipped. Weather: Open-Meteo, 1.5 s timeout, skipped on failure (D47).

@@ -17,7 +17,10 @@ export default function Browse({ token, onPick }) {
 
   useEffect(() => {
     api('/api/restaurants?limit=20', { token })
-      .then((r) => setRows(r.restaurants))
+      .then((r) => {
+        setRows(r.restaurants)
+        if (!r.restaurants.length && r.note) setNote(r.note)
+      })
       .catch((e) => setNote(e.message))
   }, [token])
 
@@ -38,7 +41,7 @@ export default function Browse({ token, onPick }) {
         <input placeholder="Filter" aria-label="Filter restaurants" value={filter} onChange={(e) => setFilter(e.target.value)} />
       </div>
       {note && <p className="warn">{note}</p>}
-      {rows && shown.length === 0 && <p className="muted">Nothing matches.</p>}
+      {rows && shown.length === 0 && !note && <p className="muted">Nothing matches.</p>}
       <ul>
         {shown.map((r) => (
           <li key={r.id}>

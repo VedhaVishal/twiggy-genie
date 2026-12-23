@@ -39,6 +39,14 @@ def profile_of(user: m.UserCtx) -> dict[str, Any]:
     }
 
 
+async def closed_now(conn: Any, user: m.UserCtx) -> str | None:
+    """Set only when nothing near the user is open, so Genie says so before asking anything."""
+    found = await services.search_restaurants(conn, user, m.SearchInput(limit=1))
+    if found.restaurants or "closed right now" not in (found.note or ""):
+        return None
+    return found.note
+
+
 async def cart_summary(conn: Any, user: m.UserCtx) -> dict[str, Any] | None:
     """What is already in the cart, so the model never stacks a new request on it blindly."""
     cart = (await services.view_cart(conn, user)).cart
@@ -94,6 +102,8 @@ class Runtime:
             profile = {**profile_of(user), **prefs.model_dump()}
             profile["recent_orders"] = await preferences.recent_orders(conn, user.id)
             profile["cart"] = await cart_summary(conn, user)
+            if note := await closed_now(conn, user):
+                profile["closed_now"] = note
             ctx = UserCtx(user.id, profile, is_eval=await store.is_eval(user.id))
             url = resolve_mcp_url(os.environ.get("MCP_URL"), base_url, settings.mcp_url)
             spend = SqlSpend(conn, self.cfg)

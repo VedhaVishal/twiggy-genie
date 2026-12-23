@@ -2,21 +2,21 @@
 
 The candidates are exactly search_restaurants' set (open, the user's city, within the radius,
 at least one dish safe for the profile), so every guardrail holds. The IST meal slot, the
-listed hours and the weather only RANK; they never hide a restaurant (D46, D19: only is_open
-closes one). Weather comes from Open-Meteo (keyless) with a 1.5 s timeout and a 15-minute
+listed hours and the weather only RANK here (D46); search already leaves out closed places (D79
+see app/hours.py). Weather comes from Open-Meteo (keyless) with a 1.5 s timeout and a 15-minute
 cache, and is skipped on any failure (D47).
 """
 
 import time
-from datetime import UTC, datetime, timedelta, timezone
+from datetime import datetime
 
 import httpx
 
+from app import hours as clock
 from app import models as m
+from app.hours import IST, _minutes, hours_cover
 from app.meals import eaten_at, suits_weather
 from app.services import Conn, _dish, _summary, _violations, search_restaurants
-
-IST = timezone(timedelta(hours=5, minutes=30), "IST")  # fixed offset: India has no DST
 
 # (slot, start hour inclusive, end hour exclusive); late_night wraps midnight.
 SLOTS: tuple[tuple[m.MealSlot, int, int], ...] = (
@@ -55,21 +55,6 @@ def meal_slot(hour: int) -> m.MealSlot:
         if start <= hour < end:
             return slot
     return "late_night"  # 23:00-06:00
-
-
-def _minutes(hhmm: str) -> int:
-    h, mm = hhmm.split(":")
-    return int(h) * 60 + int(mm)
-
-
-def hours_cover(open_hours: str, at: datetime) -> bool:
-    """'10:00-23:00' or '18:00-02:00' (wraps midnight) contains the IST time `at`."""
-    try:
-        start, end = (_minutes(p.strip()) for p in open_hours.split("-"))
-    except ValueError:
-        return False  # unparseable hours: no bonus, never a filter
-    now = at.hour * 60 + at.minute
-    return start <= now < end if start < end else now >= start or now < end
 
 
 def crosses_midnight(open_hours: str) -> bool:
@@ -144,9 +129,9 @@ async def suggest_for_now(
     conn: Conn, user: m.UserCtx, q: m.SuggestInput, now: datetime | None = None
 ) -> m.SuggestOutput:
     """`now` is for tests only; the tool and the route always use the server clock."""
-    local = (now or datetime.now(UTC)).astimezone(IST)
+    local = (now or clock.now_ist()).astimezone(IST)
     slot = meal_slot(local.hour)
-    found = await search_restaurants(conn, user, m.SearchInput(limit=20))
+    found = await search_restaurants(conn, user, m.SearchInput(limit=20), local)
     hours = {
         r["id"]: r["open_hours"]
         for r in await (
@@ -200,7 +185,9 @@ async def suggest_for_now(
 
     notes: list[str] = []
     if not scored:
-        notes.append("Nothing near you has a dish that's safe for your profile right now.")
+        closed = found.note if found.note and "closed right now" in found.note else None
+        fallback = "Nothing near you has a dish that's safe for your profile right now."
+        notes.append(closed or fallback)
     elif not any(s.open_now_by_hours for _, s in scored):
         if slot == "late_night" and not any(crosses_midnight(h) for h in hours.values()):
             notes.append(

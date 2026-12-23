@@ -29,6 +29,7 @@ class UserCtx(BaseModel):
     lat: float
     lng: float
     delivery_label: str
+    is_test: bool = False  # from /api/eval/token: opening hours don't apply (D80)
 
 
 class Dish(BaseModel):

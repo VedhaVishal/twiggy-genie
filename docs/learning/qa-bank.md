@@ -115,3 +115,7 @@ Three things. The tools were sent with `strict: true`, which rejects the number 
 **Q: How does group ordering stay safe?** Each dish is checked against the adder's and the organiser's diet and allergies; only the organiser previews and confirms, and any later change voids the preview (D45).
 
 **Q: How do time and weather change suggestions?** The IST meal slot and listed hours rank restaurants, each dish has mealtimes, and rain, cold or heat reorder the dishes. Nothing is hidden, and if the weather service fails the rest still works (D46, D47, D78).
+
+**Q: When is a restaurant closed?** When `is_open` is false, or the IST time is outside its `open_hours`. The check is code, in search, add, preview and place. No cache: the hours come with the row (D79). Price band is a rough cost level: the dataset README says 1 to 4, the data only has 1 to 3 (average dish about ₹214, ₹302, ₹328). Genie doesn't filter or rank by it.
+
+**Q: Why do test-token accounts ignore opening hours?** The dataset's rule is `is_open`, and tests must give the same result at 3 AM as at noon. Real accounts follow the hours. It is written in the README, not hidden (D80).

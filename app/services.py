@@ -23,6 +23,7 @@ from app import models as m
 from app.config import settings
 from app.errors import TwiggyError
 from app.geo import eta_minutes, haversine_km
+from app.hours import closed_message, open_now
 
 log = logging.getLogger(__name__)
 
@@ -156,7 +157,9 @@ def _names_dish(query: str | None, dish_name: str) -> bool:
     return bool(query) and all(_word_in(w, dish_name.lower()) for w in query.lower().split())
 
 
-async def search_restaurants(conn: Conn, user: m.UserCtx, q: m.SearchInput) -> m.SearchOutput:
+async def search_restaurants(
+    conn: Conn, user: m.UserCtx, q: m.SearchInput, now: datetime | None = None
+) -> m.SearchOutput:
     """City + radius + profile guardrails + filters (D16, D11). Only search uses the radius (D33).
 
     One city has 20 restaurants and 500 dishes, so filtering happens in Python over one
@@ -166,7 +169,7 @@ async def search_restaurants(conn: Conn, user: m.UserCtx, q: m.SearchInput) -> m
         await conn.execute(
             f"""
             SELECT r.id AS r_id, r.name AS r_name, r.cuisine, r.rating AS r_rating, r.price_band,
-                   r.is_open, r.lat, r.lng, r.description_safe, r.description_flagged,
+                   r.is_open, r.open_hours, r.lat, r.lng, r.description_safe, r.description_flagged,
                    {DISH_COLS}
             FROM restaurants r JOIN dishes d ON d.restaurant_id = r.id
             WHERE r.city = %s
@@ -183,7 +186,9 @@ async def search_restaurants(conn: Conn, user: m.UserCtx, q: m.SearchInput) -> m
             {
                 "id": row["r_id"], "name": row["r_name"], "cuisine": row["cuisine"],
                 "rating": float(row["r_rating"]), "price_band": row["price_band"],
-                "is_open": row["is_open"], "lat": row["lat"], "lng": row["lng"],
+                "is_open": open_now(row, now, test=user.is_test),
+                "lat": row["lat"], "lng": row["lng"],
+                "open_hours": row["open_hours"], "listed": row["is_open"],
                 "description_safe": row["description_safe"],
                 "description_flagged": row["description_flagged"], "dishes": [],
             },
@@ -196,8 +201,11 @@ async def search_restaurants(conn: Conn, user: m.UserCtx, q: m.SearchInput) -> m
     blocked = False  # a dish passed every filter and only the profile removed it
     hits: list[tuple[tuple, m.RestaurantHit]] = []
     dish_named = False  # some hit's dish name alone matches the query, not just its cuisine
+    opens: set[str] = set()  # opening times of nearby places that are closed only by the clock
     for r in by_restaurant.values():
-        if not r["is_open"] and not q.include_closed:
+        # Closed only by the clock: still filtered, so the note can say what opens later.
+        later = not r["is_open"] and r["listed"] and not q.include_closed
+        if not r["is_open"] and not later and not q.include_closed:
             continue
         if q.cuisine and q.cuisine.strip().lower() not in r["cuisine"].lower():
             continue
@@ -222,11 +230,14 @@ async def search_restaurants(conn: Conn, user: m.UserCtx, q: m.SearchInput) -> m
             if text and not _matches_query(text, r, d.name):
                 continue
             if _violations(user, d):
-                blocked = True
+                blocked = blocked or not later
                 continue  # profile guardrails can't be turned off by any parameter
             matching.append((d, eta))
         if not matching:
             continue  # a restaurant with no safe, matching dish is left out
+        if later:
+            opens.add(r["open_hours"].partition("-")[0])
+            continue
         dish_named = dish_named or any(_names_dish(text, d.name) for d, _ in matching)
         # D10: the profile budget is a soft cap, so dishes within it rank first.
         matching.sort(key=lambda de: (budget is not None and de[0].price > budget,
@@ -276,6 +287,10 @@ async def search_restaurants(conn: Conn, user: m.UserCtx, q: m.SearchInput) -> m
             note = await _served_elsewhere_note(conn, user, text)
     if not hits and blocked and note is None:
         note = "Matching dishes are near you, but your diet or allergy settings rule them out."
+    if not hits and opens and note is None:
+        note = (
+            f"Matching places near you are closed right now; the first opens at {min(opens)} IST."
+        )
     return m.SearchOutput(
         restaurants=[h for _, h in hits[: q.limit]],
         applied_profile_filters={
@@ -320,7 +335,9 @@ def _why_not_listed(user: m.UserCtx, q: m.SearchInput, r: dict[str, Any]) -> str
     label = f"{r['name']} ({r['id']})"
     by_id = f'You can still open its menu by id: get_menu("{r["id"]}").'
     if not r["is_open"] and not q.include_closed:
-        return f"{label} is closed right now."
+        if not r["listed"]:
+            return f"{label} is closed right now."
+        return closed_message(label, {**r, "is_open": True})
     dist = _distance_km(user, r)
     if dist > settings.delivery_radius_km:
         km = settings.delivery_radius_km
@@ -372,7 +389,7 @@ async def get_menu(conn: Conn, user: m.UserCtx, q: m.GetMenuInput) -> m.MenuOutp
             name=r["name"],
             cuisine=r["cuisine"],
             rating=float(r["rating"]),
-            is_open=r["is_open"],
+            is_open=open_now(r, test=user.is_test),
             open_hours=r["open_hours"],
             eta_minutes=eta_minutes(min(d.prep_minutes for d in safe), _distance_km(user, r)),
             untrusted_description=r["description_safe"],
@@ -408,7 +425,7 @@ async def _cart_rows(conn: Conn, user_id: str) -> list[dict[str, Any]]:
         await conn.execute(
             f"""
             SELECT ci.qty, ci.unit_price, {DISH_COLS},
-                   r.name AS r_name, r.is_open, r.lat, r.lng
+                   r.name AS r_name, r.is_open, r.open_hours, r.lat, r.lng
             FROM cart_items ci
             JOIN dishes d ON d.id = ci.dish_id
             JOIN restaurants r ON r.id = d.restaurant_id
@@ -459,7 +476,7 @@ async def view_cart(conn: Conn, user: m.UserCtx, q: m.ViewCartInput | None = Non
 
 
 async def add_to_cart(conn: Conn, user: m.UserCtx, q: m.AddToCartInput) -> m.AddToCartOutput:
-    """Checks, in order: dish exists, restaurant open (D19), guardrails (D12, D13),
+    """Checks, in order: dish exists, restaurant open (D79), guardrails (D12, D13),
     one restaurant per cart (D31), quantity. Works at any distance (D33)."""
     if q.group_code:
         from app import groups
@@ -467,7 +484,7 @@ async def add_to_cart(conn: Conn, user: m.UserCtx, q: m.AddToCartInput) -> m.Add
         return await groups.add_to_group(conn, user, q)
     row = await (
         await conn.execute(
-            f"""SELECT {DISH_COLS}, r.name AS r_name, r.is_open
+            f"""SELECT {DISH_COLS}, r.name AS r_name, r.is_open, r.open_hours
                 FROM dishes d JOIN restaurants r ON r.id = d.restaurant_id WHERE d.id = %s""",
             (q.dish_id,),
         )
@@ -475,10 +492,10 @@ async def add_to_cart(conn: Conn, user: m.UserCtx, q: m.AddToCartInput) -> m.Add
     if row is None:
         raise TwiggyError("DISH_NOT_FOUND", f"Dish {q.dish_id} not found.", {"dish_id": q.dish_id})
     dish = _dish(row)
-    if not row["is_open"]:
+    if not open_now(row, test=user.is_test):
         raise TwiggyError(
             "RESTAURANT_CLOSED",
-            f"{row['r_name']} is closed and isn't taking orders.",
+            closed_message(row["r_name"], row),
             {"restaurant_id": dish.restaurant_id},
         )
     if reasons := _violations(user, dish):
@@ -571,10 +588,10 @@ def _check_orderable(user: m.UserCtx, rows: list[dict[str, Any]]) -> None:
     may have changed since the dish was added."""
     if not rows:
         raise TwiggyError("CART_EMPTY", "Your cart is empty.")
-    if not rows[0]["is_open"]:
+    if not open_now(rows[0], test=user.is_test):
         raise TwiggyError(
             "RESTAURANT_CLOSED",
-            f"{rows[0]['r_name']} is closed and isn't taking orders.",
+            closed_message(rows[0]["r_name"], rows[0]),
             {"restaurant_id": rows[0]["restaurant_id"]},
         )
     for row in rows:

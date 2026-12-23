@@ -26,8 +26,8 @@ CREATE TABLE restaurants (                -- seeded from restaurants.json; ids k
     lat                 DOUBLE PRECISION NOT NULL,
     lng                 DOUBLE PRECISION NOT NULL,
     rating              NUMERIC(2,1) NOT NULL,
-    open_hours          TEXT NOT NULL,    -- shown, not enforced (D19)
-    is_open             BOOLEAN NOT NULL, -- the only closed rule (D19)
+    open_hours          TEXT NOT NULL,    -- IST; enforced in app/hours.py (D79)
+    is_open             BOOLEAN NOT NULL, -- false = closed at any hour (D79)
     price_band          SMALLINT NOT NULL CHECK (price_band BETWEEN 1 AND 4)
 );
 CREATE INDEX ON restaurants (city);

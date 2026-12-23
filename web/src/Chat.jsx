@@ -78,7 +78,23 @@ function Preview({ p, onConfirm, onChange, busy }) {
   )
 }
 
-function CartPanel({ cart, token }) {
+function CartPanel({ cart, token, busy, onCart }) {
+  const [removing, setRemoving] = useState(null)
+  const [note, setNote] = useState('')
+
+  async function remove(dishId) {
+    setRemoving(dishId)
+    setNote('')
+    try {
+      const r = await api(`/api/cart/items/${dishId}`, { method: 'PATCH', token, body: { quantity: 0 } })
+      onCart(r.cart)
+    } catch (err) {
+      setNote(err.message || 'Could not remove that.')
+    } finally {
+      setRemoving(null)
+    }
+  }
+
   return (
     <section className="panel hot" aria-label="Your cart">
       <h2>🛒 Your cart</h2>
@@ -91,9 +107,16 @@ function CartPanel({ cart, token }) {
           <p className="muted">{cart.restaurant_name}</p>
           <ul className="lines">
             {cart.lines.map((l) => (
-              <li key={l.dish_id}><span>{l.qty} × {l.name}</span><span>{rupee(l.line_total)}</span></li>
+              <li key={l.dish_id}>
+                <span>{l.qty} × {l.name}</span>
+                <span>
+                  {rupee(l.line_total)}
+                  <button type="button" className="remove" disabled={busy || removing !== null} onClick={() => remove(l.dish_id)} aria-label={`Remove ${l.name}`} title="Remove">✕</button>
+                </span>
+              </li>
             ))}
           </ul>
+          {note && <p className="warn">{note}</p>}
           <p className="total"><strong>{rupee(cart.total)}</strong>{cart.eta_minutes ? ` · ${cart.eta_minutes} min` : ''}</p>
           {cart.over_budget && <p className="warn">Over your budget</p>}
           {cart.above_2000 && <p className="warn">Above ₹2,000</p>}
@@ -640,7 +663,9 @@ export default function Chat({ token, onSignOut, onOpenGroup }) {
         {state.order && tab !== 'favorites' && <OrderCard key={state.order.order_id} order={state.order} token={token} />}
         {tab === 'home' && (
           <>
-            {hasCart && <CartPanel cart={state.cart} token={token} />}
+            {hasCart && (
+              <CartPanel cart={state.cart} token={token} busy={state.busy} onCart={(cart) => dispatch({ type: 'event', event: 'cart_updated', data: { cart } })} />
+            )}
             {fresh && !hasCart && (
               <>
                 <section className="panel how" aria-label="How Twiggy works">

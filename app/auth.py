@@ -80,7 +80,7 @@ def _unauthorized() -> TwiggyError:
 
 USER_CTX_SQL = """
 SELECT u.id::text AS id, u.diet, u.allergens, u.unverifiable_allergens, u.default_budget,
-       u.city, l.lat, l.lng, l.name AS locality, u.address_line
+       u.city, l.lat, l.lng, l.name AS locality, u.address_line, u.is_eval
 FROM users u JOIN localities l ON l.id = u.locality_id
 WHERE u.id = %s
 """
@@ -107,6 +107,7 @@ async def load_user(conn: psycopg.AsyncConnection, user_id: str) -> UserCtx | No
         lat=row["lat"],
         lng=row["lng"],
         delivery_label=delivery_label(row),
+        is_test=row["is_eval"],
     )
 
 
