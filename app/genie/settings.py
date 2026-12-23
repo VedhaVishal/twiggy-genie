@@ -14,7 +14,7 @@ class GenieSettings:
     max_tool_calls_per_turn: int = int(os.environ.get("GENIE_MAX_TOOL_CALLS", "8"))  # D38
     chats_per_hour: int = int(os.environ.get("GENIE_CHATS_PER_HOUR", "20"))  # D38 (step 4)
     daily_cap_usd: float = float(os.environ.get("GENIE_DAILY_CAP_USD", "10"))  # D38 (public link)
-    eval_daily_cap_usd: float = float(os.environ.get("GENIE_EVAL_DAILY_CAP_USD", "25"))  # D38
+    eval_daily_cap_usd: float = float(os.environ.get("GENIE_EVAL_DAILY_CAP_USD", "2"))  # D38
     effort: str = os.environ.get("GENIE_EFFORT", "medium")  # D22, set explicitly
     max_tokens: int = int(os.environ.get("GENIE_MAX_TOKENS", "4096"))
     claude_bin: str = os.environ.get("GENIE_CLAUDE_BIN", "claude")  # D41 (cli backend)

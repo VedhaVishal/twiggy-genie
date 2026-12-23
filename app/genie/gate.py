@@ -20,6 +20,11 @@ AFFIRMATIVES = frozenset(
     {
         "yes",
         "yeah",
+        "yep",
+        "yes please",
+        "confirm order",
+        "place order",
+        "place the order",
         "confirm",
         "place it",
         "go ahead",
@@ -82,6 +87,7 @@ class GateDecision:
     reason: str  # "ok" or why it was blocked (goes into the guardrail event)
     high_value_ack: bool = False  # True only when the user confirmed the amount (D40)
     needs_amount: int | None = None  # set when a yes was given but the amount is missing/wrong
+    stale: bool = False  # the user says yes now, but answered this preview with something else
 
     @property
     def error_code(self) -> str | None:
@@ -185,22 +191,31 @@ def check_place_order(
         return GateDecision(False, "Confirm button was for a different preview")
     after = ordered[idx + 1 :]
     amount = _required_amount(after, latest)
-    # The first human reply after the preview decides; later ones don't rescue it.
-    for row in after:
-        text = _human_text(row)
-        if text is None:
-            continue
+    # The first human reply after the preview decides; later ones don't rescue it. The one
+    # exception: on a high-value order, a yes with a missing or wrong amount is an attempt, not
+    # an answer, so the reply after it is judged.
+    replies = [t for t in map(_human_text, after) if t is not None]
+    asked_amount = False
+    for text in replies:
         if amount is not None:
             if _yes_with_amount(text, amount):
                 return GateDecision(True, "ok", high_value_ack=True)
-            if is_affirmative(_NUMBER.sub(" ", text)):  # a yes with the wrong or no amount
-                return GateDecision(
-                    False,
-                    f"this order needs the amount confirmed: yes plus ₹{amount}",
-                    needs_amount=amount,
-                )
-            return GateDecision(False, "user's reply is not an explicit yes")
-        if is_affirmative(text):
+            if is_affirmative(_NUMBER.sub(" ", text)):
+                asked_amount = True
+                continue
+        elif is_affirmative(text):
             return GateDecision(True, "ok")
-        return GateDecision(False, "user's reply is not an explicit yes")
-    return GateDecision(False, "user has not replied since the preview")
+        break
+    else:
+        if asked_amount:
+            return GateDecision(
+                False,
+                f"this order needs the amount confirmed: yes plus ₹{amount}",
+                needs_amount=amount,
+            )
+        return GateDecision(False, "user has not replied since the preview")
+    return GateDecision(
+        False,
+        "user's reply is not an explicit yes",
+        stale=is_affirmative(_NUMBER.sub(" ", replies[-1])),
+    )

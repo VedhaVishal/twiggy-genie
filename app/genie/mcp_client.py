@@ -31,7 +31,8 @@ class McpTools(Protocol):
 def to_anthropic_tools(mcp_tools: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """MCP tool defs -> Claude tool defs. Sorted by name so the cached prefix is byte-stable.
 
-    strict=true needs closed objects, so every object schema gets additionalProperties:false.
+    Not `strict: true`: strict mode rejects minimum/maximum/exclusiveMinimum with a 400, and our
+    schemas use them. The server validates every argument anyway. Objects stay closed.
     """
     out = []
     for t in sorted(mcp_tools, key=lambda t: t["name"]):
@@ -40,7 +41,6 @@ def to_anthropic_tools(mcp_tools: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 "name": t["name"],
                 "description": t.get("description") or "",
                 "input_schema": _close_objects(t.get("input_schema") or {"type": "object"}),
-                "strict": True,
             }
         )
     return out

@@ -6,6 +6,7 @@ from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from pydantic import ValidationError
 from starlette.routing import Route
 
 from app import db
@@ -36,6 +37,17 @@ async def validation_error(_: Request, exc: RequestValidationError) -> JSONRespo
     fields = [
         {"loc": [str(p) for p in e.get("loc", ())], "msg": e.get("msg", "")} for e in exc.errors()
     ]
+    err = TwiggyError("VALIDATION", "Request failed validation.", {"errors": fields})
+    return JSONResponse(err.to_dict(), status_code=err.http_status)
+
+
+@app.exception_handler(ValidationError)
+async def input_error(request: Request, exc: ValidationError) -> JSONResponse:
+    """Routes that build a tool input from the path or query (e.g. an over-long id). A
+    ValidationError from anything else is our fault, so it stays a 500."""
+    if not exc.title.endswith(("Input", "In")):
+        return await unexpected_error(request, exc)
+    fields = [{"loc": [str(p) for p in e["loc"]], "msg": e["msg"]} for e in exc.errors()]
     err = TwiggyError("VALIDATION", "Request failed validation.", {"errors": fields})
     return JSONResponse(err.to_dict(), status_code=err.http_status)
 

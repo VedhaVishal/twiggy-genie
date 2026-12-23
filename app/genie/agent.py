@@ -27,6 +27,10 @@ from app.genie.settings import PRICES, GenieSettings
 
 PROMPT_PATH = Path(__file__).with_name("prompt.md")
 CART_TOOLS = {"add_to_cart", "update_cart_item", "view_cart"}
+REPREVIEW = (
+    "The user replied to the last preview with something other than a yes, so it can't be "
+    "used any more. Call preview_order again and ask them to confirm the new preview."
+)
 NO_MORE_QUESTIONS = (
     "You have already asked the user a clarifying question in this request. Do not ask another. "
     "Act on reasonable defaults and the user's profile, and show a preview."
@@ -174,6 +178,17 @@ def _rows_to_messages(rows: list[dict]) -> list[dict]:
     return [
         {"role": r["role"], "content": r["content"]} for r in sorted(rows, key=lambda r: r["id"])
     ]
+
+
+def _cache_last(messages: list[dict]) -> list[dict]:
+    """A cache breakpoint on the newest message, so the next call reads the history from cache
+    instead of paying for it again. Copies: the stored rows are never touched."""
+    if not messages:
+        return messages
+    *head, last = messages
+    *blocks, tail = last["content"]
+    content = [*blocks, {**tail, "cache_control": {"type": "ephemeral"}}]
+    return [*head, {**last, "content": content}]
 
 
 def _err(code: str, message: str, details: dict | None = None) -> ToolResult:
@@ -349,7 +364,7 @@ class Agent:
             {"type": "text", "text": self.prompt_text, "cache_control": {"type": "ephemeral"}},
             {"type": "text", "text": "User profile: " + json.dumps(user.profile, sort_keys=True)},
         ]
-        messages = _rows_to_messages(rows)
+        messages = _cache_last(_rows_to_messages(rows))
         if extra_system:
             messages.append({"role": "system", "content": extra_system})
         kwargs: dict[str, Any] = {
@@ -358,7 +373,13 @@ class Agent:
             "system": system,
             "tools": tools,
             "tool_choice": {"type": "none"} if final else {"type": "auto"},
-            "thinking": {"type": "adaptive"},
+            # The clarify-cap message isn't stored and the profile can change mid-chat, so a
+            # past thinking block may fail Anthropic's prefix check: drop it, don't 400.
+            "thinking": {
+                "type": "adaptive",
+                "block_binding": {"prefix_mismatch_behavior": "drop_block"},
+            },
+            "extra_headers": {"anthropic-beta": "thinking-binding-controls-2026-08-01"},
             "output_config": {"effort": self.cfg.effort},
             "messages": messages,
         }
@@ -382,6 +403,8 @@ class Agent:
                         "total and the reason, and ask the user to reply 'yes' with "
                         f"₹{decision.needs_amount}."
                     )
+                elif decision.stale:
+                    msg = REPREVIEW
                 else:
                     msg = "Wait for the user's explicit yes to the latest preview."
                 yield _err(AWAITING, msg)

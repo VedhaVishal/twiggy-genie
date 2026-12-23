@@ -41,10 +41,10 @@ flowchart LR
 
 ## The order flow, and where each guarantee comes from
 
-1. **Search** (`search_restaurants`) drops every dish that violates the user's diet or allergens *before* any client filter runs. No parameter can turn the guardrails off; a restaurant with no safe dish disappears. ETA = prep + 5 min pickup + haversine distance at 20 km/h (D16); radius 8 km.
+1. **Search** (`search_restaurants`) drops every dish that violates the user's diet or allergens *before* any client filter runs. No parameter can turn the guardrails off; a restaurant with no safe dish disappears. ETA = prep + 5 min pickup + haversine distance at 20 km/h (D16); radius 12.5 km.
 2. **Add to cart** re-checks the dish against the profile, the restaurant's open flag and the single-restaurant rule. The model can't skip this.
 3. **Preview** (`preview_order`) computes the total, checks `max_total` (D11), flags high value (> ₹2,000 or over budget, D9) and stores a **confirmation row**: a 128-bit id, a SHA-256 hash of the exact cart and prices, and a 10-minute expiry.
-4. **The user says yes.** In outside clients, the tool descriptions tell the model to show the preview and ask. In Genie, the model *can't* place orders at all: code places it after the yes-gate passes (D34, D41).
+4. **The user says yes.** In outside clients, the tool descriptions tell the model to show the preview and ask. In Genie, the yes-gate decides: on the API backend (live) the model requests `place_order` and code allows or blocks it (D34); on the local CLI backend the model has no `place_order` and code places the order itself (D41).
 5. **Place** (`place_order`) inside one transaction: lock the cart → read-only checks (hash still matches, profile still allows every dish, restaurant still open, ack given if needed) → `redeem_confirmation` → insert the order.
 
 ### Why the confirmation id lives in code
@@ -65,7 +65,7 @@ No status column, no worker. `order_status(placed_at, now, prep, eta, sim_speed)
 1. **Sanitise at seed time.** Instruction-like sentences in restaurant descriptions are replaced with a marker, and the restaurant is flagged (`description_flagged`). Our first regex caught 6 of the 8 injections in the dataset, which is why this layer is not trusted alone.
 2. **Typed parameters.** No tool takes free text that can change state; descriptions are returned as `untrusted_description`.
 3. **The confirmation id.** Nothing is ordered without a preview the user saw, whatever the model believes.
-4. **Genie's structural gate.** Genie's model has no `place_order` tool; code places only after a human yes (D41).
+4. **Genie's yes-gate.** `place_order` reaches the server only after a human yes to the latest preview, whatever the model asks for (D34, D52).
 
 ## Genie: how it decides to ask versus act
 Acting is cheap, because nothing is ordered without a preview and a yes; asking always costs the user a turn. So the model acts whenever there's a food signal, and asks only when there's none ("something nice") or an edit points at nothing ("make it two" with an empty cart). Judging ambiguity is the model's job; **the limit is code's**: at most one clarifying question per request (preview to preview), counted in the `messages` table (D24). High-value orders need a typed yes containing the amount, or the Confirm button (D40).

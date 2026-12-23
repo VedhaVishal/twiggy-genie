@@ -4,7 +4,7 @@ import anthropic
 import httpx2
 import pytest
 
-from app.genie.agent import Agent, UserCtx, load_prompt
+from app.genie.agent import Agent, UserCtx, _cache_last, load_prompt
 from app.genie.mcp_client import parse_call_result, to_anthropic_tools
 from app.genie.settings import GenieSettings
 
@@ -98,11 +98,12 @@ async def test_request_shape_is_cache_friendly_and_strict():
     req = client.requests[0]
     assert req["model"] == "claude-sonnet-5-5"
     assert req["tool_choice"] == {"type": "auto"}
-    assert req["thinking"] == {"type": "adaptive"}
+    assert req["thinking"]["type"] == "adaptive"
     assert req["output_config"] == {"effort": "medium"}
     assert [t["name"] for t in req["tools"]] == ["a_tool", "z_tool"]
     assert all(
-        t["strict"] and t["input_schema"]["additionalProperties"] is False for t in req["tools"]
+        "strict" not in t and t["input_schema"]["additionalProperties"] is False
+        for t in req["tools"]
     )
     prompt_block, profile_block = req["system"]
     assert prompt_block["cache_control"] == {"type": "ephemeral"}
@@ -393,3 +394,29 @@ def test_to_anthropic_tools_closes_nested_objects():
     assert (
         s["additionalProperties"] is False and s["properties"]["x"]["additionalProperties"] is False
     )
+
+
+def test_cache_breakpoint_goes_on_a_copy_of_the_newest_message():
+    rows = [
+        {"role": "user", "content": [{"type": "text", "text": "hi"}]},
+        {"role": "assistant", "content": [{"type": "text", "text": "hello"}]},
+    ]
+    out = _cache_last(rows)
+    assert out[-1]["content"][-1]["cache_control"] == {"type": "ephemeral"}
+    assert "cache_control" not in rows[-1]["content"][-1] and out[0] is rows[0]
+
+
+async def test_yes_after_a_question_tells_the_model_to_preview_again():
+    client = FakeClient(
+        Resp(use("t1", "preview_order")),
+        Resp(text("Here it is.")),
+        Resp(text("It is mild.")),
+        Resp(use("t2", "place_order", confirmation_id="cnf_1")),
+        Resp(text("Previewing again.")),
+    )
+    mcp = FakeMcp({"preview_order": ok(PREVIEW), "place_order": ok({"order_id": "o1"})})
+    agent, store = mk(client, mcp)
+    for message in ("order", "is it spicy?", "yes"):
+        await run(agent, message)
+    assert [c[0] for c in mcp.calls] == ["preview_order"]
+    assert "Call preview_order again" in str(await store.load("c1"))

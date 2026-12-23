@@ -21,6 +21,7 @@ from app import auth
 from app import models as m
 from app.config import settings
 from app.errors import TwiggyError
+from app.guardrails import sanitize_description
 from app.services import (
     DISH_COLS,
     HIGH_VALUE_INSTRUCTIONS,
@@ -91,7 +92,14 @@ async def _members(conn: Conn, group_id: str) -> list[dict[str, Any]]:
 
 
 def _name(member: dict[str, Any]) -> str:
-    return member["display_name"] or f"Guest {member['member_no']}"
+    """A display name is another person's free text that reaches the model: one line only, and
+    anything that reads like an instruction is replaced (D14)."""
+    name = " ".join(
+        "".join(c if c.isprintable() else " " for c in member["display_name"] or "").split()
+    )
+    if not name or sanitize_description(name)[1]:
+        return f"Guest {member['member_no']}"
+    return name
 
 
 async def _require_member(conn: Conn, g: dict[str, Any], user: m.UserCtx) -> list[dict]:

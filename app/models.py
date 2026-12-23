@@ -83,9 +83,12 @@ class Cart(BaseModel):
 # --- tool inputs -------------------------------------------------------------------------
 
 
+MAX_ID, MAX_TEXT = 64, 200  # caps on free-text tool arguments
+
+
 class SearchInput(BaseModel):
-    query: str | None = None
-    cuisine: str | None = None
+    query: str | None = Field(None, max_length=MAX_TEXT)
+    cuisine: str | None = Field(None, max_length=MAX_TEXT)
     max_price: int | None = Field(None, gt=0, description="Per-dish price limit (D11)")
     min_rating: float | None = Field(None, ge=0, le=5)
     max_eta_minutes: int | None = Field(None, gt=0)
@@ -96,50 +99,58 @@ class SearchInput(BaseModel):
 
 
 class GetMenuInput(BaseModel):
-    restaurant_id: str
+    restaurant_id: str = Field(..., max_length=MAX_ID)
     include_unsafe: bool = False
 
 
 class AddToCartInput(BaseModel):
-    dish_id: str
+    dish_id: str = Field(..., max_length=MAX_ID)
     quantity: int = Field(1, ge=1, le=50)
     replace_cart: bool = Field(False, description="Not allowed with group_code")
-    group_code: str | None = Field(None, description="Act on this group cart (D43)")
+    group_code: str | None = Field(
+        None, max_length=MAX_ID, description="Act on this group cart (D43)"
+    )
 
 
 class UpdateCartItemInput(BaseModel):
-    dish_id: str
+    dish_id: str = Field(..., max_length=MAX_ID)
     quantity: int = Field(..., ge=0, le=50, description="0 removes the line")
-    group_code: str | None = Field(None, description="Act on this group cart (D43)")
+    group_code: str | None = Field(
+        None, max_length=MAX_ID, description="Act on this group cart (D43)"
+    )
     member_no: int | None = Field(
         None, ge=1, description="Group owner only: remove this member's line (quantity must be 0)"
     )
 
 
 class ViewCartInput(BaseModel):
-    group_code: str | None = Field(None, description="Act on this group cart (D43)")
+    group_code: str | None = Field(
+        None, max_length=MAX_ID, description="Act on this group cart (D43)"
+    )
 
 
 class PreviewInput(BaseModel):
     max_total: int | None = Field(None, gt=0, description="User's stated limit; enforced (D11)")
-    group_code: str | None = Field(None, description="Group owner only: preview the group cart")
+    group_code: str | None = Field(
+        None, max_length=MAX_ID, description="Group owner only: preview the group cart"
+    )
 
 
 class PlaceOrderInput(BaseModel):
-    confirmation_id: str
+    confirmation_id: str = Field(..., max_length=MAX_ID)
     high_value_ack: bool = False
 
 
 class TrackInput(BaseModel):
-    order_id: str | None = None
+    order_id: str | None = Field(None, max_length=MAX_ID)
 
 
 class CancelInput(BaseModel):
-    order_id: str
+    order_id: str = Field(..., max_length=MAX_ID)
 
 
 class JoinGroupInput(BaseModel):
-    code: str
+    code: str = Field(..., max_length=MAX_ID)
 
 
 class SuggestInput(BaseModel):

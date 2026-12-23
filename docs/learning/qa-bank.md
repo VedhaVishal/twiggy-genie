@@ -92,3 +92,10 @@ No. `jwt.decode` pins `algorithms=["HS256"]` and requires `exp`, `iat` and `sub`
 
 **Q. Could the web app ever answer an MCP client with an HTML page?**
 No. `/api/*` and `/mcp` have explicit routes that return the JSON 404, registered before the web build's fallback, and a test fails if anything is registered after the frontend.
+
+**Q. Who actually calls `place_order` in Genie?**
+On the live (API) path the model asks to call it, and `check_place_order` allows or blocks the call before it reaches `/mcp`; the model can't set `high_value_ack` itself. Only the local CLI path places it from code.
+
+**Q. What did you find when you stress-tested your own design?**
+Three things. The tools were sent with `strict: true`, which rejects the number limits in our schemas, so live chat would have failed on the first message; the evals had run on a different backend and never saw it. The yes-gate could get stuck: "yes", then "yes 2450", was refused because only the first reply counted (D52). And login had no rate limit (D54). Lesson: test the path that ships, not the one that is convenient.
+

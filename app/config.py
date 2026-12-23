@@ -26,11 +26,14 @@ class Settings:
     delivery_radius_km: float = float(os.environ.get("DELIVERY_RADIUS_KM", "12.5"))
     rider_kmph: float = 20.0  # D16
     pickup_buffer_minutes: int = 5  # D16
-    genie_model: str = os.environ.get("GENIE_MODEL", "claude-sonnet-5-5")  # D22
+    genie_model: str = os.environ.get("GENIE_MODEL", "claude-haiku-5-5")  # D22
     judge_model: str = os.environ.get("JUDGE_MODEL", "claude-haiku-5-5")  # D28
     mcp_url: str = os.environ.get("MCP_URL", "http://localhost:8000/mcp")  # D21
     # /api/eval/token limit per client IP (http_api.md); 0 turns it off (tests mint many tokens)
     rate_limit_per_min: int = int(os.environ.get("RATE_LIMIT_PER_MIN", "60"))
+    login_per_min: int = int(os.environ.get("LOGIN_PER_MIN", "10"))
+    signup_per_min: int = int(os.environ.get("SIGNUP_PER_MIN", "10"))
+    mcp_per_min: int = int(os.environ.get("MCP_PER_MIN", "120"))  # tool calls per user
     on_vercel: bool = bool(os.environ.get("VERCEL"))  # set by the Vercel runtime
     # Genie limits (D37, D38) live in app/genie/settings.py (GENIE_* env vars).
 

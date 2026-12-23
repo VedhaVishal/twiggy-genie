@@ -1,0 +1,16 @@
+# Lint and the tests that need no database. The database tests skip here because the
+# hackathon dataset isn't in the repo, so run the full suite locally before pushing.
+name: CI
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run pytest -q

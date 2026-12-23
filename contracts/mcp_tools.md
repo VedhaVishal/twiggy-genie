@@ -14,6 +14,8 @@ Also: `VALIDATION` (arguments fail the input schema; nothing ran) and `INTERNAL`
 
 Transport (2026-12-22): DNS-rebinding Host checks are off. That protection matters when a browser can reach a server with ambient credentials; `/mcp` accepts only an explicit `Authorization: Bearer` header, which browsers never attach on their own.
 
+Limits (2026-12-23): more than 120 tool calls a minute by one user gets a `RATE_LIMITED` tool error (counted per server instance). Text arguments are capped (ids and codes 64 characters, `query` and `cuisine` 200); longer ones get `VALIDATION`. Group members' display names are cleaned like descriptions: one that reads like an instruction shows as `Guest N`.
+
 ## Guardrails applied by the server, always
 
 These come from the token owner's profile and **cannot be turned off by any parameter**:

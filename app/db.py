@@ -10,6 +10,8 @@ from psycopg.rows import dict_row
 
 from app.config import settings
 
+CONNECT_TIMEOUT_S = 10
+
 
 async def connect(url: str | None = None) -> psycopg.AsyncConnection:
     """Open one connection; `url` overrides DATABASE_URL (scripts and tests use the test DB)."""
@@ -23,6 +25,9 @@ async def connect(url: str | None = None) -> psycopg.AsyncConnection:
         row_factory=dict_row,
         prepare_threshold=None,
         autocommit=True,
+        # Seconds; a dead database fails the request instead of hanging it. A statement timeout
+        # can't be set here: Neon's pooler rejects it as a startup option (set it on the role).
+        connect_timeout=CONNECT_TIMEOUT_S,
     )
 
 

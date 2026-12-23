@@ -19,7 +19,15 @@ import time
 import uuid
 from collections.abc import AsyncIterator
 
-from app.genie.agent import NO_MORE_QUESTIONS, Spend, Store, UserCtx, result_events, summarize
+from app.genie.agent import (
+    NO_MORE_QUESTIONS,
+    REPREVIEW,
+    Spend,
+    Store,
+    UserCtx,
+    result_events,
+    summarize,
+)
 from app.genie.cli_runner import CliTimeout, CliUnavailable, start, stream_lines
 from app.genie.cli_stream import Emit, Rows, StreamMapper, usage_of
 from app.genie.gate import AWAITING, check_place_order, is_negative
@@ -239,6 +247,8 @@ class CliAgent:
                 return
 
         # 2) The model path.
+        if latest and decision.stale:
+            text = f"{text}\n\n(System note: {REPREVIEW})"
         async for ev in self._think(conversation_id, user, rows, text, t0, turn_id):
             yield ev
 

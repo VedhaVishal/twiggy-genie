@@ -252,3 +252,29 @@ def test_no_preview_blocked():
 
 def test_stale_or_invented_id_blocked():
     assert not check_place_order("cnf_old", [preview(1), user(2, "yes")]).allowed
+
+
+def test_high_value_yes_then_yes_with_the_amount_is_allowed():
+    d = check_place_order(P, [*high_preview(1), user(3, "yes"), user(4, "yes 2450")])
+    assert d.allowed and d.high_value_ack
+
+
+def test_high_value_a_no_between_still_blocks():
+    rows = [*high_preview(1), user(3, "yes"), user(4, "no"), user(5, "yes 2450")]
+    assert not check_place_order(P, rows).allowed
+
+
+def test_a_question_then_yes_is_blocked_but_marked_stale():
+    d = check_place_order(P, [preview(1), user(2, "is it spicy?"), user(3, "yes")])
+    assert not d.allowed and d.stale
+    assert not check_place_order(P, [preview(1), user(2, "is it spicy?")]).stale
+
+
+@pytest.mark.parametrize("text", ["yes please", "Yep", "place the order"])
+def test_common_yes_phrases(text):
+    assert is_affirmative(text)
+
+
+@pytest.mark.parametrize("text", ["ok", "sure"])
+def test_acknowledgements_are_not_a_yes(text):
+    assert not is_affirmative(text)

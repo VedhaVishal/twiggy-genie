@@ -1,7 +1,6 @@
 """Twiggy MCP server (M3): stateless Streamable HTTP at /mcp. Owner: mcp.
 
-10 tools, 13 once core's group and suggest services exist (each is listed only when its
-service function resolves).
+13 tools (each is listed only when its service function resolves).
 
 Each tool: authenticate the bearer token -> app.auth.verify_token, then call the matching
 app.services (or app.usual, app.groups, app.suggest) function, then return
@@ -284,6 +283,9 @@ async def _call_tool(_ctx, params: t.CallToolRequestParams) -> t.CallToolResult:
     conn, user = _request.get()
     fn = _service(spec.service)
     try:
+        # A tool error, not an HTTP 429: Genie would read a transport failure during
+        # place_order as "outcome unknown".
+        auth.mcp_limiter.check(user.id)
         if spec.input is None:
             out = await fn(conn, user)
         else:
@@ -296,7 +298,9 @@ async def _call_tool(_ctx, params: t.CallToolRequestParams) -> t.CallToolResult:
                 )
             out = await fn(conn, user, q) if _takes_input(fn) else await fn(conn, user)
     except ValidationError as e:
-        details = {"errors": e.errors(include_url=False, include_context=False)}
+        # no input: an oversized argument must not be echoed back
+        errors = e.errors(include_url=False, include_context=False, include_input=False)
+        details = {"errors": errors}
         return _error(TwiggyError("VALIDATION", "Invalid tool arguments.", details))
     except TwiggyError as e:
         return _error(e)

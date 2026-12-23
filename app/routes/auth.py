@@ -133,7 +133,8 @@ async def eval_token(body: EvalTokenIn, request: Request, conn: Conn) -> dict[st
 
 
 @router.post("/auth/signup")
-async def signup(body: SignupIn, conn: Conn) -> dict[str, Any]:
+async def signup(body: SignupIn, request: Request, conn: Conn) -> dict[str, Any]:
+    auth.signup_limiter.check(auth.client_ip(request))
     await _check_locality(conn, body.locality_id, body.city)
     allergens, unverifiable = normalize_allergens(body.allergens)
     password_hash = await auth.hash_password_async(body.password)
@@ -159,7 +160,8 @@ async def signup(body: SignupIn, conn: Conn) -> dict[str, Any]:
 
 
 @router.post("/auth/login")
-async def login(body: LoginIn, conn: Conn) -> dict[str, Any]:
+async def login(body: LoginIn, request: Request, conn: Conn) -> dict[str, Any]:
+    auth.login_limiter.check(auth.client_ip(request))
     row = await (
         await conn.execute(
             "SELECT id::text AS id, password_hash FROM users WHERE email = %s", (body.email,)

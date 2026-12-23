@@ -25,6 +25,8 @@ Rate limit: 60 requests a minute per IP.
 
 The delivery label (`user.delivery_label`, stored on orders and returned as `preview_order.deliver_to`) is `"<address_line>, <locality>, <city>"`, e.g. `"12 MG Road, Koramangala, Bengaluru"`. Eval users have no address line: `"City Centre, Bengaluru"`.
 
+Signup and login are limited to 10 a minute per client IP (**429** `RATE_LIMITED`), counted per server instance.
+
 ## Commerce (M2), for the UI and tests
 
 The same service functions as the MCP tools, so guardrails behave identically.

@@ -181,6 +181,9 @@ class RateLimiter:
 
 
 eval_token_limiter = RateLimiter(settings.rate_limit_per_min)
+login_limiter = RateLimiter(settings.login_per_min)  # per IP: slows password guessing
+signup_limiter = RateLimiter(settings.signup_per_min)  # per IP: slows mass fake accounts
+mcp_limiter = RateLimiter(settings.mcp_per_min)  # per user: Genie calls /mcp from one address
 
 
 def client_ip(request: Request) -> str:
