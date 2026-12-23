@@ -31,7 +31,7 @@ from pydantic import BaseModel, ValidationError
 from starlette.responses import JSONResponse
 from starlette.types import Receive, Scope, Send
 
-from app import auth, db, services
+from app import auth, db, oauth, services
 from app import models as m
 from app.config import settings
 from app.errors import TwiggyError
@@ -342,7 +342,7 @@ _SECURITY = TransportSecuritySettings(enable_dns_rebinding_protection=False)
 
 def _unauthorized(message: str) -> JSONResponse:
     body = TwiggyError("UNAUTHORIZED", message).to_dict()
-    return JSONResponse(body, status_code=401, headers={"WWW-Authenticate": "Bearer"})
+    return JSONResponse(body, status_code=401, headers={"WWW-Authenticate": oauth.challenge()})
 
 
 class McpApp:
@@ -365,7 +365,9 @@ class McpApp:
         conn = await db.connect()
         try:
             try:
-                user = await auth.verify_token(conn, token.strip())
+                # An OAuth token is only accepted here, and only while OAuth is on (D85).
+                audience = oauth.resource() if settings.oauth_enabled else None
+                user = await auth.verify_token(conn, token.strip(), audience)
             except TwiggyError as e:
                 await _unauthorized(e.message)(scope, receive, send)
                 return

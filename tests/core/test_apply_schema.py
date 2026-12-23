@@ -116,6 +116,7 @@ async def test_reset_never_drops_a_table_outside_the_current_schema(scratch):
 
 def test_migration_tables_are_read_from_the_migration_files():
     added = ["chat_log", "order_audit", "user_preferences", "feedback"]
+    added += ["oauth_clients", "oauth_requests", "oauth_codes", "oauth_refresh_tokens"]  # 003
     assert [t for m in MIGS for t in table_names(m)] == GROUP_TABLES + added
 
 

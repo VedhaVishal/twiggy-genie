@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { store } from './api.js'
 import Auth from './Auth.jsx'
 import Chat from './Chat.jsx'
+import Connect from './Connect.jsx'
 import Group from './Group.jsx'
 import { codeFromPath } from './group.js'
 
@@ -30,6 +31,7 @@ export default function App() {
   }
 
   if (!token) return <Auth onToken={signIn} />
+  if (location.pathname === '/connect') return <Connect token={token} onSignOut={signOut} />
   if (code) return <Group code={code} token={token} onBack={leaveGroup} />
   return <Chat token={token} onSignOut={signOut} onOpenGroup={openGroup} />
 }

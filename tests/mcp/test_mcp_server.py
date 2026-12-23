@@ -71,7 +71,7 @@ def fakes(monkeypatch):
     async def connect():
         return FakeConn()
 
-    async def verify_token(conn, token):
+    async def verify_token(conn, token, audience=None):
         assert isinstance(conn, FakeConn)
         if token not in USERS:
             raise TwiggyError("UNAUTHORIZED", "Invalid or expired token.")

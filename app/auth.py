@@ -111,15 +111,21 @@ async def load_user(conn: psycopg.AsyncConnection, user_id: str) -> UserCtx | No
     )
 
 
-async def verify_token(conn, token: str) -> UserCtx:
-    """Decode the JWT, load the user, return UserCtx. Raises TwiggyError('UNAUTHORIZED')."""
+async def verify_token(conn, token: str, audience: str | None = None) -> UserCtx:
+    """Decode the JWT, load the user, return UserCtx. Raises TwiggyError('UNAUTHORIZED').
+
+    `audience` is what /mcp accepts from OAuth tokens (D85). A token with no `aud` is a
+    web or test token and works everywhere. A token with an `aud` works only where that exact
+    value is expected, so an outside app's token is refused by the REST API."""
     try:
         claims = jwt.decode(
             token,
             _secret(),
             algorithms=[ALGORITHM],  # pinned: rejects alg=none and algorithm-confusion tokens
-            options={"require": ["exp", "iat", "sub"]},
+            options={"require": ["exp", "iat", "sub"], "verify_aud": False},
         )
+        if "aud" in claims and (audience is None or claims["aud"] != audience):
+            raise _unauthorized()
         user_id = str(uuid.UUID(claims["sub"]))  # a non-UUID sub never reaches the SQL
     except (jwt.PyJWTError, ValueError, TypeError) as e:
         raise _unauthorized() from e

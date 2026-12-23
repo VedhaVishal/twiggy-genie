@@ -9,7 +9,8 @@ from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 from starlette.routing import Route
 
-from app import db
+from app import db, oauth
+from app.config import settings
 from app.errors import TwiggyError
 from app.mcp_server import mcp_app
 from app.routes import auth as auth_routes
@@ -82,13 +83,25 @@ async def health() -> JSONResponse:
     return JSONResponse({"ok": True, "db_ms": db_ms, "version": app.version})
 
 
+if settings.oauth_enabled:  # D85: Claude / ChatGPT sign-in; off unless switched on
+    oauth.install(app)
+
+
 # Frontend (step 9) --------------------------------------------------------------------------
 # MUST STAY THE LAST LINES OF THIS FILE. Starlette matches routes in registration order, so
 # every real route (REST here, T2's /mcp mount, T3's /api/chat) has to be registered above.
 # tests/core/test_frontend.py fails if anything is added after it.
 
 WEB_DIST = Path(__file__).resolve().parents[1] / "web" / "dist"
-API_PREFIX_GUARDS = ("/api/{rest:path}", "/mcp", "/mcp/{rest:path}")
+API_PREFIX_GUARDS = (
+    "/api/{rest:path}",
+    "/mcp",
+    "/mcp/{rest:path}",
+    "/.well-known/{rest:path}",  # OAuth paths must never answer with index.html
+    "/authorize",
+    "/token",
+    "/register",
+)
 _ALL_METHODS = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
 
 

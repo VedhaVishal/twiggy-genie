@@ -1,6 +1,8 @@
 """Settings read from environment variables. Owner: core."""
 
+import logging
 import os
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 from dotenv import load_dotenv
@@ -13,12 +15,25 @@ load_dotenv()
 CITIES = ("Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune")
 
 
+def _oauth_on(env: Mapping[str, str]) -> bool:
+    """On only with the switch and a usable address: a typo must not stop the whole server."""
+    if env.get("OAUTH_ENABLED", "") != "1":
+        return False
+    url = env.get("PUBLIC_URL", "")
+    if url.startswith(("https://", "http://localhost", "http://127.0.0.1")):
+        return True
+    logging.getLogger(__name__).error("OAuth stays off: PUBLIC_URL must be an https address")
+    return False
+
+
 @dataclass(frozen=True)
 class Settings:
     database_url: str = os.environ.get("DATABASE_URL", "")
     jwt_secret: str = os.environ.get("JWT_SECRET", "dev-only-secret-change-me")
     login_token_hours: int = int(os.environ.get("LOGIN_TOKEN_HOURS", "12"))
     eval_token_hours: int = int(os.environ.get("EVAL_TOKEN_HOURS", "24"))  # D4
+    public_url: str = os.environ.get("PUBLIC_URL", "")  # required for OAuth
+    oauth_enabled: bool = _oauth_on(os.environ)  # D85
     sim_speed: float = float(os.environ.get("SIM_SPEED", "6"))  # D36
     confirmation_ttl_minutes: int = 10  # D6
     high_value_threshold: int = 2000  # D9

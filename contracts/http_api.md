@@ -85,3 +85,11 @@ Guests joining a group get a token from the existing `POST /api/eval/token` (die
 - `DELETE /api/conversations` deletes all of the caller's chats: `{ deleted }` (D64).
 - `POST /api/feedback` `{ message_id, rating: 1 | -1 }`; **404** unless it is an assistant reply of the caller (D68).
 - `GET /api/preferences` and `DELETE /api/preferences/{item}`: `{ likes, dislikes }` (D67).
+
+## OAuth for MCP clients (D85, only when `OAUTH_ENABLED=1`)
+
+- `GET /.well-known/oauth-protected-resource[/mcp]`, `GET /.well-known/oauth-authorization-server`
+- `POST /register` (public clients, allowlisted redirect URIs), `GET|POST /authorize`, `POST /token` (form-encoded, OAuth errors)
+- `GET /api/oauth/request?request=` -> `{ app_name, redirect_host }` (user token)
+- `POST /api/oauth/decision { request, approve }` -> `{ redirect_to }` (user token)
+- Access tokens have `aud = <PUBLIC_URL>/mcp`; REST refuses any token with an `aud`.
