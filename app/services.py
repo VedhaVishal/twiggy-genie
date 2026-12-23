@@ -6,8 +6,10 @@ The connection is in autocommit mode (app/db.py): anything that must be atomic r
 """
 
 import difflib
+import functools
 import hashlib
 import json
+import logging
 import math
 import re
 import secrets
@@ -21,6 +23,8 @@ from app import models as m
 from app.config import settings
 from app.errors import TwiggyError
 from app.geo import eta_minutes, haversine_km
+
+log = logging.getLogger(__name__)
 
 Conn = psycopg.AsyncConnection
 
@@ -569,6 +573,39 @@ def _ack_reasons(user: m.UserCtx, total: int) -> list[str]:
     return reasons
 
 
+def _audited(action: str):
+    """Record every preview, place and cancel, whichever front door it came through (D62).
+    Writing the audit row must never change the outcome, so its own failure is only logged."""
+
+    def wrap(fn):
+        @functools.wraps(fn)
+        async def run(conn: Conn, user: m.UserCtx, q):
+            ref = getattr(q, "confirmation_id", None) or getattr(q, "order_id", None)
+            try:
+                out = await fn(conn, user, q)
+            except TwiggyError as e:
+                await _audit(conn, user.id, action, False, e.code, ref)
+                raise
+            done = getattr(out, "order_id", None) or getattr(out, "confirmation_id", None)
+            await _audit(conn, user.id, action, True, None, done or ref)
+            return out
+
+        return run
+
+    return wrap
+
+
+async def _audit(conn: Conn, user_id: str, action: str, ok: bool, code, ref) -> None:
+    try:
+        await conn.execute(
+            "INSERT INTO order_audit (user_id, action, ok, code, ref) VALUES (%s, %s, %s, %s, %s)",
+            (user_id, action, ok, code, ref),
+        )
+    except Exception:
+        log.exception("audit write failed for %s", action)
+
+
+@_audited("preview_order")
 async def preview_order(conn: Conn, user: m.UserCtx, q: m.PreviewInput) -> m.PreviewOutput:
     if q.group_code:
         from app import groups
@@ -667,6 +704,7 @@ async def _insert_order(
     return order
 
 
+@_audited("place_order")
 async def place_order(conn: Conn, user: m.UserCtx, q: m.PlaceOrderInput) -> m.PlaceOrderOutput:
     """Check order from contracts/mcp_tools.md: read-only checks, then redeem, then insert.
 
@@ -857,6 +895,7 @@ async def track_order(conn: Conn, user: m.UserCtx, q: m.TrackInput) -> m.TrackOu
     )
 
 
+@_audited("cancel_order")
 async def cancel_order(conn: Conn, user: m.UserCtx, q: m.CancelInput) -> m.CancelOutput:
     """D18: only while PLACED or ACCEPTED. The UPDATE re-checks the time window itself, so a
     request that arrives as the window closes can't cancel a PREPARING order."""

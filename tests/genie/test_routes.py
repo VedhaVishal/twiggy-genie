@@ -29,6 +29,7 @@ class FakeSqlStore(MemStore):
     def __init__(self, owned=(CID,), chats=0, rows=None):
         super().__init__(rows)
         self.owned, self.chats, self.created = set(owned), chats, 0
+        self.busy: set[str] = set()
 
     async def create_conversation(self, user_id):
         self.created += 1
@@ -39,6 +40,21 @@ class FakeSqlStore(MemStore):
 
     async def chats_last_hour(self, user_id):
         return self.chats
+
+    async def log_chat(self, user_id):
+        self.chats += 1
+
+    async def claim(self, cid, seconds):
+        if cid in self.busy:
+            return False
+        self.busy.add(cid)
+        return True
+
+    async def release(self, cid):
+        self.busy.discard(cid)
+
+    async def purge_old(self):
+        pass
 
     async def history(self, cid):
         return [{"id": r["id"], "role": r["role"], "content": r["content"]} for r in self.rows]
@@ -147,7 +163,7 @@ def parse(body: str):
 async def test_chat_streams_turn_start_tokens_and_done(client_for):
     rt = FakeRuntime(FakeSqlStore(), FakeClient(Resp(text("Hello ₹250"))))
     async with await client_for(rt) as c:
-        r = await c.post("/api/chat", json={"message": "hi"}, headers=HDR)
+        r = await c.post("/api/chat", json={"message": "hi, 250"}, headers=HDR)
     assert r.status_code == 200 and r.headers["content-type"].startswith("text/event-stream")
     ev = parse(r.text)
     assert [e for e, _ in ev] == ["turn_start", "token", "done"]

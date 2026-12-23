@@ -13,7 +13,8 @@ from datetime import UTC, datetime, timedelta, timezone
 import httpx
 
 from app import models as m
-from app.services import Conn, search_restaurants
+from app.meals import eaten_at
+from app.services import Conn, _dish, _summary, _violations, search_restaurants
 
 IST = timezone(timedelta(hours=5, minutes=30), "IST")  # fixed offset: India has no DST
 
@@ -35,6 +36,7 @@ SLOT_CUISINES: dict[str, frozenset[str]] = {
 }
 SLOT_BONUS = 5.0
 HOURS_BONUS = 8.0
+MEAL_PENALTY = 20.0  # a restaurant with nothing for this meal ranks low, not hidden
 HOT_C = 33.0
 HOT_BONUS = 3.0
 HOT_CUISINES = frozenset({"Desserts", "Healthy"})
@@ -104,6 +106,24 @@ async def fetch_weather(lat: float, lng: float) -> m.Weather | None:
     return weather
 
 
+async def _meal_dishes(
+    conn: Conn, user: m.UserCtx, ids: list[str], slot: str
+) -> dict[str, list[m.DishSummary]]:
+    """Per restaurant: safe dishes eaten in this slot, budget first, then best rated."""
+    cur = await conn.execute(
+        "SELECT * FROM dishes WHERE restaurant_id = ANY(%s) ORDER BY id", (ids,)
+    )
+    out: dict[str, list[m.DishSummary]] = {i: [] for i in ids}
+    for row in await cur.fetchall():
+        d = _dish(row)
+        if eaten_at(d.name, slot) and not _violations(user, d):
+            out[row["restaurant_id"]].append(_summary(d))
+    budget = user.default_budget
+    for dishes in out.values():
+        dishes.sort(key=lambda d: (budget is not None and d.price > budget, -d.rating, d.price))
+    return out
+
+
 async def suggest_for_now(
     conn: Conn, user: m.UserCtx, q: m.SuggestInput, now: datetime | None = None
 ) -> m.SuggestOutput:
@@ -120,6 +140,7 @@ async def suggest_for_now(
         ).fetchall()
     }
     weather = await fetch_weather(user.lat, user.lng)
+    meal_dishes = await _meal_dishes(conn, user, [r.id for r in found.restaurants], slot)
     eta_weight = 0.6 if weather and weather.raining else 0.3  # rain: prefer what's near
 
     scored: list[tuple[float, m.Suggestion]] = []
@@ -129,6 +150,9 @@ async def suggest_for_now(
         score = r.rating * 10 - r.eta_minutes * eta_weight
         score += SLOT_BONUS if fits else 0
         score += HOURS_BONUS if open_now else 0
+        dishes = meal_dishes[r.id][:3]
+        if not dishes and slot != "late_night":  # at night, being open matters most
+            score -= MEAL_PENALTY
         if weather and weather.temp_c >= HOT_C and r.cuisine in HOT_CUISINES:
             score += HOT_BONUS
         why = [f"{SLOT_LABEL[slot]} pick"] if fits else []
@@ -150,7 +174,7 @@ async def suggest_for_now(
                     untrusted_description=r.untrusted_description,  # sanitised (D14)
                     description_flagged=r.description_flagged,
                     why=" · ".join(why),  # a fixed server template, never model text
-                    suggested_dishes=r.matching_dishes,
+                    suggested_dishes=dishes,  # only dishes eaten at this time
                 ),
             )
         )

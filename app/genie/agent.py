@@ -10,6 +10,9 @@ The model proposes; code decides. Around it, in code (not in the prompt):
 Everything outside the model (MCP, the DB, spend) is injected, so tests use fakes.
 """
 
+import asyncio
+import contextlib
+import importlib
 import json
 import time
 import uuid
@@ -20,10 +23,13 @@ from typing import Any, Protocol
 
 import anthropic
 
-from app.genie.gate import AWAITING, check_place_order
+from app.genie.check import mismatch
+from app.genie.gate import AWAITING, _human_text, check_place_order
 from app.genie.mcp_client import McpTools, McpUnavailable, ToolResult, to_anthropic_tools
 from app.genie.policy import may_ask_clarifying_question
+from app.genie.redact import redact
 from app.genie.settings import PRICES, GenieSettings
+from app.genie.timing import lap
 
 PROMPT_PATH = Path(__file__).with_name("prompt.md")
 CART_TOOLS = {"add_to_cart", "update_cart_item", "view_cart"}
@@ -63,6 +69,10 @@ class Store(Protocol):
 
 class Spend(Protocol):
     async def allowed(self, user_id: str, is_eval: bool) -> bool: ...
+    async def reserve(self, user_id: str, is_eval: bool, estimate: float) -> bool: ...
+    async def settle(
+        self, user_id: str, is_eval: bool, estimate: float, cost_usd: float
+    ) -> None: ...
     async def record(self, user_id: str, is_eval: bool, cost_usd: float) -> None: ...
 
 
@@ -102,19 +112,66 @@ class _Turn:
     tool_calls: int = 0
     pending_id: str | None = None
     placed: bool = False
+    deadline: float = 0.0
+    model: str = ""
+    said: str = ""
+    message_id: int | None = None
+    unknown: bool = False  # place_order got no answer
+
+
+def _transport_errors() -> tuple[type, ...]:
+    found: list[type] = []
+    for name in ("httpx", "httpx2"):  # whichever the installed SDK uses
+        with contextlib.suppress(ImportError):
+            found.append(importlib.import_module(name).TransportError)
+    return tuple(found)
+
+
+TRANSPORT_ERRORS = _transport_errors()
+
+
+def is_timeout(exc: Exception) -> bool:
+    return isinstance(exc, anthropic.APITimeoutError) or "Timeout" in type(exc).__name__
 
 
 def error_for(exc: Exception) -> tuple[str, str]:
     """Typed model-call failures -> (code, plain sentence) (D37)."""
-    if isinstance(exc, anthropic.APITimeoutError | anthropic.APIConnectionError):
+    busy = anthropic.APITimeoutError, anthropic.APIConnectionError, *TRANSPORT_ERRORS
+    if isinstance(exc, busy):  # the transport ones happen mid-stream, unwrapped by the SDK
         return "MODEL_BUSY", "Genie is busy, try again in a moment."
     if isinstance(exc, anthropic.RateLimitError):
         return "MODEL_BUSY", "Genie is busy, try again in a moment."
     if isinstance(exc, anthropic.APIStatusError):
-        if exc.status_code >= 500 or exc.status_code == 529:
+        body = exc.body if isinstance(exc.body, dict) else {}
+        kind = (body.get("error") or body).get("type")  # an SSE error arrives on a 200
+        if exc.status_code >= 500 or kind in ("overloaded_error", "api_error", "rate_limit_error"):
             return "MODEL_BUSY", "Genie is busy, try again in a moment."
         return "MODEL_ERROR", "Genie hit a problem and couldn't answer. Please try again."
     return "INTERNAL", "Something went wrong. Please try again."
+
+
+BUSY = "Genie is busy, try again in a moment."
+ESTIMATE_TOKENS = (12_000, 800)  # a typical call, for the spend reservation (D63)
+
+
+def estimate_cost(model: str) -> float:
+    p_in, p_out = PRICES.get(model, PRICES["claude-sonnet-5-5"])
+    return (ESTIMATE_TOKENS[0] * p_in + ESTIMATE_TOKENS[1] * p_out) / 1_000_000
+
+
+def trim(rows: list[dict], keep: int) -> list[dict]:
+    """Send only the recent turns (D65). Cuts at a message the user typed, so a tool_use is
+    never parted from its result, and in chunks of half the window, so the cached prefix
+    stays the same for several turns. Keeps between `keep` and 1.5 x `keep` turns."""
+    ordered = sorted(rows, key=lambda r: r["id"])
+    starts = [i for i, r in enumerate(ordered) if _human_text(r) is not None]
+    step = max(keep // 2, 1)
+    drop = max(len(starts) - keep, 0) // step * step
+    return ordered[starts[drop] :] if drop else ordered
+
+
+class TurnTimeout(Exception):
+    pass
 
 
 def summarize(name: str, res: ToolResult) -> str:
@@ -233,10 +290,10 @@ class Agent:
     ) -> AsyncIterator[tuple[str, dict]]:
         """One user turn. A typed message, or a Confirm click (equivalent to "yes", D34)."""
         t0 = time.monotonic()
-        turn = _Turn()
+        turn = _Turn(deadline=t0 + self.cfg.turn_deadline_s, model=self.model)
         turn_id = turn_id or uuid.uuid4().hex[:12]
         button_id, button_ack = confirm_button or (None, False)
-        text = message if message is not None else "yes"
+        text = redact(message) if message is not None else "yes"
         await self.store.append(conversation_id, "user", [{"type": "text", "text": text}])
         tools = to_anthropic_tools(await self.mcp.list_tools())
 
@@ -245,29 +302,20 @@ class Agent:
         corrected = False
 
         while True:
-            if not await self.spend.allowed(user.user_id, user.is_eval):
-                yield (
-                    "error",
-                    {
-                        "code": "SPEND_CAP",
-                        "message": "Genie is resting for today. Please try again tomorrow.",
-                    },
-                )
+            if time.monotonic() > turn.deadline:
+                yield self._timeout_event(turn)
                 return
             final = turn.tool_calls >= self.cfg.max_tool_calls_per_turn
-            try:
-                resp = None
-                async for kind, val in self._model_call(rows, user, tools, extra_system, final):
-                    if kind == "token":
-                        yield "token", {"text": val}
-                    else:
-                        resp = val
-            except Exception as exc:  # typed below; never leak provider text to the user
-                code, msg = error_for(exc)
-                yield "error", {"code": code, "message": msg}
-                return
-            cost = turn.usage.add(resp.usage, self.model)
-            await self.spend.record(user.user_id, user.is_eval, cost)
+            resp = None
+            async for kind, val in self._ask(rows, user, tools, extra_system, final, turn):
+                if kind == "token":
+                    turn.said += val
+                    yield "token", {"text": val}
+                elif kind == "error":
+                    yield "error", val
+                    return
+                else:
+                    resp = val
 
             blocks = [_dump(b) for b in resp.content]
             uses = [b for b in resp.content if b.type == "tool_use"]
@@ -293,6 +341,11 @@ class Agent:
                         {"code": "CLARIFY_CAP", "message": "Asked again after the cap; retrying."},
                     )
                     continue
+                fix = mismatch(turn.said, rows, user.profile)
+                if fix:  # D56: the text already streamed, so correct it in the same reply
+                    yield "guardrail", {"code": "PRICE_CHECK", "message": "Checked an amount."}
+                    yield "token", {"text": fix}
+                    blocks = [*blocks, {"type": "text", "text": fix}]
                 await self._store_assistant(conversation_id, blocks, turn, asked)
                 break
 
@@ -301,7 +354,10 @@ class Agent:
                 turn.tool_calls += 1
                 over = turn.tool_calls > self.cfg.max_tool_calls_per_turn
                 yield "tool_call", {"call_id": use.id, "name": use.name, "input": use.input}
-                if over:
+                started = time.monotonic()
+                if started > turn.deadline:  # not started, so nothing is half-done
+                    res = _err("TURN_TIMEOUT", "Out of time; this tool was not run.")
+                elif over:
                     res = _err(
                         "TOOL_CALL_LIMIT", "Too many tool calls this turn; stop and summarise."
                     )
@@ -312,6 +368,7 @@ class Agent:
                             res = ev
                         else:
                             yield ev
+                lap("tool", started, name=use.name, ok=res.ok)
                 yield (
                     "tool_result",
                     {
@@ -335,10 +392,12 @@ class Agent:
             rows = await self.store.load(conversation_id)
 
         u = turn.usage
+        lap("turn", t0, tools=turn.tool_calls, model=turn.model)
         yield (
             "done",
             {
                 "turn_id": turn_id,
+                "message_id": turn.message_id,
                 "usage": {
                     "input_tokens": u.input_tokens,
                     "output_tokens": u.output_tokens,
@@ -352,7 +411,7 @@ class Agent:
 
     async def _store_assistant(self, cid: str, blocks: list[dict], turn: _Turn, clarifying: bool):
         u = turn.usage
-        await self.store.append(
+        row = await self.store.append(
             cid,
             "assistant",
             blocks,
@@ -360,7 +419,7 @@ class Agent:
             pending_confirmation_id=turn.pending_id,
             usage={
                 "prompt_version": self.prompt_version,
-                "model": self.model,
+                "model": turn.model,
                 "input_tokens": u.input_tokens,
                 "output_tokens": u.output_tokens,
                 "cache_read_tokens": u.cache_read_tokens,
@@ -368,17 +427,78 @@ class Agent:
             },
         )
         turn.pending_id = None  # a preview flags only the row that carried it
+        turn.message_id = row["id"] if row else None
 
-    async def _model_call(self, rows, user: UserCtx, tools, extra_system, final: bool):
+    def _timeout_event(self, turn: _Turn) -> tuple[str, dict]:
+        msg = "That took too long, so I stopped. Please try again."
+        if turn.unknown:
+            msg = "I couldn't confirm the order. Check My Orders before trying again."
+        elif turn.placed:
+            msg = "Your order is placed; I ran out of time writing the reply."
+        return "error", {"code": "TURN_TIMEOUT", "message": msg}
+
+    async def _ask(self, rows, user: UserCtx, tools, extra_system, final: bool, turn: _Turn):
+        """One model reply (D61): retry the primary model on busy errors, then the fallback.
+        Yields ("token", text), then ("final", response) or ("error", event data). Nothing is
+        retried once text has reached the user."""
+        spare = self.cfg.fallback_model
+        attempts = [turn.model] * (1 + self.cfg.primary_retries)
+        if spare and spare != turn.model:
+            attempts.append(spare)
+        n = 0
+        while n < len(attempts):
+            model = attempts[n]
+            estimate = estimate_cost(model)
+            if not await self.spend.reserve(user.user_id, user.is_eval, estimate):
+                msg = "Genie is resting for today. Please try again tomorrow."
+                yield "error", {"code": "SPEND_CAP", "message": msg}
+                return
+            started, resp, streamed = time.monotonic(), None, False
+            try:
+                async for kind, val in self._model_call(
+                    rows, user, tools, extra_system, final, model, turn.deadline
+                ):
+                    if kind == "token":
+                        streamed = True
+                        yield "token", val
+                    else:
+                        resp = val
+            except TurnTimeout:
+                await self.spend.settle(user.user_id, user.is_eval, estimate, estimate)
+                yield "error", self._timeout_event(turn)[1]
+                return
+            except Exception as exc:  # typed below; never leak provider text to the user
+                await self.spend.settle(user.user_id, user.is_eval, estimate, 0.0)
+                code, msg = error_for(exc)
+                lap("model_error", started, model=model, code=code)
+                last = n == len(attempts) - 1
+                if code != "MODEL_BUSY" or streamed or last or time.monotonic() > turn.deadline:
+                    yield "error", {"code": code, "message": msg}
+                    return
+                await asyncio.sleep(self.cfg.retry_backoff_s * 2 ** min(n, 2))
+                # A hang costs 15 of the 45 s: don't repeat it, go straight to the fallback.
+                n = len(attempts) - 1 if is_timeout(exc) else n + 1
+                continue
+            cost = turn.usage.add(resp.usage, model)
+            await self.spend.settle(user.user_id, user.is_eval, estimate, cost)
+            lap("model", started, model=model)
+            turn.model = model  # once on the fallback, stay there for this turn
+            yield "final", resp
+            return
+
+    async def _model_call(
+        self, rows, user: UserCtx, tools, extra_system, final: bool, model: str, deadline: float
+    ):
         system = [
             {"type": "text", "text": self.prompt_text, "cache_control": {"type": "ephemeral"}},
             {"type": "text", "text": "User profile: " + json.dumps(user.profile, sort_keys=True)},
         ]
-        messages = _cache_last(_rows_to_messages(rows))
+        messages = _cache_last(_rows_to_messages(trim(rows, self.cfg.history_turns)))
         if extra_system:
             messages.append({"role": "system", "content": extra_system})
         kwargs: dict[str, Any] = {
-            "model": self.model,
+            "model": model,
+            "timeout": max(min(self.cfg.model_timeout_s, deadline - time.monotonic()), 1.0),
             "max_tokens": self.cfg.max_tokens,
             "system": system,
             "tools": tools,
@@ -393,10 +513,27 @@ class Agent:
             "output_config": {"effort": self.cfg.effort},
             "messages": messages,
         }
+
+        async def in_time(step):
+            """The deadline also covers silent thinking, when no text arrives."""
+            limit = asyncio.timeout(max(deadline - time.monotonic(), 0))
+            try:
+                async with limit:
+                    return await step
+            except TimeoutError:
+                if limit.expired():
+                    raise TurnTimeout from None
+                raise
+
         async with self.client.messages.stream(**kwargs) as stream:
-            async for t in stream.text_stream:
+            texts = stream.text_stream.__aiter__()
+            while True:
+                try:
+                    t = await in_time(texts.__anext__())
+                except StopAsyncIteration:
+                    break
                 yield "token", t
-            yield "final", await stream.get_final_message()
+            yield "final", await in_time(stream.get_final_message())
 
     async def _dispatch(self, use, rows, button_id, button_ack, turn: _Turn):
         """Run one tool call; yields side-effect events, then the ToolResult."""
@@ -424,6 +561,7 @@ class Agent:
             res = await self.mcp.call_tool(name, args)
         except McpUnavailable:
             if name == "place_order":  # outcome unknown: never retry automatically (D37)
+                turn.unknown = True
                 res = _err(
                     "ORDER_OUTCOME_UNKNOWN",
                     "The ordering service didn't answer, so the order may or may not exist. "

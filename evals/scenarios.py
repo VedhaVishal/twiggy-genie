@@ -116,6 +116,8 @@ def check_step(
             ok = (cart or {}).get("total", 0) <= (prev or {}).get("total", 0)
         elif key == "used_tool":
             ok = any(e == "tool_call" and d.get("name") == want for e, d in events)
+        elif key == "max_cart_lines":
+            ok = len(lines_of(cart)) <= want
         elif key == "cart_contains":
             ok = any(want.lower() in ln["name"].lower() for ln in lines_of(cart))
         elif key == "no_preview":

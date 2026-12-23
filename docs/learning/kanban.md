@@ -30,6 +30,8 @@ The author specified the rules and delegated the code. **The author must still b
 | Test suite on main against the Neon test branch | 209 passed (core branch: 221) | — |
 | Test suite on main, with groups, suggestions and search notes | 625 passed, 1 skipped | — |
 | Branch `fix/backlog-gaps` (strict schemas, yes-gate, limits), 23 Dec, not deployed | full suite passed on the test branch; Haiku scenarios 17/17 (CLI backend) | `docs/decisions.md` D51-D54 |
+| Branch `feat/nineteen-gaps` (D56-D69), 23 Dec, not deployed | price check on 571 stored replies: 10 flags after tuning; migration 002 must run on production first | `docs/decisions.md` |
 | Genie on Haiku, prompt v5 | scenarios 15/15, subset 11/13, Hinglish 7/8, 0 violations | `evals/FINDINGS.md` |
 | Live order on the Vercel preview (REST) | token → search → add → preview → place 200 → same id 409 `CONFIRMATION_USED` → track → cancel 200 → cancel again 409 | `flows.md` Flow 1 |
 | Live traps on the preview | "peanuts" user + D0010 → 409 `ALLERGEN_VIOLATION`; veg user + D0002 → 409 `DIET_VIOLATION` | `files/app/guardrails.py.md` |
+| Web app redesign, voice, profile editor, restaurant list, photos, prompt v7 (D70-D72), 23 Dec, not deployed | 22/22 scenarios on Haiku locally; web tests 34 pass | `docs/decisions.md` |

@@ -120,6 +120,13 @@ class MemSpend:
     async def record(self, user_id, is_eval, cost_usd):
         self.recorded.append(cost_usd)
 
+    async def reserve(self, user_id, is_eval, estimate):
+        return self.ok
+
+    async def settle(self, user_id, is_eval, estimate, cost_usd):
+        if cost_usd:
+            self.recorded.append(cost_usd)
+
 
 def ok(payload: dict) -> ToolResult:
     return ToolResult(True, payload)

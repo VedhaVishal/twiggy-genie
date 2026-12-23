@@ -43,13 +43,15 @@ async def test_history_hides_thinking_blocks(conn, user_id):
     assert [b["type"] for b in (await s.history(cid))[0]["content"]] == ["text"]
 
 
-async def test_chats_last_hour_counts_human_messages_only(conn, user_id):
+async def test_chats_last_hour_counts_logged_turns_only(conn, user_id):
     s = SqlStore(conn)
     cid = await s.create_conversation(user_id)
     await s.append(cid, "user", [{"type": "text", "text": "a"}])
     await s.append(cid, "assistant", [{"type": "text", "text": "b"}])
     await s.append(cid, "user", [{"type": "tool_result", "tool_use_id": "t", "content": "{}"}])
-    await s.append(cid, "user", [{"type": "text", "text": "c"}])
+    assert await s.chats_last_hour(user_id) == 0  # messages alone don't count
+    await s.log_chat(user_id)
+    await s.log_chat(user_id)
     assert await s.chats_last_hour(user_id) == 2
 
 

@@ -72,10 +72,18 @@ Acting is cheap, because nothing is ordered without a preview and a yes; asking 
 
 Genie has two brain backends behind one interface (D41): the Messages API (deployed), and the author's local Claude Code CLI (development and evals). Both share the gate, clarify cap, store, SSE events and spend accounting.
 
+## Around the model (D56-D68)
+- Before the model: phone numbers and emails are removed from typed text; only the last 10 to 15 turns are sent.
+- After the model: every ₹ amount is checked against tool results, with a correction line on a mismatch.
+- Every preview, place and cancel is written to `order_audit`; one timing log line per model call, tool call and turn.
+- Stated likes and dislikes (`save_preference`) are hints. Chats idle 30 days are removed; users can delete them sooner.
+- Limit: `/mcp` cannot prove an outside app asked its user before `place_order` (D57).
+
 ## Failure handling (D37, D38)
-- Model calls: 60 s timeout, 2 retries; errors become a plain sentence plus an `error` SSE event.
+- Model calls: 3 retries on a busy model, then a second model; errors become a plain sentence plus an `error` SSE event (D61).
+- A turn has a 45 s deadline and each tool call 15 s; one turn at a time per conversation (D60, D62).
 - A failed read tool goes back to the model as `is_error`, and it carries on. `place_order` is **never retried automatically** after an ambiguous failure: the user is told to check My Orders. A manual retry is safe because the id is single-use.
-- At most 8 tool calls per turn; 20 chats an hour per user; a daily spend cap checked in the DB before each model call.
+- At most 8 tool calls per turn; 20 chats an hour per user; a daily spend cap reserved in the DB before each model call (D63).
 - Any unhandled exception returns the `INTERNAL` envelope with no exception text (tested: a DSN in an error message doesn't leak).
 
 ## Security

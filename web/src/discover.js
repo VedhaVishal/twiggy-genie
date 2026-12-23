@@ -41,3 +41,18 @@ export function usualSummary(u) {
 
 /** What the "Order my usual" button asks Genie. Genie reads the history itself and previews. */
 export const USUAL_PROMPT = 'Order my usual'
+
+/** Up to `n` restaurant picks, never showing the same dish twice (sizes count as one dish). */
+export function distinctPicks(s, n = 3) {
+  const seen = new Set()
+  const out = []
+  for (const r of s?.restaurants || []) {
+    const base = (d) => d.name.replace(/\s*\(.*?\)/g, '')
+    const dish = r.suggested_dishes?.find((d) => !seen.has(base(d)))
+    if (!dish) continue // nothing here for this meal
+    if (dish) seen.add(base(dish))
+    out.push({ r, dish })
+    if (out.length === n) break
+  }
+  return out
+}

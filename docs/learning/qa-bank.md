@@ -11,7 +11,7 @@ A prompt is a request; code is a lock. The model can be confused or prompt-injec
 Acting is cheap, because nothing is ordered until the user sees a preview and says yes; asking always costs the user a turn. So Genie acts whenever there's something to act on ("light jain lunch" → pick and preview) and asks only when there's no food signal ("something nice") or an edit points at nothing ("make it two" with an empty cart). The judgement is the model's, from a rubric built from the 40 sample intents; the limit is code's: at most one clarifying question per request, counted in the messages table, after which Genie acts on stated defaults.
 
 **Q3. One eval failure and what you changed.**
-*(Fill in from the real eval runs: the failing intent, the trace, the root cause, the change, the before/after numbers.)*
+See "One eval failure and what changed (S14, the biryani story)" below.
 
 ## Likely follow-ups
 
@@ -99,3 +99,9 @@ On the live (API) path the model asks to call it, and `check_place_order` allows
 **Q. What did you find when you stress-tested your own design?**
 Three things. The tools were sent with `strict: true`, which rejects the number limits in our schemas, so live chat would have failed on the first message; the evals had run on a different backend and never saw it. The yes-gate could get stuck: "yes", then "yes 2450", was refused because only the first reply counted (D52). And login had no rate limit (D54). Lesson: test the path that ships, not the one that is convenient.
 
+
+**Q: Two messages arrive at once in one chat. What happens?** The first takes a lease on the conversation (one `UPDATE` setting `busy_until`); the second gets 409. A lease, not a lock: it expires if the server dies, and advisory locks don't survive a transaction pooler (D60).
+
+**Q: How do you stop parallel requests overshooting the daily spend cap?** The estimated cost is added in the same statement that tests the cap, then corrected after the call (D63).
+
+**Q: The model states a wrong price. Then what?** Code compares every ₹ amount with the tool results and adds a correction line (D56). It can't unsay a streamed word, and it doesn't check dish names.

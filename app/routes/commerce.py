@@ -14,6 +14,8 @@ from pydantic import BaseModel, ValidationError
 
 from app import auth, db, services
 from app import models as m
+from app.errors import TwiggyError
+from app.geo import haversine_km
 
 router = APIRouter(prefix="/api")
 
@@ -53,6 +55,38 @@ async def menu(
 ) -> m.MenuOutput:
     q = m.GetMenuInput(restaurant_id=restaurant_id, include_unsafe=include_unsafe)
     return await services.get_menu(conn, user, q)
+
+
+@router.get("/map")
+async def map_points(
+    user: User, conn: Conn, restaurant_id: str | None = None, order_id: str | None = None
+) -> dict:
+    """The two pins for the web app's map: the restaurant, and where the food goes."""
+    home, label = (user.lat, user.lng), None
+    if order_id:  # the address as it was when the order was placed
+        cur = await conn.execute(
+            """SELECT delivery_lat, delivery_lng, delivery_label FROM orders
+               WHERE id = %s AND user_id = %s""",
+            (order_id, user.id),
+        )
+        o = await cur.fetchone()
+        if o is None:
+            raise TwiggyError("NOT_FOUND", "Order not found.")
+        home, label = (o["delivery_lat"], o["delivery_lng"]), o["delivery_label"]
+    cur = await conn.execute(
+        """SELECT name, lat, lng FROM restaurants WHERE id = COALESCE(
+               (SELECT restaurant_id FROM orders WHERE id = %s AND user_id = %s), %s)""",
+        (order_id, user.id, restaurant_id),
+    )
+    r = await cur.fetchone()
+    if r is None:
+        raise TwiggyError("NOT_FOUND", "Restaurant not found.")
+    return {
+        "restaurant": {"name": r["name"], "lat": r["lat"], "lng": r["lng"]},
+        "home": {"lat": home[0], "lng": home[1]},
+        "distance_km": round(haversine_km(*home, r["lat"], r["lng"]), 1),
+        "deliver_to": label,
+    }
 
 
 @router.get("/cart")

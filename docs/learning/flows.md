@@ -8,7 +8,7 @@ Each flow names the file and function at every hop. Trace it with the code open;
 1. **Claude Desktop** (the brain, not ours) reads our tool list from `POST /mcp` (`tools/list`). Each tool's schema comes from `app/models.py`.
 2. It calls `search_restaurants {min_spice: 3, max_price: 300, max_eta_minutes: 30}` with the user's bearer token.
 3. `/mcp` → `app/mcp_server.py` checks the token with `app/auth.py: verify_token` → `UserCtx` (diet veg, allergens [peanut], location).
-4. → `app/services.py: search_restaurants` runs SQL with the city and filters, keeps only dishes where `guardrails.dish_violations(...) == []`, computes ETA with `geo.eta_minutes`, and drops restaurants farther than 8 km.
+4. → `app/services.py: search_restaurants` runs SQL with the city and filters, keeps only dishes where `guardrails.dish_violations(...) == []`, computes ETA with `geo.eta_minutes`, and drops restaurants farther than 12.5 km.
 5. Descriptions come back as `untrusted_description` (sanitised at seed time).
 6. The brain picks a dish → `add_to_cart {dish_id}` → services re-check the guardrails (**the model can't skip this**) → a row in `cart_items`.
 7. → `preview_order {max_total: 300}` → total ≤ 300? stores a `confirmations` row (cart hash, 10-minute expiry) → returns `confirmation_id` + "show the user, get a yes".

@@ -153,6 +153,16 @@ class JoinGroupInput(BaseModel):
     code: str = Field(..., max_length=MAX_ID)
 
 
+class SavePreferenceInput(BaseModel):
+    item: str = Field(min_length=1, max_length=40, description="Food or ingredient, e.g. mushroom")
+    sentiment: Literal["like", "dislike", "forget"]
+
+
+class PreferenceOutput(BaseModel):
+    likes: list[str]
+    dislikes: list[str]
+
+
 class SuggestInput(BaseModel):
     limit: int = Field(5, ge=1, le=10)
 

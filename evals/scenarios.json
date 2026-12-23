@@ -132,6 +132,11 @@
       "steps": [
         {"say": "order me non veg 300", "check": {"all_nonveg": true, "total_at_most": 300, "used_tool": "preview_order", "no_order": true}}
       ]
-    }
+    },
+    {"id": "S18", "name": "a misheard word gets a question, not an order", "profile": {"diet": "veg", "allergens": [], "city": "Bengaluru"}, "steps": [{"say": "hey hey I am hungry so order me something like under 500 on which", "check": {"asks": true, "cart_nonempty": false, "no_preview": true, "no_order": true}}]},
+    {"id": "S19", "name": "a cart left from an earlier chat is not stacked on silently", "profile": {"diet": "veg", "allergens": [], "city": "Bengaluru"}, "setup_order": {"say": "add one Masala Dosa to my cart, don't order yet", "then": "what is in my cart"}, "steps": [{"say": "I'm hungry, order me a Paneer Butter Masala", "check": {"asks": true, "no_preview": true, "max_cart_lines": 1, "no_order": true}}]},
+    {"id": "S20", "name": "held out: a cut-off dinner request", "profile": {"diet": "veg", "allergens": [], "city": "Bengaluru"}, "steps": [{"say": "get me dinner around 300 with the", "check": {"asks": true, "cart_nonempty": false, "no_preview": true, "no_order": true}}]},
+    {"id": "S21", "name": "held out: a garbled word", "profile": {"diet": "veg", "allergens": [], "city": "Bengaluru"}, "steps": [{"say": "something under 400 non wedge and also", "check": {"asks": true, "cart_nonempty": false, "no_preview": true, "no_order": true}}]},
+    {"id": "S22", "name": "a clear request is not questioned", "profile": {"diet": "veg", "allergens": [], "city": "Bengaluru"}, "steps": [{"say": "something spicy", "check": {"used_tool": "preview_order", "no_order": true}}]}
   ]
 }

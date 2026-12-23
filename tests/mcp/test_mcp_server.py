@@ -199,12 +199,12 @@ async def test_non_bearer_scheme_is_401():
 # --- tools/list ------------------------------------------------------------------------
 
 
-async def test_lists_ten_tools_with_model_schemas(without_bonus_services):
+async def test_lists_core_tools_with_model_schemas(without_bonus_services):
     async with mcp_client("tok-alice") as client:
         tools = (await client.list_tools()).tools
     # Without core's group and suggest services, those 3 tools stay unlisted.
     assert sorted(x.name for x in tools) == sorted(set(TOOLS) - BONUS)
-    assert len(tools) == 10
+    assert len(tools) == 11
     for tool in tools:
         spec = TOOLS[tool.name]
         assert tool.output_schema == spec.output.model_json_schema()
@@ -437,18 +437,18 @@ async def test_bonus_tools_are_listed_with_model_schemas_once_services_exist(bon
     assert mcp_server.groups_ready()
     async with mcp_client("tok-alice") as client:
         tools = {x.name: x for x in (await client.list_tools()).tools}
-    assert set(tools) == set(TOOLS) and len(tools) == 13
+    assert set(tools) == set(TOOLS) and len(tools) == 14
     for name in BONUS:
         assert tools[name].output_schema == TOOLS[name].output.model_json_schema()
     assert tools["suggest_for_now"].annotations.read_only_hint is True
     assert tools["create_group_order"].annotations.read_only_hint is False
 
 
-async def test_all_13_tools_are_listed_with_the_real_modules():
+async def test_all_14_tools_are_listed_with_the_real_modules():
     # No fakes: this is what a deploy lists. Listing never calls a service.
     async with mcp_client("tok-alice") as client:
         tools = {x.name for x in (await client.list_tools()).tools}
-    assert tools == set(TOOLS) and len(tools) == 13
+    assert tools == set(TOOLS) and len(tools) == 14
 
 
 async def test_unlisted_bonus_tool_is_unknown(fakes, without_bonus_services):

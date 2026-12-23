@@ -9,8 +9,13 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class GenieSettings:
-    model_timeout_s: float = float(os.environ.get("GENIE_MODEL_TIMEOUT_S", "60"))  # D37
-    model_max_retries: int = int(os.environ.get("GENIE_MODEL_MAX_RETRIES", "2"))  # D37
+    model_timeout_s: float = float(os.environ.get("GENIE_MODEL_TIMEOUT_S", "15"))  # per read
+    model_max_retries: int = int(os.environ.get("GENIE_MODEL_MAX_RETRIES", "0"))
+    primary_retries: int = int(os.environ.get("GENIE_PRIMARY_RETRIES", "3"))  # D61
+    fallback_model: str = os.environ.get("GENIE_FALLBACK_MODEL", "claude-sonnet-5-5")  # D61
+    retry_backoff_s: float = float(os.environ.get("GENIE_RETRY_BACKOFF_S", "0.5"))
+    turn_deadline_s: float = float(os.environ.get("GENIE_TURN_DEADLINE_S", "45"))  # D60
+    history_turns: int = int(os.environ.get("GENIE_HISTORY_TURNS", "10"))  # D65
     max_tool_calls_per_turn: int = int(os.environ.get("GENIE_MAX_TOOL_CALLS", "8"))  # D38
     chats_per_hour: int = int(os.environ.get("GENIE_CHATS_PER_HOUR", "20"))  # D38 (step 4)
     daily_cap_usd: float = float(os.environ.get("GENIE_DAILY_CAP_USD", "10"))  # D38 (public link)

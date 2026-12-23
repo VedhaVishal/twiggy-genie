@@ -19,6 +19,9 @@ class ToolResult:
     payload: dict[str, Any]  # parsed structuredContent, or the {"error": {...}} body
 
 
+TOOL_TIMEOUT_S = 15.0  # D62
+
+
 class McpUnavailable(Exception):
     """The /mcp call failed before we got an answer (network, timeout, 5xx)."""
 
@@ -91,7 +94,9 @@ class HttpMcp:
 
     async def call_tool(self, name: str, arguments: dict[str, Any]) -> ToolResult:
         try:
-            res = await self._session.call_tool(name, arguments)
+            res = await self._session.call_tool(
+                name, arguments, read_timeout_seconds=TOOL_TIMEOUT_S
+            )
         except Exception as exc:  # transport faults, timeouts: outcome unknown to the caller
             raise McpUnavailable(str(exc)) from exc
         texts = [c.text for c in res.content if getattr(c, "type", "") == "text"]

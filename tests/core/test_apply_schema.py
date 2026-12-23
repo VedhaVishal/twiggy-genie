@@ -115,7 +115,8 @@ async def test_reset_never_drops_a_table_outside_the_current_schema(scratch):
 
 
 def test_migration_tables_are_read_from_the_migration_files():
-    assert [t for m in MIGS for t in table_names(m)] == GROUP_TABLES
+    added = ["chat_log", "order_audit", "user_preferences", "feedback"]
+    assert [t for m in MIGS for t in table_names(m)] == GROUP_TABLES + added
 
 
 async def _columns(conn, table: str) -> set[str]:

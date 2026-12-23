@@ -303,7 +303,7 @@ async def test_no_note_before_the_cap():
     ],
 )
 async def test_model_timeout_becomes_a_plain_error_event(exc):
-    agent, _ = mk(FakeClient(exc), FakeMcp({}))
+    agent, _ = mk(FakeClient(*[exc] * 5), FakeMcp({}), retry_backoff_s=0)
     ev = await run(agent)
     assert ev == [
         ("error", {"code": "MODEL_BUSY", "message": "Genie is busy, try again in a moment."})

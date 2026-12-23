@@ -153,5 +153,13 @@ Errors: `GROUP_NOT_FOUND` (unknown code), `GROUP_EXPIRED`, `GROUP_CLOSED` (close
 ### New error codes
 `GROUP_NOT_FOUND` 404, `GROUP_EXPIRED` 410, `GROUP_CLOSED` 409, `GROUP_FULL` 409, `NOT_GROUP_OWNER` 403.
 
+## Preferences (D67)
+
+### 14. `save_preference`
+Input `{ item: string (1-40), sentiment: "like" | "dislike" | "forget" }`. Output `{ likes: string[], dislikes: string[] }`. The item is reduced to plain words; at most 20 per user (`VALIDATION`). A hint for choosing only: diet and allergens are set in the profile and enforced.
+
+## What the server cannot check (D57)
+`place_order` needs a valid confirmation id for the current cart, but the server cannot see whether a human said yes. Asking is the client's duty.
+
 ## Fixed hidden-test ids
 `get_menu("R001")` and `add_to_cart("D0001")` must work for any profile that D0001 suits. D0001 is veg, not jain, with no allergens, at ₹343 from R001, Bengaluru. **Note:** an eval token for another city can't reach R001 under the city rule in D16, so `get_menu` and `add_to_cart` by id **ignore the radius**. The radius only filters search (proposal P3).

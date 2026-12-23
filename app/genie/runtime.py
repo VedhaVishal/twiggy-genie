@@ -11,7 +11,7 @@ from typing import Any
 
 import anthropic
 
-from app import db
+from app import db, preferences, services
 from app import models as m
 from app.config import settings
 from app.genie.agent import Agent, UserCtx, load_prompt
@@ -36,6 +36,20 @@ def profile_of(user: m.UserCtx) -> dict[str, Any]:
         "unverifiable_allergens": user.unverifiable_allergens,
         "budget": user.default_budget,
         "city": user.city,
+    }
+
+
+async def cart_summary(conn: Any, user: m.UserCtx) -> dict[str, Any] | None:
+    """What is already in the cart, so the model never stacks a new request on it blindly."""
+    cart = (await services.view_cart(conn, user)).cart
+    if not cart.lines:
+        return None
+    return {
+        "lines": [
+            {"name": i.name, "qty": i.qty, "unit_price": i.unit_price, "line_total": i.line_total}
+            for i in cart.lines
+        ],
+        "total": cart.total,
     }
 
 
@@ -76,7 +90,11 @@ class Runtime:
         conn = await db.connect()
         try:
             store = SqlStore(conn)
-            ctx = UserCtx(user.id, profile_of(user), is_eval=await store.is_eval(user.id))
+            prefs = await preferences.get_preferences(conn, user.id)
+            profile = {**profile_of(user), **prefs.model_dump()}
+            profile["recent_orders"] = await preferences.recent_orders(conn, user.id)
+            profile["cart"] = await cart_summary(conn, user)
+            ctx = UserCtx(user.id, profile, is_eval=await store.is_eval(user.id))
             url = resolve_mcp_url(os.environ.get("MCP_URL"), base_url, settings.mcp_url)
             spend = SqlSpend(conn, self.cfg)
             backend = resolve_backend(

@@ -28,6 +28,7 @@ PROTECTED = [
     ("POST", "/api/orders"),
     ("GET", "/api/orders"),
     ("GET", "/api/orders/ord_x"),
+    ("GET", "/api/map"),
     ("POST", "/api/orders/ord_x/cancel"),
 ]
 
@@ -89,6 +90,10 @@ async def test_full_order_flow_over_rest(api):
     assert [o["order_id"] for o in listed] == [oid] and listed[0]["status"] == "PLACED"
     tracked = await api.get(f"/api/orders/{oid}", headers=h)
     assert tracked.status_code == 200 and tracked.json()["total"] == 686
+    pins = (await api.get(f"/api/map?order_id={oid}", headers=h)).json()
+    assert pins["deliver_to"] and pins["restaurant"]["name"] == listed[0]["restaurant_name"]
+    other = await api.get(f"/api/map?order_id={oid}", headers=await token(api))
+    assert other.status_code == 404
     cancelled = await api.post(f"/api/orders/{oid}/cancel", headers=h)
     assert cancelled.status_code == 200 and cancelled.json()["status"] == "CANCELLED"
 

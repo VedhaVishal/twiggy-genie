@@ -77,3 +77,8 @@ Existing routes take an optional `group_code` (body for writes, query for reads)
 `POST /api/orders/preview { max_total?, group_code? }`. `POST /api/orders` is unchanged: the confirmation already records which cart it covers.
 
 Guests joining a group get a token from the existing `POST /api/eval/token` (diet, allergens, the group's city). `join_url` is the web route `/g/<code>`, served by the frontend fallback (outside `/api`).
+## Added 2026-12-23
+- `POST /api/chat` and `/api/chat/confirm` answer **409** `CONVERSATION_BUSY` while a turn is running in that conversation (D60).
+- `DELETE /api/conversations` deletes all of the caller's chats: `{ deleted }` (D64).
+- `POST /api/feedback` `{ message_id, rating: 1 | -1 }`; **404** unless it is an assistant reply of the caller (D68).
+- `GET /api/preferences` and `DELETE /api/preferences/{item}`: `{ likes, dislikes }` (D67).

@@ -31,6 +31,15 @@ function closePreviews(messages, status) {
 
 export function reduce(state, action) {
   switch (action.type) {
+    case 'rate':
+      return {
+        ...state,
+        messages: state.messages.map((m) =>
+          m.messageId === action.messageId ? { ...m, rating: action.rating } : m,
+        ),
+      }
+    case 'cart_loaded': // what the server already holds, shown before anything is typed
+      return { ...state, cart: action.cart }
     case 'reset':
       return { ...initialState }
     case 'load':
@@ -112,8 +121,10 @@ function onEvent(state, event, d) {
         busy: false,
         messages: [...state.messages, { id: nid(), role: 'note', text: d.message, error: true }],
       }
-    case 'done':
-      return { ...state, busy: false }
+    case 'done': {
+      const next = { ...state, busy: false }
+      return d.message_id ? updateLast(next, (m) => ({ ...m, messageId: d.message_id })) : next
+    }
     default:
       return state
   }
@@ -127,7 +138,7 @@ export function fromHistory(rows) {
     if (blocks.some((b) => b.type === 'tool_result')) continue
     const text = blocks.filter((b) => b.type === 'text').map((b) => b.text).join('')
     if (!text) continue
-    out.push({ id: nid(), role: r.role, text, trace: [], preview: null })
+    out.push({ id: nid(), role: r.role, text, trace: [], preview: null, messageId: r.role === 'assistant' ? r.id : undefined })
   }
   return out
 }

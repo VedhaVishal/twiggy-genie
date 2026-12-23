@@ -32,6 +32,45 @@ export function unsupportedMessage(support) {
   return 'Reading replies aloud isn’t supported in this browser. The microphone still works.'
 }
 
+export const RATE = 1.2
+
+// The browser doesn't say whether a voice is male, so we go by the names the usual engines use.
+const MALE = /\b(male|prabhat|ravi|madhur|hemant|david|mark|guy|ryan|george|rishi|aaron|daniel)\b/i
+
+/** A male voice for this language if the device has one, else another English male, else none. */
+export function pickVoice(voices, lang) {
+  const all = voices || []
+  const same = all.filter((v) => v.lang?.replace('_', '-') === lang)
+  const male = (list) => list.find((v) => MALE.test(v.name) && !/female/i.test(v.name))
+  const near = male(same) || male(all.filter((v) => v.lang?.startsWith(lang.slice(0, 2))))
+  if (near || same[0]) return near || same[0]
+  return lang === 'en-IN' ? null : pickVoice(all, 'en-IN') // no voice for this language at all
+}
+
+/** Sentence-sized pieces: long utterances stutter or stop half way in Chrome. */
+export function chunks(text, max = 180) {
+  const out = []
+  for (const sentence of String(text || '').split(/(?<=[.!?।])\s+/)) {
+    let rest = sentence.trim()
+    while (rest.length > max) {
+      const cut = rest.lastIndexOf(' ', max) > 0 ? rest.lastIndexOf(' ', max) : max
+      out.push(rest.slice(0, cut))
+      rest = rest.slice(cut).trim()
+    }
+    if (!rest) continue
+    const last = out[out.length - 1]
+    if (last && last.length + rest.length < max) out[out.length - 1] = `${last} ${rest}`
+    else out.push(rest)
+  }
+  return out
+}
+
+/** Recognition offers several guesses; prefer one that names veg or non veg over a mishearing. */
+export function bestAlternative(result) {
+  const all = Array.from({ length: result?.length || 0 }, (_, i) => result[i]?.transcript || '')
+  return all.find((t) => /\bnon[\s-]?veg\b/i.test(t)) || all[0] || ''
+}
+
 const DEVANAGARI = /[ऀ-ॿ]/
 
 /** Pick the voice language for a reply: Hindi script reads as hi-IN, everything else en-IN. */
@@ -64,7 +103,7 @@ export function readResults(event) {
   let interim = ''
   const results = event?.results || []
   for (let i = event?.resultIndex || 0; i < results.length; i++) {
-    const alt = results[i][0]?.transcript || ''
+    const alt = bestAlternative(results[i])
     if (results[i].isFinal) final += alt
     else interim += alt
   }

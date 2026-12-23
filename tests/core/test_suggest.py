@@ -157,3 +157,12 @@ async def test_weather_ranks_but_never_filters(test_conn, monkeypatch):
     wet = await run(test_conn, user, 13, limit=20)
     assert wet.weather == rain and "raining" in wet.notes[-1]
     assert {r.id for r in wet.restaurants} == {r.id for r in dry.restaurants}
+
+
+def test_dishes_are_offered_only_at_their_mealtime():
+    from app.meals import eaten_at
+
+    assert eaten_at("Idli Sambar (Combo)", "breakfast") and not eaten_at("Idli Sambar", "lunch")
+    assert eaten_at("Masala Dosa (Large)", "dinner") and not eaten_at("Masala Dosa", "snacks")
+    assert not eaten_at("Masala Dosa", "lunch") and eaten_at("Veg Thali", "lunch")
+    assert eaten_at("Something New", "lunch")

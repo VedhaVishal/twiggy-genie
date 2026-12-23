@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api, streamSSE } from './api.js'
+import MapView from './MapView.jsx'
 
 const STEPS = ['PLACED', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED']
 const LABEL = {
@@ -10,6 +11,9 @@ const LABEL = {
   DELIVERED: 'Delivered',
   CANCELLED: 'Cancelled',
 }
+export const orderedAt = (iso) =>
+  new Date(iso).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+
 const DONE = new Set(['DELIVERED', 'CANCELLED'])
 
 // Live tracking (G3). The server closes the stream after ~25 s (D25), so reopen until terminal.
@@ -17,6 +21,13 @@ export default function OrderCard({ order, token }) {
   const [status, setStatus] = useState('PLACED')
   const [eta, setEta] = useState(order.eta_minutes)
   const [error, setError] = useState('')
+  const [placedAt, setPlacedAt] = useState(null)
+
+  useEffect(() => {
+    api(`/api/orders/${order.order_id}`, { token })
+      .then((o) => setPlacedAt(o.timeline?.[0]?.at))
+      .catch(() => {}) // the card works without it
+  }, [order.order_id, token])
 
   useEffect(() => {
     const ctrl = new AbortController()
@@ -61,9 +72,11 @@ export default function OrderCard({ order, token }) {
   const idx = STEPS.indexOf(status)
   const cancellable = status === 'PLACED' || status === 'ACCEPTED'
   return (
-    <section className="panel" aria-label="Order tracking">
-      <h2>Order {order.order_id}</h2>
-      <p className="muted">₹{order.total}</p>
+    <section className="panel hot" aria-label="Order tracking">
+      <h2>🛵 Your order · ₹{order.total}</h2>
+      <p className="muted order-id">{placedAt && `Ordered ${orderedAt(placedAt)} · `}{order.order_id}</p>
+      <div className="split">
+        <div>
       {status === 'CANCELLED' ? (
         <p className="warn">Cancelled</p>
       ) : (
@@ -78,6 +91,9 @@ export default function OrderCard({ order, token }) {
       {!DONE.has(status) && <p>About {eta} min to go</p>}
       {cancellable && <button onClick={cancel}>Cancel order</button>}
       {error && <p className="error" role="alert">{error}</p>}
+        </div>
+        <MapView token={token} query={`order_id=${encodeURIComponent(order.order_id)}`} />
+      </div>
     </section>
   )
 }

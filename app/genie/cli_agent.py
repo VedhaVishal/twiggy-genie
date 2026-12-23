@@ -28,11 +28,13 @@ from app.genie.agent import (
     result_events,
     summarize,
 )
+from app.genie.check import mismatch
 from app.genie.cli_runner import CliTimeout, CliUnavailable, start, stream_lines
 from app.genie.cli_stream import Emit, Rows, StreamMapper, usage_of
 from app.genie.gate import AWAITING, check_place_order, is_negative
 from app.genie.mcp_client import McpTools, McpUnavailable, ToolResult
 from app.genie.policy import may_ask_clarifying_question
+from app.genie.redact import redact
 from app.genie.settings import GenieSettings
 
 CLI_PROMPT_REV = "cli1"
@@ -46,7 +48,7 @@ DENY = "mcp__twiggy__place_order"
 
 CLI_NOTE = (
     "You cannot place orders yourself: there is no place_order tool. After preview_order, show "
-    "the preview and tell the user to reply 'yes' (or 'haan' in Hinglish) to order. The app "
+    "the preview and tell the user to reply 'yes' to order ('haan' only in Hinglish). The app "
     "places the order itself once they say yes. For a preview that needs the amount "
     "confirmed, tell them to reply 'yes' with the total, for example 'yes ₹2450'."
 )
@@ -200,7 +202,7 @@ class CliAgent:
         t0 = time.monotonic()
         turn_id = turn_id or uuid.uuid4().hex[:12]
         button_id, button_ack = confirm_button or (None, False)
-        text = message if message is not None else "yes"
+        text = redact(message) if message is not None else "yes"
         await self.store.append(conversation_id, "user", [{"type": "text", "text": text}])
         rows = await self.store.load(conversation_id)
 
@@ -419,14 +421,20 @@ class CliAgent:
             blocks = [{"type": "text", "text": result["result"]}]
         said = "".join(b["text"] for b in blocks if b["type"] == "text")
         asked = said.rstrip().endswith("?") and mapper.tool_calls == 0
-        await self.store.append(
+        fix = mismatch(said, await self.store.load(cid), user.profile)
+        if fix:  # D56
+            yield "guardrail", {"code": "PRICE_CHECK", "message": "Checked an amount."}
+            yield "token", {"text": fix}
+            blocks = [*blocks, {"type": "text", "text": fix}]
+        row = await self.store.append(
             cid,
             "assistant",
             blocks or [{"type": "text", "text": ""}],
             is_clarifying=asked,
             usage=self._row_usage(usage),
         )
-        yield "done", self._done(turn_id, mapper.tool_calls, usage["cost_usd"], t0, usage)
+        done = self._done(turn_id, mapper.tool_calls, usage["cost_usd"], t0, usage)
+        yield "done", {**done, "message_id": row["id"] if row else None}
 
     # --- helpers ---------------------------------------------------------------------------------
 

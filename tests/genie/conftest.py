@@ -31,7 +31,8 @@ def genie_db() -> str:
     async def setup() -> None:
         conn = await db.connect(TEST_DATABASE_URL)
         try:
-            await apply_schema.apply(conn, apply_schema.SCHEMA_FILE.read_text(encoding="utf-8"))
+            sql = apply_schema.SCHEMA_FILE.read_text(encoding="utf-8")
+            await apply_schema.apply(conn, sql, apply_schema.load_migrations())
         finally:
             await conn.close()
 

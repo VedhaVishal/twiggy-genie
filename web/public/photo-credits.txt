@@ -1,0 +1,19 @@
+# Food photo credits
+
+Cropped and resized. Each is under the licence shown.
+
+| File | Original | Author | Licence |
+|---|---|---|---|
+| dosa.webp | [Masala Dosa 2023.jpg](https://commons.wikimedia.org/wiki/File:Masala_Dosa_2023.jpg) | Yakshitha | CC BY-SA 4.0 |
+| idli.webp | [Idli Sambar.JPG](https://commons.wikimedia.org/wiki/File:Idli_Sambar.JPG) | Soumya dey at English Wikipedia | CC BY-SA 3.0 |
+| vada.webp | [Medu Vada.JPG](https://commons.wikimedia.org/wiki/File:Medu_Vada.JPG) | Lubnakarim06 | CC BY-SA 4.0 |
+| biryani.webp | ["Hyderabadi Dum Biryani".jpg](https://commons.wikimedia.org/wiki/File:%22Hyderabadi_Dum_Biryani%22.jpg) | Mahi Tatavarty | CC BY-SA 4.0 |
+| paneer.webp | [Chicken tikka masala (cropped).jpg](https://commons.wikimedia.org/wiki/File:Chicken_tikka_masala_(cropped).jpg) | Michael Hays | CC BY 2.0 |
+| chicken.webp | [Butter Chicken & Butter Naan - Home - Chandigarh - India - 0006.jpg](https://commons.wikimedia.org/wiki/File:Butter_Chicken_%26_Butter_Naan_-_Home_-_Chandigarh_-_India_-_0006.jpg) | Yuvraj Singh 97 | CC BY-SA 4.0 |
+| thali.webp | [Vegetarian Curry.jpeg](https://commons.wikimedia.org/wiki/File:Vegetarian_Curry.jpeg) | GracinhaMarco Abundo | CC BY 2.0 |
+| chaat.webp | [Pani Puri1.JPG](https://commons.wikimedia.org/wiki/File:Pani_Puri1.JPG) | Sruthi612 | CC BY-SA 4.0 |
+| pavbhaji.webp | [Bambayya Pav bhaji.jpg](https://commons.wikimedia.org/wiki/File:Bambayya_Pav_bhaji.jpg) | Rupali Banarase | CC BY-SA 4.0 |
+| dessert.webp | [Gulab-jamun-wallpaper-1.jpg](https://commons.wikimedia.org/wiki/File:Gulab-jamun-wallpaper-1.jpg) | Sapra5379 | CC BY-SA 4.0 |
+| bread.webp | [Triangle paratha (cropped).JPG](https://commons.wikimedia.org/wiki/File:Triangle_paratha_(cropped).JPG) | Nithyasrm | CC BY-SA 4.0 |
+| eggrice.webp | [Malapascua, Vegetable fried rice, Philippines.jpg](https://commons.wikimedia.org/wiki/File:Malapascua,_Vegetable_fried_rice,_Philippines.jpg) | Vyacheslav Argenberg | CC BY 4.0 |
+| salad.webp | [Bowl of vegetable salad 001.jpg](https://commons.wikimedia.org/wiki/File:Bowl_of_vegetable_salad_001.jpg) | Suyash Dwivedi | CC BY-SA 4.0 |

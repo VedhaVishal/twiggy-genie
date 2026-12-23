@@ -1,15 +1,23 @@
 import { useEffect, useReducer, useRef, useState } from 'react'
 import { api, ApiError, store, streamSSE } from './api.js'
 import { fromHistory, initialState, reduce } from './chatState.js'
+import genie from './assets/genie.webp'
+import Browse from './Browse.jsx'
 import Discover from './Discover.jsx'
+import MapView from './MapView.jsx'
+import Profile from './Profile.jsx'
 import Markdown from './Markdown.jsx'
-import OrderCard from './OrderCard.jsx'
+import OrderCard, { orderedAt } from './OrderCard.jsx'
+import OrderDetails from './OrderDetails.jsx'
 import {
   LANGS,
   readResults,
   recognitionCtor,
   recognitionError,
   speakable,
+  RATE,
+  chunks,
+  pickVoice,
   speechLang,
   speechSupport,
   unsupportedMessage,
@@ -67,10 +75,12 @@ function Preview({ p, onConfirm, onChange, busy }) {
   )
 }
 
-function CartPanel({ cart }) {
+function CartPanel({ cart, token }) {
   return (
-    <section className="panel" aria-label="Your cart">
-      <h2>Cart</h2>
+    <section className="panel hot" aria-label="Your cart">
+      <h2>🛒 Your cart</h2>
+      <div className="split">
+        <div>
       {!cart || !cart.lines?.length ? (
         <p className="muted">Empty. Ask Genie for something.</p>
       ) : (
@@ -86,9 +96,91 @@ function CartPanel({ cart }) {
           {cart.above_2000 && <p className="warn">Above ₹2,000</p>}
         </>
       )}
+        </div>
+        {cart?.restaurant_id && <MapView token={token} query={`restaurant_id=${encodeURIComponent(cart.restaurant_id)}`} />}
+      </div>
     </section>
   )
 }
+
+// Past orders (the Orders tab). Reloaded after each turn.
+function OrderHistory({ token, busy }) {
+  const [orders, setOrders] = useState(null)
+  const [open, setOpen] = useState(null)
+  const [note, setNote] = useState('')
+  useEffect(() => {
+    if (busy) return
+    api('/api/orders', { token }).then(setOrders).catch((err) => setNote(err.message || 'Could not load.'))
+  }, [token, busy])
+  return (
+    <section className="panel" aria-label="Order history">
+      <h2>Order history</h2>
+      {note && <p className="warn">{note}</p>}
+      {orders?.length === 0 && <p className="muted">No orders yet.</p>}
+      <ul className="lines history">
+        {(orders || []).map((o) => (
+          <li key={o.order_id}>
+            <button type="button" className="order-row" aria-expanded={open === o.order_id} onClick={() => setOpen(open === o.order_id ? null : o.order_id)}>
+              <span>{o.restaurant_name}<br /><small className="muted">{orderedAt(o.placed_at)} · {o.status.replaceAll('_', ' ').toLowerCase()}</small></span>
+              <strong>{rupee(o.total)} {open === o.order_id ? '▴' : '▾'}</strong>
+            </button>
+            {open === o.order_id && <OrderDetails token={token} orderId={o.order_id} status={o.status} />}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+// What Genie knows about you (the Favorites tab).
+function Preferences({ token, busy }) {
+  const [tastes, setTastes] = useState({ likes: [], dislikes: [] })
+  const [note, setNote] = useState('')
+  useEffect(() => {
+    if (busy) return
+    const fail = (err) => setNote(err.message || 'Could not load.')
+    api('/api/preferences', { token }).then(setTastes).catch(fail)
+  }, [token, busy])
+
+  const forget = (item) =>
+    api(`/api/preferences/${encodeURIComponent(item)}`, { method: 'DELETE', token })
+      .then(setTastes)
+      .catch((err) => setNote(err.message))
+  const items = [...tastes.likes.map((i) => [i, 'Likes']), ...tastes.dislikes.map((i) => [i, 'Dislikes'])]
+  return (
+    <section className="panel" aria-label="Likes and dislikes">
+      <h2>Likes and dislikes</h2>
+      {note && <p className="warn">{note}</p>}
+      <ul className="lines">
+        {items.map(([item, kind]) => (
+          <li key={item}>
+            <span>{kind} {item}</span>
+            <button type="button" aria-label={`Forget ${item}`} onClick={() => forget(item)}>✕</button>
+          </li>
+        ))}
+      </ul>
+      {!items.length && <p className="muted">Tell Genie what you like or dislike and it appears here.</p>}
+    </section>
+  )
+}
+
+const STEPS_HOW = [
+  ['💬', 'You tell me what you want'],
+  ['✨', 'I find the best options for you'],
+  ['🛍️', 'You approve the order'],
+  ['🛵', 'I place it & track the delivery'],
+]
+const EXAMPLES = [
+  ['🥗', 'Healthy lunch under ₹200'],
+  ['🍕', 'Comfort food for tonight'],
+  ['🏋️', 'High-protein meal'],
+  ['🌿', 'Something vegetarian'],
+]
+const IDEAS = [
+  ['🔥 Something spicy', 'Something spicy'],
+  ['💪 High protein', 'A high-protein meal'],
+  ['🏷️ Under ₹250', 'Something under ₹250'],
+]
 
 // Voice (browser only). A spoken phrase fills the text box and is NEVER sent by itself: the
 // user reads it and presses Send, so a voice "yes" passes the same gate as a typed one.
@@ -101,6 +193,12 @@ function useVoice({ setInput, busy, lastReply }) {
   const [readAloud, setReadAloud] = useState(() => store.get('genie_read_aloud') === '1')
   const rec = useRef(null)
   const wasBusy = useRef(false)
+  const speaking = useRef([]) // Chrome drops utterances that nothing holds on to
+  const timer = useRef(null)
+
+  useEffect(() => {
+    window.speechSynthesis?.getVoices?.() // voices load late: ask early
+  }, [])
 
   function chooseLang(code) {
     setLang(code)
@@ -110,6 +208,7 @@ function useVoice({ setInput, busy, lastReply }) {
   function toggleListening() {
     setNote('')
     if (listening) return rec.current?.stop()
+    clearTimeout(timer.current)
     const Ctor = recognitionCtor(window)
     if (!Ctor) return setNote(unsupportedMessage(support))
     window.speechSynthesis?.cancel?.() // don't listen to Genie talking
@@ -117,6 +216,7 @@ function useVoice({ setInput, busy, lastReply }) {
     r.lang = lang
     r.interimResults = true
     r.continuous = false
+    r.maxAlternatives = 3
     r.onresult = (ev) => {
       const { final, interim } = readResults(ev)
       setHeard(interim)
@@ -144,7 +244,10 @@ function useVoice({ setInput, busy, lastReply }) {
     const next = !readAloud
     setReadAloud(next)
     store.set('genie_read_aloud', next ? '1' : '0')
-    if (!next) window.speechSynthesis?.cancel?.()
+    if (!next) {
+      clearTimeout(timer.current)
+      window.speechSynthesis?.cancel?.()
+    }
   }
 
   // Read the reply aloud once the turn is finished (not word by word while it streams).
@@ -152,10 +255,21 @@ function useVoice({ setInput, busy, lastReply }) {
     if (wasBusy.current && !busy && readAloud && support.synthesis && lastReply) {
       const text = speakable(lastReply)
       if (text) {
-        window.speechSynthesis.cancel()
-        const u = new window.SpeechSynthesisUtterance(text)
-        u.lang = speechLang(text, lang)
-        window.speechSynthesis.speak(u)
+        const synth = window.speechSynthesis
+        synth.cancel()
+        clearTimeout(timer.current)
+        const code = speechLang(text, lang)
+        let voice = pickVoice(synth.getVoices(), code)
+        if (voice && /[\u0900-\u097F]/.test(text) && !voice.lang.startsWith('hi')) voice = null
+        speaking.current = chunks(text).map((part) => {
+          const u = new window.SpeechSynthesisUtterance(part)
+          u.lang = voice?.lang || code
+          if (voice) u.voice = voice
+          u.rate = RATE
+          return u
+        })
+        // Speaking in the same tick as cancel() clips the first words.
+        timer.current = setTimeout(() => speaking.current.forEach((u) => synth.speak(u)), 120)
       }
     }
     wasBusy.current = busy
@@ -163,6 +277,7 @@ function useVoice({ setInput, busy, lastReply }) {
 
   useEffect(() => () => {
     rec.current?.abort?.()
+    clearTimeout(timer.current)
     window.speechSynthesis?.cancel?.()
   }, [])
 
@@ -186,12 +301,20 @@ export default function Chat({ token, onSignOut, onOpenGroup }) {
       .catch(() => store.set('genie_conversation', null))
   }, [token])
 
+  const empty = state.messages.length === 0
+  useEffect(() => { // on opening the app, and again after New chat
+    if (!empty) return
+    let live = true
+    api('/api/cart', { token }).then((r) => live && dispatch({ type: 'cart_loaded', cart: r.cart })).catch(() => {})
+    return () => { live = false }
+  }, [empty, token])
+
   useEffect(() => {
     if (state.conversationId) store.set('genie_conversation', state.conversationId)
   }, [state.conversationId])
 
   useEffect(() => {
-    bottom.current?.scrollIntoView?.({ behavior: 'smooth', block: 'end' })
+    if (state.messages.length) bottom.current?.scrollIntoView?.({ behavior: 'smooth', block: 'end' })
   }, [state.messages, state.busy])
 
   async function run(path, body, text) {
@@ -247,27 +370,75 @@ export default function Chat({ token, onSignOut, onOpenGroup }) {
     inputRef.current?.focus()
   }
 
+  async function rate(messageId, rating) {
+    try {
+      await api('/api/feedback', { method: 'POST', body: { message_id: messageId, rating }, token })
+      dispatch({ type: 'rate', messageId, rating })
+    } catch (err) {
+      dispatch({ type: 'failed', message: err.message || 'Could not save your rating.' })
+    }
+  }
+
+  async function deleteChats() {
+    if (!window.confirm('Delete all your chats? Your orders are kept.')) return
+    try {
+      await api('/api/conversations', { method: 'DELETE', token })
+      newChat()
+    } catch (err) {
+      dispatch({ type: 'failed', message: err.message || 'Could not delete your chats.' })
+    }
+  }
+
   function newChat() {
     store.set('genie_conversation', null)
     dispatch({ type: 'reset' })
   }
 
+  const [tab, setTab] = useState('home')
+  const [profileVersion, setProfileVersion] = useState(0) // refetch picks after a profile edit
+  const fresh = state.messages.length === 0
+  const hasCart = Boolean(state.cart?.lines?.length)
+
   return (
     <div className="shell">
       <header>
-        <h1>Twiggy Genie</h1>
-        <div>
-          <button onClick={newChat} disabled={state.busy}>New chat</button>
-          <button onClick={onSignOut}>Log out</button>
+        <div className="brand">
+          <img src="/logo.png" alt="" width="40" height="40" />
+          <h1>Twiggy</h1>
+          <span className="tagline">Your Food Genie</span>
         </div>
+        <nav aria-label="Sections">
+          {[['home', 'Home'], ['orders', 'Orders'], ['favorites', 'Favorites']].map(([id, label]) => (
+            <button key={id} type="button" className="tab" aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}>{label}</button>
+          ))}
+        </nav>
+        <details className="account">
+          <summary aria-label="Account">👤</summary>
+          <div>
+            <a href="/photo-credits.txt" target="_blank" rel="noreferrer">Photo credits</a>
+            <button onClick={deleteChats} disabled={state.busy}>Delete my chats</button>
+            <button onClick={onSignOut}>Log out</button>
+          </div>
+        </details>
       </header>
-      <main className="chat">
+
+      <main className="stage">
+        <button type="button" className="new-chat" onClick={() => { newChat(); setTab('home') }} disabled={state.busy}>＋ New chat</button>
         <div className="log" aria-live="polite">
-          {state.messages.length === 0 && (
-            <>
-              <p className="muted hint">Try: “Order something spicy under ₹300 that arrives in 30 minutes. No peanuts.”</p>
-              <Discover token={token} onPick={pick} onStartGroup={startGroup} />
-            </>
+          {fresh && (
+            <div className="hero">
+              <img src={genie} alt="Twiggy, a cheerful genie" />
+              <div>
+                <h2>Hey! I’m <em>Twiggy</em> ✨</h2>
+                <p className="lead">Your AI food genie.</p>
+                <p>Tell me what you want to eat, and I’ll find, plan and order it for you.</p>
+                <ul className="features">
+                  <li><span aria-hidden="true">⚡</span>Find the best meal</li>
+                  <li><span aria-hidden="true">🛒</span>Place the order</li>
+                  <li><span aria-hidden="true">🕒</span>Track & update</li>
+                </ul>
+              </div>
+            </div>
           )}
           {state.messages.map((m) =>
             m.role === 'note' ? (
@@ -277,6 +448,13 @@ export default function Chat({ token, onSignOut, onOpenGroup }) {
                 {m.role === 'assistant' && <Trace rows={m.trace} />}
                 {m.text && (m.role === 'assistant' ? <Markdown text={m.text} /> : <p>{m.text}</p>)}
                 {m.preview && <Preview p={m.preview} busy={state.busy} onConfirm={confirm} onChange={change} />}
+                {m.messageId && m.text && (
+                  <div className="rate">
+                    {[[1, '👍', 'Good reply'], [-1, '👎', 'Bad reply']].map(([value, icon, label]) => (
+                      <button key={value} type="button" aria-label={label} aria-pressed={m.rating === value} onClick={() => rate(m.messageId, value)}>{icon}</button>
+                    ))}
+                  </div>
+                )}
                 {m.role === 'assistant' && state.busy && !m.text && !m.trace.length && !m.preview && <p className="muted">Thinking…</p>}
               </div>
             ),
@@ -284,11 +462,12 @@ export default function Chat({ token, onSignOut, onOpenGroup }) {
           <div ref={bottom} />
         </div>
         <form onSubmit={send} className="composer">
+          <span aria-hidden="true">✨</span>
           <input
             ref={inputRef}
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="What would you like to eat?"
+            placeholder="I want something spicy, under ₹250, in 30 minutes"
             aria-label="Message to Genie"
             disabled={state.busy}
           />
@@ -305,8 +484,14 @@ export default function Chat({ token, onSignOut, onOpenGroup }) {
               {voice.listening ? '■' : '🎤'}
             </button>
           )}
-          <button className="primary" disabled={state.busy || !input.trim()}>Send</button>
+          <button className="send" aria-label="Send" disabled={state.busy || !input.trim()}>➤</button>
         </form>
+        <div className="ideas">
+          <span>Quick ideas:</span>
+          {IDEAS.map(([label, text]) => (
+            <button key={label} type="button" onClick={() => pick(text)}>{label}</button>
+          ))}
+        </div>
         <div className="voicebar">
           {voice.support.recognition && (
             <select value={voice.lang} onChange={(e) => voice.chooseLang(e.target.value)} aria-label="Voice language">
@@ -329,9 +514,44 @@ export default function Chat({ token, onSignOut, onOpenGroup }) {
           <p className="note">{voice.note || unsupportedMessage(voice.support)}</p>
         )}
       </main>
+
       <aside>
-        <CartPanel cart={state.cart} />
-        {state.order && <OrderCard key={state.order.order_id} order={state.order} token={token} />}
+        {state.order && tab !== 'favorites' && <OrderCard key={state.order.order_id} order={state.order} token={token} />}
+        {tab === 'home' && (
+          <>
+            {hasCart && <CartPanel cart={state.cart} token={token} />}
+            {fresh && !hasCart && (
+              <>
+                <section className="panel how" aria-label="How Twiggy works">
+                  <h2>How Twiggy works</h2>
+                  <ol>
+                    {STEPS_HOW.map(([icon, text]) => (
+                      <li key={text}><span aria-hidden="true">{icon}</span>{text}</li>
+                    ))}
+                  </ol>
+                </section>
+                <section aria-label="Example requests">
+                  <h2>Example requests</h2>
+                  <div className="examples">
+                    {EXAMPLES.map(([icon, text]) => (
+                      <button key={text} type="button" onClick={() => pick(text)}><span aria-hidden="true">{icon}</span>{text}</button>
+                    ))}
+                  </div>
+                </section>
+              </>
+            )}
+            <Discover key={profileVersion} token={token} onPick={pick} onStartGroup={startGroup} />
+            <Browse key={`r${profileVersion}`} token={token} onPick={pick} />
+          </>
+        )}
+        {tab === 'orders' && <OrderHistory token={token} busy={state.busy} />}
+        {tab === 'favorites' && (
+          <>
+            <Discover token={token} onPick={pick} only="usual" />
+            <Profile token={token} onSaved={() => setProfileVersion((n) => n + 1)} />
+            <Preferences key={profileVersion} token={token} busy={state.busy} />
+          </>
+        )}
       </aside>
     </div>
   )
