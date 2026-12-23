@@ -9,7 +9,7 @@
 | `tool_call` | `{ call_id, name, input }` | trace row "calling search_restaurants…" |
 | `tool_result` | `{ call_id, name, ok, summary, error_code? }` | trace row ✓ or ✗ with a one-line summary (G1) |
 | `cart_updated` | `{ cart: Cart }` | redraw the live cart panel |
-| `confirmation_required` | `{ confirmation_id, total, eta_minutes, cart: Cart, requires_high_value_ack, reasons[], expires_at }` | show the order preview card with **Confirm** / **Change** buttons |
+| `confirmation_required` | `{ confirmation_id, total, eta_minutes, cart: Cart, requires_high_value_ack, reasons[], expires_at, deliver_to }` | show the order preview card with **Confirm** / **Change** buttons |
 | `order_placed` | `{ order_id, total, eta_minutes }` | open the tracking card and subscribe to `/api/orders/{id}/events` (G3) |
 | `guardrail` | `{ code, message }` | e.g. a blocked place_order (P4) or an injection warning; shown as a system note |
 | `error` | `{ code, message }` | end of stream |

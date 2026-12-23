@@ -144,7 +144,17 @@ PREVIEW_FIELDS = (
     "requires_high_value_ack",
     "reasons",
     "expires_at",
+    "deliver_to",  # the full address: for the user's screen, not the model (for_model)
 )
+
+
+def for_model(payload: dict) -> dict:
+    """The model gets the area and city, never the street line (D55). delivery_label is
+    "<address line>, <locality>, <city>", so the last two parts are safe to keep."""
+    label = payload.get("deliver_to")
+    if not isinstance(label, str):
+        return payload
+    return {**payload, "deliver_to": ", ".join(label.split(", ")[-2:])}
 
 
 def result_events(name: str, res: ToolResult) -> list[tuple[str, dict]]:
@@ -316,7 +326,7 @@ class Agent:
                     {
                         "type": "tool_result",
                         "tool_use_id": use.id,
-                        "content": json.dumps(res.payload, ensure_ascii=False),
+                        "content": json.dumps(for_model(res.payload), ensure_ascii=False),
                         **({} if res.ok else {"is_error": True}),
                     }
                 )

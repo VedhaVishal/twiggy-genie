@@ -420,3 +420,15 @@ async def test_yes_after_a_question_tells_the_model_to_preview_again():
         await run(agent, message)
     assert [c[0] for c in mcp.calls] == ["preview_order"]
     assert "Call preview_order again" in str(await store.load("c1"))
+
+
+async def test_the_model_never_sees_the_street_address_but_the_card_does():
+    full = "12 MG Road, Flat 4, Koramangala, Bengaluru"
+    client = FakeClient(Resp(use("t1", "preview_order")), Resp(text("Here it is.")))
+    mcp = FakeMcp({"preview_order": ok({**PREVIEW, "deliver_to": full})})
+    agent, store = mk(client, mcp)
+    events = await run(agent)
+    card = next(d for n, d in events if n == "confirmation_required")
+    assert card["deliver_to"] == full
+    stored = str(await store.load("c1"))
+    assert "Koramangala, Bengaluru" in stored and "MG Road" not in stored

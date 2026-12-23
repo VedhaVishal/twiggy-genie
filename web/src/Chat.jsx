@@ -46,6 +46,7 @@ function Preview({ p, onConfirm, onChange, busy }) {
         ))}
       </ul>
       <p className="total"><strong>Total {rupee(p.total)}</strong> · arrives in about {p.eta_minutes} min</p>
+      {p.deliver_to && <p className="muted">Deliver to {p.deliver_to}</p>}
       {needsAck && (
         <label className="ack">
           <input type="checkbox" checked={ack} disabled={!open} onChange={(e) => setAck(e.target.checked)} />
