@@ -140,3 +140,13 @@ const ERRORS = {
 export function recognitionError(code) {
   return ERRORS[code] || 'Voice input stopped. You can type instead.'
 }
+
+const STOP_WORDS = new Set(['stop', 'ruko', 'ruk', 'bas', 'wait', 'chup', 'स्टॉप', 'स्टाप', 'वेट', 'रुको', 'रुक', 'बस', 'चुप'])
+const words = (t) => String(t || '').toLowerCase().match(/[\p{L}\p{M}]+/gu) || []
+
+/** Did the user ask Genie to stop reading? The mic also hears Genie, so a stop word that is in
+ * the reply being read is ignored (D82). */
+export function isStopCommand(heard, reply) {
+  const said = new Set(words(reply))
+  return words(heard).some((w) => STOP_WORDS.has(w) && !said.has(w))
+}

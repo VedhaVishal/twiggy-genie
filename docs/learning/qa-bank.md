@@ -119,3 +119,7 @@ Three things. The tools were sent with `strict: true`, which rejects the number 
 **Q: When is a restaurant closed?** When `is_open` is false, or the IST time is outside its `open_hours`. The check is code, in search, add, preview and place. No cache: the hours come with the row (D79). Price band is a rough cost level: the dataset README says 1 to 4, the data only has 1 to 3 (average dish about ₹214, ₹302, ₹328). Genie doesn't filter or rank by it.
 
 **Q: Why do test-token accounts ignore opening hours?** The dataset's rule is `is_open`, and tests must give the same result at 3 AM as at noon. Real accounts follow the hours. It is written in the README, not hidden (D80).
+
+**Q: How do you interrupt Genie while it talks?** A second recogniser listens only for stop words while it reads, plus a Stop button. Full talk-over needs echo cancellation the browser's speech API doesn't give (D82).
+
+**Q: The transcript is wrong. What do you do?** A small model call fixes mishearings using nearby names, before anything is shown; code drops the fix if it changes a number, veg or non veg, cancel or a yes (D81).

@@ -39,5 +39,6 @@ The author specified the rules and delegated the code. **The author must still b
 | Hinglish: spoken script, Hindi food words, prompt v9 (D75-D76), 23 Dec, deployed c018a6a | prompt v9 final: scenarios 25/25, Hinglish 8/8 with 0 violations (Haiku, local; single runs vary by one); full tests 683 pass, 1 expected health failure | `evals/results/` |
 | Group order page restyled, share per member (D77), 23 Dec, deployed c018a6a | web tests 38 pass; two-person run over the API: shares add up, a late add voids the preview, order placed and cancelled; photos load in the browser | `docs/decisions.md` |
 | Weather-aware dish ideas and weather line (D78), 23 Dec, deployed c018a6a | unit tests and local browser | `docs/decisions.md` |
-| Opening hours enforced, prompt v10 (D79), 23 Dec, not deployed | database tests with a fixed clock; Genie tried at a fake 00:30; test tokens exempt (D80) | `docs/decisions.md` |
-| Remove button on each cart line, 23 Dec, not deployed | both lines removed in the local browser | `web/src/Chat.jsx` |
+| Opening hours enforced, prompt v10 (D79), 23 Dec, deployed 4a31bb0 | database tests with a fixed clock; Genie tried at a fake 00:30; test tokens exempt (D80) | `docs/decisions.md` |
+| Remove button on each cart line, 23 Dec, deployed 4a31bb0 | both lines removed in the local browser | `web/src/Chat.jsx` |
+| Voice tidy-up, stop words, usual only in Favorites (D81-D82), 23 Dec, not deployed | stubbed-mic browser run; rewrite tried on 6 sentences with the local CLI | `app/genie/rewrite.py`, `web/src/Chat.jsx` |

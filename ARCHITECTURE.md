@@ -2,7 +2,7 @@
 
 Twiggy Genie lets anyone order food from any MCP-capable assistant, safely. The design rests on one idea: **the model decides what to do; code decides what is allowed.** Every rule that protects the user (diet, allergens, budget, closed restaurants, confirm-before-order) lives in one place, the service layer, so it holds for every client: Claude Desktop, Cursor, a grader's harness or our own Genie.
 
-Decisions are numbered (D1–D41) and explained in [docs/decisions.md](docs/decisions.md).
+Decisions are numbered (D1–D82) and explained in [docs/decisions.md](docs/decisions.md).
 
 ## The system at a glance
 
@@ -22,7 +22,7 @@ flowchart LR
   DB[(Neon Postgres<br/>Singapore)]
 ```
 
-- **One implementation, two front doors.** REST (`app/routes/`) and MCP (`app/mcp_server.py`) are thin adapters over the same `app/services.py` functions. `scripts/smoke_live.py` runs the same order flow and traps through both on production and gets identical results and refusal codes (REST 12/12, MCP 12/12).
+- **One implementation, two front doors.** REST (`app/routes/`) and MCP (`app/mcp_server.py`) are thin adapters over the same `app/services.py` functions. `scripts/smoke_live.py` runs the same order flow and traps through both against a deployed site.
 - **Genie is just another MCP client.** It calls our own `/mcp` over HTTP with the signed-in user's token (D21), so it can't do anything an outside assistant can't.
 - **Stateless.** Nothing lives in process memory between requests: carts, confirmation ids, conversations and order times are all rows in Postgres. That's what lets it run on serverless functions (D2).
 
@@ -42,7 +42,7 @@ flowchart LR
 ## The order flow, and where each guarantee comes from
 
 1. **Search** (`search_restaurants`) drops every dish that violates the user's diet or allergens *before* any client filter runs. No parameter can turn the guardrails off; a restaurant with no safe dish disappears. ETA = prep + 5 min pickup + haversine distance at 20 km/h (D16); radius 12.5 km.
-2. **Add to cart** re-checks the dish against the profile, the restaurant's open flag and the single-restaurant rule. The model can't skip this.
+2. **Add to cart** re-checks the dish against the profile, whether the restaurant is open and the single-restaurant rule. The model can't skip this. **Open** means `is_open` is true and the time in India is inside `open_hours` (D79); test-token accounts follow `is_open` alone (D80).
 3. **Preview** (`preview_order`) computes the total, checks `max_total` (D11), flags high value (> ₹2,000 or over budget, D9) and stores a **confirmation row**: a 128-bit id, a SHA-256 hash of the exact cart and prices, and a 10-minute expiry.
 4. **The user says yes.** In outside clients, the tool descriptions tell the model to show the preview and ask. In Genie, the yes-gate decides: on the API backend (live) the model requests `place_order` and code allows or blocks it (D34); on the local CLI backend the model has no `place_order` and code places the order itself (D41).
 5. **Place** (`place_order`) inside one transaction: lock the cart → read-only checks (hash still matches, profile still allows every dish, restaurant still open, ack given if needed) → `redeem_confirmation` → insert the order.
@@ -100,6 +100,6 @@ Genie has two brain backends behind one interface (D41): the Messages API (deplo
 ## Testing
 - Unit tests for every pure function (guardrails, geo, gate, policy, order status).
 - Service and route tests against the Neon `test` branch, including two `place_order` calls at once and a failed insert after redeem.
-- 25 trap tests through `/mcp` mirroring the hidden-test categories.
+- 34 trap tests through `/mcp` mirroring the hidden-test categories.
 - `scripts/smoke_live.py <url> [--mcp]` proves production end to end in one command.
-- Evals (`evals/`): 40 dataset intents through Genie's real chat API, scored by deterministic checks against the dataset's own dish facts, plus a Haiku judge only for the two subjective keys (D27–D28).
+- Evals (`evals/`): 40 dataset intents through Genie's real chat API, scored by deterministic checks against the dataset's own dish facts, plus a judge model, different from the agent's, only for the two subjective keys (D27–D28). Results are in the README.

@@ -12,6 +12,7 @@ import {
   chunks,
   bestAlternative,
   canAutoSend,
+  isStopCommand,
   disputedDiet,
 } from './voice.js'
 
@@ -112,4 +113,13 @@ test('a veg top guess against a non veg alternative is disputed', () => {
   assert.equal(disputedDiet(alts('a veg thali', 'a non veg thali')), true)
   assert.equal(disputedDiet(alts('a non veg thali', 'a veg thali')), false)
   assert.equal(disputedDiet(alts('a thali', 'a non veg thali')), false)
+})
+
+test('stop words cut the reading, but not when Genie says them itself', () => {
+  assert.equal(isStopCommand('ok stop now', 'Your biryani is ready'), true)
+  assert.equal(isStopCommand('रुको', 'Your biryani is ready'), true)
+  assert.equal(isStopCommand('स्टॉप', 'Your biryani is ready'), true)
+  assert.equal(isStopCommand('bas', 'Order placed'), true)
+  assert.equal(isStopCommand('stop', 'Say stop to cancel'), false)
+  assert.equal(isStopCommand('your biryani is nonstop', 'x'), false)
 })

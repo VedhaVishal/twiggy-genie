@@ -30,7 +30,7 @@ export default function Discover({ token, onPick, onStartGroup, only }) {
   const u = usualSummary(usual)
   return (
     <div className="discover">
-      {!u.empty && (
+      {only === 'usual' && !u.empty && (
         <section className="panel usual" aria-label="Your usual">
           <h2>Your usual</h2>
           <ul>

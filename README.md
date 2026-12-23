@@ -2,6 +2,8 @@
 
 Order food from any AI assistant, over MCP. Built for India AI Open 2026, Round 2 (Build).
 
+Live: <https://twiggy-genie-red.vercel.app> · MCP endpoint: `https://twiggy-genie-red.vercel.app/mcp`
+
 Three pieces:
 
 - **Twiggy Commerce API**: restaurants, menus, carts, orders and an order-status simulator, seeded from the provided dataset.
@@ -21,4 +23,53 @@ Send the returned `token` as `Authorization: Bearer <token>` to `/mcp` or the RE
 
 **Opening hours.** For normal accounts a restaurant takes orders only when `is_open` is true and the time in India is inside its `open_hours`. Test-token accounts follow `is_open` alone, the dataset's rule, so test runs give the same result at any hour.
 
-> Work in progress. Design decisions and the reasons behind them are in [docs/decisions.md](docs/decisions.md).
+## Connect an MCP client
+
+Streamable HTTP, stateless, `Authorization: Bearer <token>` on every request. Step-by-step setup for MCP Inspector and Claude Desktop: [docs/mcp-inspector.md](docs/mcp-inspector.md).
+
+## Eval results
+
+The 40 sample intents, run end to end through Genie's chat API on 23 Dec 2026 (prompt v10, commit `4a31bb0`). Constraints are checked by code against server data; a separate judge model (`claude-sonnet-5-5`) scores only "asked a question" and "refused or offered an alternative".
+
+| Intents | Task success | Constraint violations | Avg tool calls | p50 | p95 | Estimated cost |
+|---|---|---|---|---|---|---|
+| 40 | 34 (85%) | 0 | 2.62 | 8.8 s | 11.8 s | $0.09 |
+
+**Read this with the numbers:**
+- The agent ran on **Claude Haiku through the local Claude Code CLI**, not on the Messages API that the live site uses. The live path has not been evaluated.
+- The judge has not been checked against hand labels.
+- The 6 failures broke no constraint. In 5 the named dish or price was not available near the user, and Genie offered alternatives instead of showing a preview, which the intent expected (ids 5, 15, 20, 29, 34). In 1 the judge did not accept the offered alternative (id 12).
+- Also run: 25 multi-turn scenarios (25 pass) and 8 Hinglish requests (8 pass), same setup. Single runs can vary by one.
+
+Raw results are in [evals/results](evals/results). To reproduce, with a server running locally:
+
+```
+# server, in one terminal
+GENIE_BACKEND=cli GENIE_CLI_MODEL=haiku uv run uvicorn app.main:app   # on Windows add: --loop asyncio:SelectorEventLoop
+# evals, in another
+JUDGE_MODEL=claude-sonnet-5-5 uv run python -m evals.run
+uv run python -m evals.scenarios
+```
+
+The `NAME=value command` form is for bash. In PowerShell set them first: `$env:GENIE_BACKEND='cli'`.
+
+## Run it locally
+
+```
+uv sync
+cp .env.example .env                      # fill in the database URL and secrets
+uv run python -m scripts.apply_schema
+uv run python -m scripts.seed --dataset <dataset folder>
+uv run uvicorn app.main:app --reload      # on Windows add: --loop asyncio:SelectorEventLoop
+uv run pytest -q
+```
+
+The web app's build is committed in `web/dist`. To rebuild it: `cd web`, then `npm install` and `npm run build`.
+
+## Known limits
+
+- `/mcp` cannot prove that an outside app asked its user before `place_order`. The confirmation id still binds the order to one previewed cart.
+- The injection filter is a blocklist. The confirmation id, not the filter, is what stops an unwanted order.
+- Login, signup and `/mcp` rate limits are counted per server instance.
+
+Design: [ARCHITECTURE.md](ARCHITECTURE.md). Decisions and their reasons: [docs/decisions.md](docs/decisions.md).

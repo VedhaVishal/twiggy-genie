@@ -5,6 +5,7 @@ return real HTTP errors; everything after is the agent's SSE stream.
 """
 
 import logging
+import os
 import uuid
 from typing import Annotated, Literal
 from uuid import UUID
@@ -18,12 +19,15 @@ from pydantic import BaseModel, Field
 from app import auth, db, preferences, services
 from app import models as m
 from app.errors import TwiggyError
+from app.genie.rewrite import ESTIMATE_USD, names_near, rewrite
 from app.genie.runtime import Runtime, get_runtime
-from app.genie.settings import genie_settings
+from app.genie.settings import genie_settings, resolve_backend
 from app.genie.sse import fmt, order_events
+from app.genie.store import SqlSpend
 
 router = APIRouter(prefix="/api")
 log = logging.getLogger(__name__)
+rewrite_limiter = auth.RateLimiter(20)  # spoken messages per user per minute
 
 User = Annotated[m.UserCtx, Depends(auth.current_user)]
 Conn = Annotated[psycopg.AsyncConnection, Depends(db.get_conn)]
@@ -36,6 +40,10 @@ class ChatIn(BaseModel):
     conversation_id: UUID | None = None
     message: str = Field(min_length=1, max_length=2000)
     voice: bool = False  # spoken, not typed (D75)
+
+
+class RewriteIn(BaseModel):
+    text: str = Field(min_length=1, max_length=500)
 
 
 class FeedbackIn(BaseModel):
@@ -123,6 +131,24 @@ async def chat(body: ChatIn, request: Request, user: User, rt: Rt) -> StreamingR
     return await _start_turn(
         rt, user, token, body.conversation_id, body.message, None, base, body.voice
     )
+
+
+@router.post("/voice/rewrite")
+async def voice_rewrite(body: RewriteIn, user: User, conn: Conn, rt: Rt) -> dict:
+    """D81: fix mishearings before the words are shown. Falls back to the words as heard."""
+    rewrite_limiter.check(user.id)
+    spend = SqlSpend(conn, genie_settings)
+    if not await spend.reserve(user.id, user.is_test, ESTIMATE_USD):
+        return {"text": body.text}
+    backend = resolve_backend(os.environ.get("GENIE_BACKEND"), os.environ.get("ANTHROPIC_API_KEY"))
+    text = await rewrite(
+        body.text,
+        await names_near(conn, user),
+        backend=backend,
+        client=rt.client,
+        cli_model=genie_settings.cli_model,
+    )
+    return {"text": text}
 
 
 @router.post("/chat/confirm")

@@ -78,6 +78,7 @@ Existing routes take an optional `group_code` (body for writes, query for reads)
 
 Guests joining a group get a token from the existing `POST /api/eval/token` (diet, allergens, the group's city). `join_url` is the web route `/g/<code>`, served by the frontend fallback (outside `/api`).
 ## Added 2026-12-23
+- `POST /api/voice/rewrite` `{ text }` → `{ text }`: fixes speech mishearings before they are shown (D81). Returns the words unchanged on any failure or when the daily cap is reached; 20 a minute per user.
 - `POST /api/chat` takes an optional `voice: true` for spoken messages; a Devanagari one is answered in Roman Hinglish (D75).
 - `GET /api/map?restaurant_id=|order_id=`: restaurant and delivery points for the map; an order must be the caller's.
 - `POST /api/chat` and `/api/chat/confirm` answer **409** `CONVERSATION_BUSY` while a turn is running in that conversation (D60).
