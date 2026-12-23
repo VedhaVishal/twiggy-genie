@@ -601,10 +601,11 @@ export default function Chat({ token, onSignOut, onOpenGroup }) {
   const [tab, setTab] = useState('home')
   const [profileVersion, setProfileVersion] = useState(0) // refetch picks after a profile edit
   const fresh = state.messages.length === 0
+  const menu = useRef(null)
   const hasCart = Boolean(state.cart?.lines?.length)
 
   return (
-    <div className="shell">
+    <div className="shell" data-view={tab}>
       <header>
         <div className="brand">
           <img src="/logo.png" alt="" width="40" height="40" />
@@ -616,12 +617,13 @@ export default function Chat({ token, onSignOut, onOpenGroup }) {
             <button key={id} type="button" className="tab" aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}>{label}</button>
           ))}
         </nav>
-        <details className="account">
-          <summary aria-label="Account">👤</summary>
+        <details className="account" ref={menu}>
+          <summary aria-label="Account" aria-current={tab === 'profile' ? 'page' : undefined}>👤</summary>
           <div>
-            <a href="/photo-credits.txt" target="_blank" rel="noreferrer">Photo credits</a>
+            <button onClick={() => { setTab('profile'); menu.current.open = false }}>Profile</button>
             <button onClick={deleteChats} disabled={state.busy}>Delete my chats</button>
             <button onClick={onSignOut}>Log out</button>
+            <a href="/photo-credits.txt" target="_blank" rel="noreferrer">Photo credits</a>
           </div>
         </details>
       </header>
@@ -734,7 +736,7 @@ export default function Chat({ token, onSignOut, onOpenGroup }) {
       </main>
 
       <aside>
-        {state.order && tab !== 'favorites' && <OrderCard key={state.order.order_id} order={state.order} token={token} />}
+        {state.order && (tab === 'home' || tab === 'orders') && <OrderCard key={state.order.order_id} order={state.order} token={token} />}
         {tab === 'home' && (
           <>
             {hasCart && (
@@ -765,10 +767,12 @@ export default function Chat({ token, onSignOut, onOpenGroup }) {
           </>
         )}
         {tab === 'orders' && <OrderHistory token={token} busy={state.busy} />}
+        {tab === 'profile' && (
+          <Profile token={token} onSaved={() => setProfileVersion((n) => n + 1)} />
+        )}
         {tab === 'favorites' && (
           <>
             <Discover token={token} onPick={pick} only="usual" />
-            <Profile token={token} onSaved={() => setProfileVersion((n) => n + 1)} />
             <Preferences key={profileVersion} token={token} busy={state.busy} />
           </>
         )}
