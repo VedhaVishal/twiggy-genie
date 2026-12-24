@@ -58,6 +58,11 @@ async def view_group(code: str, user: User, conn: Conn) -> m.CartOutput:
     return await groups.view_group(conn, user, code)
 
 
+@router.get("/groups/{code}/restaurants")
+async def group_restaurants(code: str, user: User, conn: Conn) -> m.SearchOutput:
+    return await groups.group_restaurants(conn, user, code)
+
+
 @router.delete("/groups/{code}")
 async def close_group(code: str, user: User, conn: Conn) -> m.JoinGroupOutput:
     return await groups.close_group(conn, user, code)

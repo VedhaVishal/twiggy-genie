@@ -72,3 +72,30 @@ async def test_a_password_account_is_not_taken_over(api):
 async def test_a_bad_google_token_is_refused(api, over):
     r = await api.post("/api/auth/google", json={"credential": token(email(), **over)})
     assert r.status_code == 401
+
+
+async def account(api, city):
+    rows = (await api.get("/api/localities", params={"city": city})).json()
+    body = {"email": email(), "password": "correct horse", "display_name": "T", "diet": "nonveg",
+            "allergens": [], "city": city, "locality_id": rows[0]["id"]}  # fmt: skip
+    made = (await api.post("/api/auth/signup", json=body)).json()
+    return {"Authorization": f"Bearer {made['token']}"}
+
+
+async def test_real_accounts_order_only_in_the_delivery_city(api):
+    """D94. D0001 is in Bengaluru; R001 too. The city is checked before opening hours."""
+    pune, chennai = await account(api, "Pune"), await account(api, "Chennai")
+    solo = await api.post("/api/cart/items", headers=pune, json={"dish_id": "D0001"})
+    assert solo.json()["error"]["code"] == "OUT_OF_CITY"
+
+    code = (await api.post("/api/groups", headers=pune)).json()["join_code"]
+    await api.post("/api/groups/join", headers=chennai, json={"code": code})
+    added = await api.post(
+        "/api/cart/items", headers=chennai, json={"dish_id": "D0001", "group_code": code}
+    )
+    assert added.json()["error"]["details"]["delivery_city"] == "Pune"
+    listed = (await api.get(f"/api/groups/{code}/restaurants", headers=chennai)).json()
+    assert listed["applied_profile_filters"]["city"] == "Pune"
+    stranger = await account(api, "Pune")
+    r = await api.get(f"/api/groups/{code}/restaurants", headers=stranger)
+    assert r.json()["error"]["code"] == "GROUP_NOT_FOUND"

@@ -51,3 +51,4 @@ The author specified the rules and delegated the code. **The author must still b
 | Google sign-in (D90) and cost command (D91), 24 Dec, pushed to main | database tests with a test signing key; command run read only on production; real Google button untried | `app/google_login.py`, `scripts/spend.py` |
 | Outside assistants' searches (D92) and account on the Allow page, 24 Dec, pushed to main | database tests; live ChatGPT retry pending | `app/services.py`, `app/oauth.py` |
 | "nothing" as an allergy, spicy and high protein searches (D93), 24 Dec, pushed to main | database tests | `app/guardrails.py`, `app/services.py` |
+| Other-city orders blocked for real accounts (D94), 24 Dec, pushed to main | database tests; live preview replay after deploy | `app/services.py`, `app/groups.py` |

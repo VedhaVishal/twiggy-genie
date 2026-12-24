@@ -477,7 +477,7 @@ async def _cart_rows(conn: Conn, user_id: str) -> list[dict[str, Any]]:
         await conn.execute(
             f"""
             SELECT ci.qty, ci.unit_price, {DISH_COLS},
-                   r.name AS r_name, r.is_open, r.open_hours, r.lat, r.lng
+                   r.name AS r_name, r.city AS r_city, r.is_open, r.open_hours, r.lat, r.lng
             FROM cart_items ci
             JOIN dishes d ON d.id = ci.dish_id
             JOIN restaurants r ON r.id = d.restaurant_id
@@ -529,14 +529,14 @@ async def view_cart(conn: Conn, user: m.UserCtx, q: m.ViewCartInput | None = Non
 
 async def add_to_cart(conn: Conn, user: m.UserCtx, q: m.AddToCartInput) -> m.AddToCartOutput:
     """Checks, in order: dish exists, restaurant open (D79), guardrails (D12, D13),
-    one restaurant per cart (D31), quantity. Works at any distance (D33)."""
+    one restaurant per cart (D31), quantity. Any distance within the city (D33, D94)."""
     if q.group_code:
         from app import groups
 
         return await groups.add_to_group(conn, user, q)
     row = await (
         await conn.execute(
-            f"""SELECT {DISH_COLS}, r.name AS r_name, r.is_open, r.open_hours
+            f"""SELECT {DISH_COLS}, r.name AS r_name, r.city AS r_city, r.is_open, r.open_hours
                 FROM dishes d JOIN restaurants r ON r.id = d.restaurant_id WHERE d.id = %s""",
             (q.dish_id,),
         )
@@ -544,6 +544,7 @@ async def add_to_cart(conn: Conn, user: m.UserCtx, q: m.AddToCartInput) -> m.Add
     if row is None:
         raise TwiggyError("DISH_NOT_FOUND", f"Dish {q.dish_id} not found.", {"dish_id": q.dish_id})
     dish = _dish(row)
+    _check_city(user, row["r_city"], row["r_name"])
     if not open_now(row, test=user.is_test):
         raise TwiggyError(
             "RESTAURANT_CLOSED",
@@ -635,11 +636,24 @@ def cart_hash(cart: m.Cart) -> str:
     return hashlib.sha256(payload.encode()).hexdigest()
 
 
+def _check_city(user: m.UserCtx, city: str, restaurant: str) -> None:
+    """D94: real accounts order only within the delivery city. Eval tokens don't: a grader in
+    any city must reach the fixed ids R001 / D0001 (D33)."""
+    if not user.is_test and city != user.city:
+        raise TwiggyError(
+            "OUT_OF_CITY",
+            f"{restaurant} is in {city}, and this order delivers to {user.city}. "
+            f"Pick a restaurant in {user.city}.",
+            {"restaurant_city": city, "delivery_city": user.city},
+        )
+
+
 def _check_orderable(user: m.UserCtx, rows: list[dict[str, Any]]) -> None:
     """Re-run the open check and the guardrails on every line (D8): the profile or the data
     may have changed since the dish was added."""
     if not rows:
         raise TwiggyError("CART_EMPTY", "Your cart is empty.")
+    _check_city(user, rows[0]["r_city"], rows[0]["r_name"])
     if not open_now(rows[0], test=user.is_test):
         raise TwiggyError(
             "RESTAURANT_CLOSED",

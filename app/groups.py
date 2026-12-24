@@ -30,12 +30,14 @@ from app.services import (
     Conn,
     _ack_reasons,
     _cart,
+    _check_city,
     _dish,
     _insert_order,
     _refuse_unsafe,
     _status,
     _violations,
     redeem_confirmation,
+    search_restaurants,
 )
 
 GROUP_TTL_HOURS = 2  # D44
@@ -124,7 +126,7 @@ async def _rows(conn: Conn, group_id: str) -> list[dict[str, Any]]:
         await conn.execute(
             f"""
             SELECT gi.adder_id::text AS adder_id, gi.qty, gi.unit_price, {DISH_COLS},
-                   r.name AS r_name, r.is_open, r.open_hours, r.lat, r.lng,
+                   r.name AS r_name, r.city AS r_city, r.is_open, r.open_hours, r.lat, r.lng,
                    gm.member_no, u.display_name
             FROM group_cart_items gi
             JOIN dishes d ON d.id = gi.dish_id
@@ -260,6 +262,7 @@ async def _check_orderable(conn: Conn, owner: m.UserCtx, rows: list[dict[str, An
     (profiles can change after adding), plus the open check."""
     if not rows:
         raise TwiggyError("CART_EMPTY", "The group cart is empty.")
+    _check_city(owner, rows[0]["r_city"], rows[0]["r_name"])
     if not open_now(rows[0], test=owner.is_test):
         raise TwiggyError(
             "RESTAURANT_CLOSED",
@@ -352,6 +355,16 @@ async def join_group_order(conn: Conn, user: m.UserCtx, q: m.JoinGroupInput) -> 
     return m.JoinGroupOutput(group=info)
 
 
+async def group_restaurants(conn: Conn, user: m.UserCtx, code: str) -> m.SearchOutput:
+    """What the group page offers: places that deliver to the OWNER, filtered for the
+    member looking (D94)."""
+    g = await _group(conn, code)
+    await _require_member(conn, g, user)
+    owner = await _owner(conn, g)
+    there = user.model_copy(update={"city": owner.city, "lat": owner.lat, "lng": owner.lng})
+    return await search_restaurants(conn, there, m.SearchInput(limit=10))
+
+
 async def view_group(conn: Conn, user: m.UserCtx, code: str) -> m.CartOutput:
     g = await _group(conn, code)
     await _require_member(conn, g, user)
@@ -382,7 +395,7 @@ async def add_to_group(conn: Conn, user: m.UserCtx, q: m.AddToCartInput) -> m.Ad
         )
     row = await (
         await conn.execute(
-            f"""SELECT {DISH_COLS}, r.name AS r_name, r.is_open, r.open_hours
+            f"""SELECT {DISH_COLS}, r.name AS r_name, r.city AS r_city, r.is_open, r.open_hours
                 FROM dishes d JOIN restaurants r ON r.id = d.restaurant_id WHERE d.id = %s""",
             (q.dish_id,),
         )
@@ -396,13 +409,15 @@ async def add_to_group(conn: Conn, user: m.UserCtx, q: m.AddToCartInput) -> m.Ad
                 "DISH_NOT_FOUND", f"Dish {q.dish_id} not found.", {"dish_id": q.dish_id}
             )
         dish = _dish(row)
+        owner = await _owner(conn, g)  # the group delivers to the owner (D94)
+        _check_city(owner, row["r_city"], row["r_name"])
         if not open_now(row, test=user.is_test):
             raise TwiggyError(
                 "RESTAURANT_CLOSED",
                 closed_message(row["r_name"], row),
                 {"restaurant_id": dish.restaurant_id},
             )
-        _check_line(user, await _owner(conn, g), dish)
+        _check_line(user, owner, dish)
         lines = await (
             await conn.execute(
                 "SELECT adder_id::text AS adder_id, dish_id, qty, unit_price"

@@ -68,6 +68,7 @@ The same service functions as the MCP tools, so guardrails behave identically.
 | POST | `/api/groups` | `create_group_order` → `{ group, join_code, join_url, expires_at }`; idempotent (an owner's OPEN group comes back with its code) |
 | POST | `/api/groups/join` `{ code }` | `join_group_order` → `{ group }`; idempotent for a member |
 | GET | `/api/groups/{code}` | `{ cart, group }`, same as `view_cart` with `group_code`; members only, others get `GROUP_NOT_FOUND` |
+| GET | `/api/groups/{code}/restaurants` | what the group page offers: open places in the OWNER's city, dishes filtered for the member asking; members only (D94) |
 | DELETE | `/api/groups/{code}` | owner closes an OPEN group → `{ group }` (status `CLOSED`); later joins and adds get `GROUP_CLOSED` |
 | GET | `/api/groups/{code}/events` | SSE for members: `group_updated { group, cart }` on every change, `group_closed { status, order_id }` at PLACED, CLOSED or EXPIRED; closes after 25 s and the browser reopens it. Auth as `/api/orders/{id}/events`: fetch with `Authorization: Bearer`, never a token in the URL |
 

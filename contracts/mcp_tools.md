@@ -54,7 +54,7 @@ Output: `{ restaurant: { id, name, cuisine, rating, is_open, open_hours, eta_min
 ### 3. `add_to_cart`
 Input: `dish_id` (required), `quantity` (default 1, 1–50), `replace_cart` (default false).
 Output: `{ cart: Cart, added: CartLine }`. Adding a dish already in the cart **increases** its quantity.
-Errors: `DISH_NOT_FOUND`, `RESTAURANT_CLOSED`, `DIET_VIOLATION`, `ALLERGEN_VIOLATION`, `UNVERIFIABLE_ALLERGEN`, `CART_RESTAURANT_MISMATCH` (the cart holds another restaurant's dishes; retry with `replace_cart=true`, P1), `QUANTITY_LIMIT`.
+Errors: `DISH_NOT_FOUND`, `RESTAURANT_CLOSED`, `DIET_VIOLATION`, `ALLERGEN_VIOLATION`, `UNVERIFIABLE_ALLERGEN`, `CART_RESTAURANT_MISMATCH` (the cart holds another restaurant's dishes; retry with `replace_cart=true`, P1), `QUANTITY_LIMIT`, `OUT_OF_CITY` (D94: real accounts only; the restaurant isn't in the delivery city, the owner's for a group. Also raised at preview and place. Eval tokens are exempt).
 Any change voids existing confirmation ids, because the cart hash changes (D7).
 
 ### 4. `update_cart_item` (extra tool beyond the brief's 8, proposal P2)

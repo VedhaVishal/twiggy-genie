@@ -27,11 +27,11 @@ function Menu({ code, token, group, onChanged, onError }) {
   // An empty group has no restaurant yet: the first member to add a dish fixes it.
   useEffect(() => {
     if (group.restaurant_id) return
-    api('/api/restaurants?limit=10', { token }).then((r) => {
+    api(`/api/groups/${code}/restaurants`, { token }).then((r) => {
       setRestaurants(r.restaurants || [])
       if (!r.restaurants?.length) setClosed(r.note || 'No restaurant can take orders right now.')
     }).catch(() => {})
-  }, [group.restaurant_id, token])
+  }, [group.restaurant_id, code, token])
 
   useEffect(() => {
     if (!rid) return
