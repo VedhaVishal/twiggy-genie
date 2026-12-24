@@ -564,6 +564,7 @@ class Agent:
                 "input_tokens": u.input_tokens,
                 "output_tokens": u.output_tokens,
                 "cache_read_tokens": u.cache_read_tokens,
+                "cache_write_tokens": u.cache_write_tokens,
                 "cost_usd": round(u.cost_usd, 6),
                 # so far in this turn: the last reply row has them all
                 "steps": [*steps(), {"step": "turn", "ms": turn.elapsed_ms()}],

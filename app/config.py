@@ -33,6 +33,7 @@ class Settings:
     login_token_hours: int = int(os.environ.get("LOGIN_TOKEN_HOURS", "12"))
     eval_token_hours: int = int(os.environ.get("EVAL_TOKEN_HOURS", "24"))  # D4
     public_url: str = os.environ.get("PUBLIC_URL", "")  # required for OAuth
+    google_client_id: str = os.environ.get("GOOGLE_CLIENT_ID", "")  # D90; public, not a secret
     oauth_enabled: bool = _oauth_on(os.environ)  # D85
     sim_speed: float = float(os.environ.get("SIM_SPEED", "6"))  # D36
     confirmation_ttl_minutes: int = 10  # D6

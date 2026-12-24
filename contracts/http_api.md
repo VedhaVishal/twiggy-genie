@@ -93,3 +93,8 @@ Guests joining a group get a token from the existing `POST /api/eval/token` (die
 - `GET /api/oauth/request?request=` -> `{ app_name, redirect_host }` (user token)
 - `POST /api/oauth/decision { request, approve }` -> `{ redirect_to }` (user token)
 - Access tokens have `aud = <PUBLIC_URL>/mcp`; REST refuses any token with an `aud`.
+
+## Sign in with Google (D90)
+
+- `GET /api/auth/config` -> `{ google_client_id | null }`
+- `POST /api/auth/google { credential, display_name?, diet?, allergens?, default_budget?, city?, locality_id?, address_line? }` -> `{ token, user }`, or `{ needs_profile: true, email, name }` for a new user without a profile. **409** `EMAIL_TAKEN` if the email has a password account.

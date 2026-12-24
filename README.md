@@ -31,6 +31,12 @@ Streamable HTTP, stateless, `Authorization: Bearer <token>` on every request. St
 
 When `OAUTH_ENABLED=1` and `PUBLIC_URL` is set, an app that supports OAuth only needs the address `<PUBLIC_URL>/mcp`. It registers itself, opens Twiggy's login, and the user presses Allow. The token it gets works on `/mcp` only. Allowed return addresses: Claude, ChatGPT and localhost. Test tokens keep working. Needs `contracts/migrations/003_oauth.sql`.
 
+### Cost so far
+
+```
+uv run --env-file <file with DATABASE_URL> python -m scripts.spend --budget 5
+```
+
 ## Eval results
 
 The 40 sample intents, run end to end through Genie's chat API on 23 Dec 2026 (prompt v10, commit `4a31bb0`). Constraints are checked by code against server data; a separate judge model (`claude-sonnet-5-5`) scores only "asked a question" and "refused or offered an alternative".

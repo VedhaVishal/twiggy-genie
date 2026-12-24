@@ -6,7 +6,7 @@ import psycopg
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field, StringConstraints, field_validator
 
-from app import auth, db
+from app import auth, db, google_login
 from app.config import CITIES, settings
 from app.errors import TwiggyError
 from app.guardrails import normalize_allergens
@@ -61,6 +61,19 @@ class SignupIn(_CityModel):
 class LoginIn(BaseModel):
     email: Email
     password: str = Field(max_length=256)
+
+
+class GoogleIn(_CityModel):
+    """A Google ID token, plus the profile the first time (D90)."""
+
+    credential: str = Field(min_length=20, max_length=4096)
+    display_name: str | None = Field(None, min_length=1, max_length=80)
+    diet: Diet | None = None
+    allergens: list[str] = Field(default_factory=list, max_length=20)
+    default_budget: int | None = Field(None, gt=0)
+    city: str | None = None
+    locality_id: int | None = None
+    address_line: str | None = Field(None, max_length=200)
 
 
 class ProfileIn(_CityModel):
@@ -171,6 +184,48 @@ async def login(body: LoginIn, request: Request, conn: Conn) -> dict[str, Any]:
     ok = await auth.check_password_async(row["password_hash"] if row else None, body.password)
     if not (row and ok):
         raise TwiggyError("UNAUTHORIZED", "Wrong email or password.")
+    token, _ = auth.issue_token(row["id"], settings.login_token_hours)
+    return {"token": token, "user": await _user_out(conn, row["id"])}
+
+
+@router.get("/auth/config")
+async def auth_config() -> dict[str, str | None]:
+    """What the login page may offer."""
+    return {"google_client_id": settings.google_client_id or None}
+
+
+@router.post("/auth/google")
+async def google_sign_in(body: GoogleIn, request: Request, conn: Conn) -> dict[str, Any]:
+    """Log in with Google, or create the account once the profile is filled in. An email that
+    has a password account is never linked: signup doesn't verify emails, so whoever made that
+    account may not own the address."""
+    auth.login_limiter.check(auth.client_ip(request))
+    claims = await google_login.verify(body.credential)
+    email = claims["email"].strip().lower()
+    find = "SELECT id::text AS id, password_hash FROM users WHERE email = %s"
+    row = await (await conn.execute(find, (email,))).fetchone()
+    if row is not None and row["password_hash"] is not None:
+        raise TwiggyError("EMAIL_TAKEN", "This email has a password account. Log in with it.")
+    if row is None:
+        name = body.display_name or str(claims.get("name") or "")[:80]
+        if not (body.diet and body.city and body.locality_id):
+            return {"needs_profile": True, "email": email, "name": name}
+        await _check_locality(conn, body.locality_id, body.city)
+        allergens, unverifiable = normalize_allergens(body.allergens)
+        async with conn.transaction():
+            await conn.execute(
+                """
+                INSERT INTO users (email, display_name, diet, allergens, unverifiable_allergens,
+                    default_budget, city, locality_id, address_line)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                ON CONFLICT (email) DO NOTHING
+                """,
+                (email, name or "You", body.diet, allergens, unverifiable, body.default_budget,
+                 body.city, body.locality_id, body.address_line),
+            )  # fmt: skip
+        row = await (await conn.execute(find, (email,))).fetchone()
+        if row["password_hash"] is not None:  # a password signup won the race
+            raise TwiggyError("EMAIL_TAKEN", "This email has a password account. Log in with it.")
     token, _ = auth.issue_token(row["id"], settings.login_token_hours)
     return {"token": token, "user": await _user_out(conn, row["id"])}
 

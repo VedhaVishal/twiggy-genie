@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api } from './api.js'
 
 const CITIES = ['Bengaluru', 'Mumbai', 'Delhi', 'Hyderabad', 'Chennai', 'Pune']
@@ -19,9 +19,46 @@ export default function Auth({ onToken }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
+  const [clientId, setClientId] = useState(null)
+  const [credential, setCredential] = useState('') // Google ID token, waiting for the profile
+  const googleButton = useRef(null)
+  const profile = mode === 'signup' || mode === 'google'
 
   useEffect(() => {
-    if (mode !== 'signup') return
+    api('/api/auth/config').then((c) => setClientId(c.google_client_id)).catch(() => {})
+  }, [])
+
+  useEffect(() => {
+    if (!clientId || mode === 'google') return
+    const draw = () => {
+      if (!googleButton.current) return
+      window.google.accounts.id.initialize({ client_id: clientId, callback: google })
+      window.google.accounts.id.renderButton(googleButton.current, { theme: 'outline', size: 'large', text: 'continue_with' })
+    }
+    if (window.google?.accounts) return draw()
+    const script = document.createElement('script')
+    script.src = 'https://accounts.google.com/gsi/client'
+    script.async = true
+    script.onload = draw
+    document.head.appendChild(script)
+    return () => { script.onload = null }
+  }, [clientId, mode]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function google({ credential: token }) {
+    setError('')
+    try {
+      const res = await api('/api/auth/google', { method: 'POST', body: { credential: token } })
+      if (!res.needs_profile) return onToken(res.token)
+      setCredential(token)
+      setF((cur) => ({ ...cur, email: res.email, display_name: res.name }))
+      setMode('google')
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  useEffect(() => {
+    if (!profile) return
     let live = true
     api(`/api/localities?city=${encodeURIComponent(f.city)}`)
       .then((rows) => {
@@ -31,7 +68,7 @@ export default function Auth({ onToken }) {
       })
       .catch(() => live && setLocalities([]))
     return () => { live = false }
-  }, [mode, f.city])
+  }, [profile, f.city])
 
   async function submit(e) {
     e.preventDefault()
@@ -42,8 +79,7 @@ export default function Auth({ onToken }) {
         mode === 'login'
           ? { email: f.email, password: f.password }
           : {
-              email: f.email,
-              password: f.password,
+              ...(mode === 'google' ? { credential } : { email: f.email, password: f.password }),
               display_name: f.display_name,
               diet: f.diet,
               allergens: f.allergens.split(',').map((s) => s.trim()).filter(Boolean),
@@ -66,13 +102,19 @@ export default function Auth({ onToken }) {
       <h1>Twiggy Genie</h1>
       <p className="muted">Tell Genie what you feel like. It checks your diet and allergies, then orders after your yes.</p>
       <form onSubmit={submit} className="card">
-        <div className="tabs" role="tablist">
-          <button type="button" role="tab" aria-selected={mode === 'login'} onClick={() => setMode('login')}>Log in</button>
-          <button type="button" role="tab" aria-selected={mode === 'signup'} onClick={() => setMode('signup')}>Sign up</button>
-        </div>
-        <label>Email<input type="email" required value={f.email} onChange={set('email')} autoComplete="email" /></label>
-        <label>Password<input type="password" required minLength={8} value={f.password} onChange={set('password')} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} /></label>
-        {mode === 'signup' && (
+        {mode === 'google' ? (
+          <p>Signed in with Google as <strong>{f.email}</strong>. Tell us what you can eat before you order.</p>
+        ) : (
+          <>
+          <div className="tabs" role="tablist">
+            <button type="button" role="tab" aria-selected={mode === 'login'} onClick={() => setMode('login')}>Log in</button>
+            <button type="button" role="tab" aria-selected={mode === 'signup'} onClick={() => setMode('signup')}>Sign up</button>
+          </div>
+          <label>Email<input type="email" required value={f.email} onChange={set('email')} autoComplete="email" /></label>
+          <label>Password<input type="password" required minLength={8} value={f.password} onChange={set('password')} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} /></label>
+          </>
+        )}
+        {profile && (
           <>
             <label>Name<input required value={f.display_name} onChange={set('display_name')} /></label>
             <label>Diet
@@ -101,6 +143,7 @@ export default function Auth({ onToken }) {
         )}
         {error && <p className="error" role="alert">{error}</p>}
         <button className="primary" disabled={busy}>{busy ? 'Please wait…' : mode === 'login' ? 'Log in' : 'Create account'}</button>
+        {clientId && mode !== 'google' && <div ref={googleButton} />}
       </form>
     </main>
   )
