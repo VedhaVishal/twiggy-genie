@@ -34,6 +34,7 @@ export default function Connect({ token, onSignOut }) {
         {!app && !error && <p className="muted">Checking the request…</p>}
         {app && !error && (
           <>
+            <p>Signed in as <strong>{app.account_name}</strong> ({app.account_email})</p>
             <p><strong>{app.app_name}</strong> wants to use your account. It will return to <strong>{app.redirect_host}</strong>.</p>
             <p>It will be able to:</p>
             <ul>

@@ -163,3 +163,7 @@ Input `{ item: string (1-40), sentiment: "like" | "dislike" | "forget" }`. Outpu
 
 ## Fixed hidden-test ids
 `get_menu("R001")` and `add_to_cart("D0001")` must work for any profile that D0001 suits. D0001 is veg, not jain, with no allergens, at ₹343 from R001, Bengaluru. **Note:** an eval token for another city can't reach R001 under the city rule in D16, so `get_menu` and `add_to_cart` by id **ignore the radius**. The radius only filters search (proposal P3).
+
+## Words search ignores (D92)
+
+In `query`, `veg` / `vegetarian` filters to veg dishes, and `food`, `dishes`, `items`, `meals`, `options` are dropped. An empty result always carries a `note`.

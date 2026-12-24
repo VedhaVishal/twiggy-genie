@@ -138,6 +138,14 @@ QUERY_ALIASES: dict[str, tuple[str, ...]] = {
 
 # "non veg" is a dish type, not words in a dish name (D50).
 NONVEG_WORDS = re.compile(r"\bnon[\s-]?veg(?:etarian)?\b", re.IGNORECASE)
+# Outside assistants send the whole request as the query (D92). "veg" asks for a diet, and
+# these words describe the request, so neither is looked for in names.
+VEG_WORDS = re.compile(r"\b(?:pure[\s-]+)?veg(?:etarian|gie)?\b", re.IGNORECASE)
+FILLER_WORDS = re.compile(r"\b(?:foods?|dish(?:es)?|items?|meals?|options?)\b", re.IGNORECASE)
+NOTHING_MATCHED = (
+    "Nothing on Twiggy near you matches. Search again without query (keep the price and time "
+    "limits) and offer only what Twiggy returns, not web results or other menus."
+)
 DIET_NAMES = {"veg": "vegetarian", "jain": "Jain", "eggetarian": "eggetarian"}
 
 
@@ -197,7 +205,13 @@ async def search_restaurants(
 
     budget = user.default_budget
     nonveg_only = bool(q.query and NONVEG_WORDS.search(q.query))
-    text = " ".join(NONVEG_WORDS.sub(" ", q.query or "").split()) or None
+    rest = NONVEG_WORDS.sub(" ", q.query or "")
+    cuisine = (q.cuisine or "").strip()
+    veg_cuisine = bool(VEG_WORDS.fullmatch(cuisine))  # "vegetarian" is a diet, not a cuisine
+    veg_only = veg_cuisine or bool(VEG_WORDS.search(rest))
+    if veg_cuisine:
+        cuisine = ""
+    text = " ".join(FILLER_WORDS.sub(" ", VEG_WORDS.sub(" ", rest)).split()) or None
     blocked = False  # a dish passed every filter and only the profile removed it
     hits: list[tuple[tuple, m.RestaurantHit]] = []
     dish_named = False  # some hit's dish name alone matches the query, not just its cuisine
@@ -207,7 +221,7 @@ async def search_restaurants(
         later = not r["is_open"] and r["listed"] and not q.include_closed
         if not r["is_open"] and not later and not q.include_closed:
             continue
-        if q.cuisine and q.cuisine.strip().lower() not in r["cuisine"].lower():
+        if cuisine and cuisine.lower() not in r["cuisine"].lower():
             continue
         if q.min_rating is not None and r["rating"] < q.min_rating:
             continue
@@ -217,6 +231,8 @@ async def search_restaurants(
         matching: list[tuple[m.Dish, int]] = []
         for d in r["dishes"]:
             if nonveg_only and d.veg_type != "nonveg":
+                continue
+            if veg_only and d.veg_type != "veg":
                 continue
             if q.max_price is not None and d.price > q.max_price:
                 continue
@@ -291,6 +307,8 @@ async def search_restaurants(
         note = (
             f"Matching places near you are closed right now; the first opens at {min(opens)} IST."
         )
+    if not hits and note is None and (text or cuisine):
+        note = NOTHING_MATCHED
     return m.SearchOutput(
         restaurants=[h for _, h in hits[: q.limit]],
         applied_profile_filters={

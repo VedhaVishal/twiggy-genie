@@ -79,7 +79,11 @@ async def approve(web, token, client_id, challenge, approve=True, **extra) -> di
     request = parse_qs(there.query)["request"][0]
     who = {"Authorization": f"Bearer {token}"}
     seen = await web.get("/api/oauth/request", params={"request": request}, headers=who)
-    assert seen.json() == {"app_name": "Claude", "redirect_host": "claude.ai"}
+    shown = seen.json()
+    assert shown["app_name"] == "Claude" and shown["redirect_host"] == "claude.ai"
+    me = (await web.get("/api/me", headers=who)).json()
+    assert shown["account_name"] == (me["display_name"] or "Test user")
+    assert shown["account_email"] == "test account"
     r = await web.post(
         "/api/oauth/decision", json={"request": request, "approve": approve}, headers=who
     )

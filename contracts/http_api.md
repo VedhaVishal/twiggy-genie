@@ -90,7 +90,7 @@ Guests joining a group get a token from the existing `POST /api/eval/token` (die
 
 - `GET /.well-known/oauth-protected-resource[/mcp]`, `GET /.well-known/oauth-authorization-server`
 - `POST /register` (public clients, allowlisted redirect URIs), `GET|POST /authorize`, `POST /token` (form-encoded, OAuth errors)
-- `GET /api/oauth/request?request=` -> `{ app_name, redirect_host }` (user token)
+- `GET /api/oauth/request?request=` -> `{ app_name, redirect_host, account_name, account_email }` (user token)
 - `POST /api/oauth/decision { request, approve }` -> `{ redirect_to }` (user token)
 - Access tokens have `aud = <PUBLIC_URL>/mcp`; REST refuses any token with an `aud`.
 

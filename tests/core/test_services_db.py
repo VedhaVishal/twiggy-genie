@@ -762,3 +762,29 @@ async def test_non_veg_says_the_profile_is_why(conn, diet, word):
     assert out.note == (
         f"Your profile is {word}, so non-veg dishes are hidden. Only you can change your profile."
     )
+
+
+@pytest.mark.parametrize(
+    "query",
+    ["veg", "Vegetarian", "veg food", "vegetarian dishes", "pure veg options", "veg meals"],
+)
+def test_diet_and_filler_words_are_not_matched_against_names(query):
+    """D92: an outside assistant sends the whole request as the query."""
+    assert not services.FILLER_WORDS.sub(" ", services.VEG_WORDS.sub(" ", query)).split()
+
+
+@pytest.mark.parametrize("name", ["veggie", "Street Food Hub", "eggetarian", "vegan"])
+def test_other_words_are_left_alone(name):
+    left = services.VEG_WORDS.sub(" ", name).strip()
+    assert left == ("" if name == "veggie" else name)
+
+
+async def test_what_an_outside_assistant_sent_now_finds_food(conn):
+    """D92, ChatGPT on the live connector: "vegetarian food" returned nothing at all."""
+    user = await make_user(conn)
+    plain = await services.search_restaurants(conn, user, m.SearchInput(max_price=500))
+    for args in ({"query": "vegetarian food"}, {"query": "veg"}, {"cuisine": "vegetarian"}):
+        out = await services.search_restaurants(conn, user, m.SearchInput(max_price=500, **args))
+        assert out.total_matches == plain.total_matches > 0, args
+    none = await services.search_restaurants(conn, user, m.SearchInput(query="zzqx"))
+    assert none.total_matches == 0 and "not web results" in none.note

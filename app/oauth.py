@@ -254,7 +254,11 @@ async def pending(request: str, user: User) -> dict[str, str]:
     )
     if not row:
         raise TwiggyError("NOT_FOUND", _EXPIRED)
+    me = await _one("SELECT display_name, email::text AS email FROM users WHERE id = %s", user.id)
     return {
+        # who is about to be connected: the browser's login, not the assistant's
+        "account_name": me["display_name"] or "Test user",
+        "account_email": me["email"] or "test account",
         "app_name": row["info"].get("client_name") or "An app",
         "redirect_host": AnyHttpUrl(row["params"]["redirect_uri"]).host or "",
     }
