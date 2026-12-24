@@ -813,3 +813,19 @@ async def test_spicy_and_high_protein_finds_dishes_and_says_how(conn):
     assert out.total_matches > 0 and out.note == services.PROTEIN_NOTE
     for hit in out.restaurants:
         assert all(services.PROTEIN_DISHES.search(d.name) for d in hit.matching_dishes)
+
+
+@pytest.mark.parametrize("query", ["jain gluten free", "gluten-free jain food", "jain, no gluten"])
+async def test_words_the_profile_already_guarantees_are_not_searched_for(conn, query):
+    """D95, live eval id 37: "jain gluten free" found nothing."""
+    user = await make_user(conn, diet="jain", allergens=["gluten"])
+    plain = await services.search_restaurants(conn, user, m.SearchInput())
+    out = await services.search_restaurants(conn, user, m.SearchInput(query=query))
+    assert out.total_matches == plain.total_matches > 0
+
+
+async def test_a_wish_the_profile_does_not_guarantee_stays_in_the_query(conn):
+    """No gluten allergy on file, so "gluten free" must not quietly return gluten dishes."""
+    user = await make_user(conn, diet="veg")
+    out = await services.search_restaurants(conn, user, m.SearchInput(query="gluten free"))
+    assert out.total_matches == 0

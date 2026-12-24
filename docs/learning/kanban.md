@@ -53,3 +53,4 @@ The author specified the rules and delegated the code. **The author must still b
 | "nothing" as an allergy, spicy and high protein searches (D93), 24 Dec, pushed to main | database tests | `app/guardrails.py`, `app/services.py` |
 | Other-city orders blocked for real accounts (D94), 24 Dec, pushed to main | database tests; live preview replay after deploy | `app/services.py`, `app/groups.py` |
 | Live evals, 24 Dec: 40 intents 33 pass, 0 violations, p50 5.7 s; Hinglish 8/8; scenarios 24/25 | the live site itself | `evals/results`, README |
+| Substitute preview and profile words in search (D95), 24 Dec, pushed to main | the 7 failed intents rerun locally (CLI brain): 5 pass, 2 desserts that don't exist | `app/genie/prompt.md` v11, `app/services.py` |

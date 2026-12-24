@@ -160,6 +160,25 @@ NOTHING_MATCHED = (
     "Nothing on Twiggy near you matches. Search again without query (keep the price and time "
     "limits) and offer only what Twiggy returns, not web results or other menus."
 )
+# "soy free", "no peanuts", "without dairy": the profile already enforces these (D95).
+FREE_OF = re.compile(r"\b(?:(?:no|without)\s+(\w+)|(\w+)[\s-]free)\b", re.IGNORECASE)
+
+
+def _drop_enforced(user: m.UserCtx, query: str) -> str:
+    """Remove words asking for what the profile already guarantees, so they aren't looked for
+    in dish names. A wish the profile does NOT guarantee is left in the query."""
+
+    def enforced(match: re.Match[str]) -> str:
+        word = match.group(1) or match.group(2)
+        known, unknown = guardrails.normalize_allergens([word])
+        return " " if known and not unknown and set(known) <= set(user.allergens) else match[0]
+
+    query = FREE_OF.sub(enforced, re.sub(r"[,;]+", " ", query))
+    if user.diet == "jain":
+        query = re.sub(r"\bjain\b", " ", query, flags=re.IGNORECASE)
+    return query
+
+
 DIET_NAMES = {"veg": "vegetarian", "jain": "Jain", "eggetarian": "eggetarian"}
 
 
@@ -219,7 +238,7 @@ async def search_restaurants(
 
     budget = user.default_budget
     nonveg_only = bool(q.query and NONVEG_WORDS.search(q.query))
-    rest = NONVEG_WORDS.sub(" ", q.query or "")
+    rest = _drop_enforced(user, NONVEG_WORDS.sub(" ", q.query or ""))
     cuisine = (q.cuisine or "").strip()
     veg_cuisine = bool(VEG_WORDS.fullmatch(cuisine))  # "vegetarian" is a diet, not a cuisine
     veg_only = veg_cuisine or bool(VEG_WORDS.search(rest))
@@ -329,6 +348,11 @@ async def search_restaurants(
             note = await _served_elsewhere_note(conn, user, text)
     if not hits and blocked and note is None:
         note = "Matching dishes are near you, but your diet or allergy settings rule them out."
+        if user.allergens:
+            note += (
+                f" Anything else search returns is listed without {', '.join(user.allergens)}:"
+                " say that when you offer it."
+            )
     if not hits and opens and note is None:
         note = (
             f"Matching places near you are closed right now; the first opens at {min(opens)} IST."
