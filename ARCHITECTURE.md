@@ -83,7 +83,7 @@ Genie has two brain backends behind one interface (D41): the Messages API (deplo
 - Model calls: 3 retries on a busy model, then a second model; errors become a plain sentence plus an `error` SSE event (D61).
 - A turn has a 45 s deadline and each tool call 15 s; one turn at a time per conversation (D60, D62).
 - A failed read tool goes back to the model as `is_error`, and it carries on. `place_order` is **never retried automatically** after an ambiguous failure: the user is told to check My Orders. A manual retry is safe because the id is single-use.
-- At most 8 tool calls per turn; 20 chats an hour per user; a daily spend cap reserved in the DB before each model call (D63).
+- At most 8 tool calls per turn; 20 chats an hour per user (test tokens exempt, D88); a daily spend cap reserved in the DB before each model call (D63).
 - Any unhandled exception returns the `INTERNAL` envelope with no exception text (tested: a DSN in an error message doesn't leak).
 
 ## Security

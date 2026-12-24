@@ -213,6 +213,14 @@ async def test_hourly_limit_returns_429_before_any_model_call(client_for):
     assert client.requests == [] and rt.opened == 0
 
 
+async def test_test_tokens_have_no_hourly_limit(client_for, monkeypatch):
+    monkeypatch.setattr(USER, "is_test", True)
+    rt = FakeRuntime(FakeSqlStore(chats=500), FakeClient(Resp(text("Hello"))))
+    async with await client_for(rt) as c:
+        r = await c.post("/api/chat", json={"message": "hi"}, headers=HDR)
+    assert r.status_code == 200
+
+
 async def test_bad_conversation_id_or_empty_message_is_rejected(client_for):
     rt = FakeRuntime(FakeSqlStore(), FakeClient())
     async with await client_for(rt) as c:

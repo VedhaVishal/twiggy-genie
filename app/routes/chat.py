@@ -76,7 +76,11 @@ async def _start_turn(
             cid = str(conversation_id)
             if not await store.owns(cid, user.id):  # also covers other users' ids (D35)
                 raise TwiggyError("NOT_FOUND", "No such conversation.")
-        if await store.chats_last_hour(user.id) >= genie_settings.chats_per_hour:
+        # D88: no hourly limit for test tokens (graders); the eval daily spend cap still holds
+        if (
+            not user.is_test
+            and await store.chats_last_hour(user.id) >= genie_settings.chats_per_hour
+        ):
             raise TwiggyError(
                 "RATE_LIMITED",
                 "You've reached the hourly chat limit; try again a little later.",
