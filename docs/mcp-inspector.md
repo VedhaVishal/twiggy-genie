@@ -48,7 +48,7 @@ $r = Invoke-RestMethod -Method Post https://twiggy-genie-red.vercel.app/api/eval
 }
 ```
 
-Fully quit and restart Claude Desktop; `twiggy` shows 10 tools (9 before `get_my_usual` was added). Needs Node with `npx` on `PATH`.
+Fully quit and restart Claude Desktop; `twiggy` shows 14 tools. Needs Node with `npx` on `PATH`.
 
 > **Put `AUTH_HEADER` in that server's own `"env"` block.** `mcp-remote` expands `${AUTH_HEADER}` from the environment *it* is started with. A variable set only in your shell doesn't reach a server launched by the client, so the header goes out empty and the server answers **401 "Missing bearer token."** We hit exactly this while testing on 2026-12-22. Also keep `Authorization:${AUTH_HEADER}` free of spaces: Claude Desktop on Windows and Cursor don't escape spaces in `args` (per the `mcp-remote` README); the space lives inside the env value.
 
@@ -98,10 +98,10 @@ It opens the UI at `http://localhost:6274`.
 2. **Custom Headers → + Add Header:**
    - Name: `Authorization`
    - Value: `Bearer <token from step 2>`
-   - Leave the OAuth fields empty. We don't use OAuth (D4).
+   - Leave the OAuth fields empty: a test token in the header is enough. (Claude and ChatGPT connectors can sign in with OAuth instead, D85.)
 3. **Connect.** The server shows as `twiggy`, and the connection info includes our **instructions** (the order flow).
-4. **Tools → list.** Expect exactly 10 tools:
-   - `search_restaurants`, `get_menu`, `add_to_cart`, `update_cart_item`, `view_cart`, `preview_order`, `place_order`, `get_my_usual`, `track_order`, `cancel_order`
+4. **Tools → list.** Expect exactly 14 tools:
+   - `search_restaurants`, `get_menu`, `add_to_cart`, `update_cart_item`, `view_cart`, `preview_order`, `place_order`, `get_my_usual`, `track_order`, `cancel_order`, `create_group_order`, `join_group_order`, `suggest_for_now`, `save_preference`
    - Each has an input and an output schema.
 5. Run the full order in section 4.
 
@@ -190,7 +190,7 @@ Why each flag, per the README:
 - **Local testing:** `http://localhost:8000/mcp` may need `--allow-http`. The README allows plain HTTP only with that flag ("trusted private networks"); we haven't checked whether loopback needs it.
 - **Keeping the token out of the process list:** the README also offers `--header-file <path>` with a line `Authorization: Bearer <token>`. Never commit that file.
 
-Restart Claude Desktop after editing. The `twiggy` server should then list the 10 tools. Ask it the headline request; it should preview and wait for your yes before `place_order`.
+Restart Claude Desktop after editing. The `twiggy` server should then list the 14 tools. Ask it the headline request; it should preview and wait for your yes before `place_order`.
 
 ### Unverified alternative: Cursor's native remote server
 
