@@ -214,11 +214,23 @@ class Provider:
     async def load_refresh_token(self, client, refresh_token: str) -> _Refresh | None:
         row = await _one(
             "SELECT client_id, user_id::text AS user_id, scopes, "
-            "extract(epoch FROM expires_at)::bigint AS expires_at FROM oauth_refresh_tokens "
-            "WHERE token_hash = %s AND revoked_at IS NULL",
+            "extract(epoch FROM expires_at)::bigint AS expires_at, "
+            "revoked_at IS NOT NULL AS replaced FROM oauth_refresh_tokens WHERE token_hash = %s",
             _digest(refresh_token),
         )
-        return _Refresh(token=refresh_token, **row) if row else None
+        if not row:
+            return None
+        if row.pop("replaced"):
+            # A replaced token coming back means two holders, one of them a thief. End every
+            # refresh token this app holds for this user; the real owner signs in again.
+            await _one(
+                "UPDATE oauth_refresh_tokens SET revoked_at = now() WHERE client_id = %s "
+                "AND user_id = %s::uuid AND revoked_at IS NULL",
+                row["client_id"],
+                row["user_id"],
+            )
+            return None
+        return _Refresh(token=refresh_token, **row)
 
     async def exchange_refresh_token(self, client, refresh_token: _Refresh, scopes) -> OAuthToken:
         won = await _one(  # rotate: the old token dies in the same step

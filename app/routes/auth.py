@@ -21,6 +21,8 @@ Email = Annotated[
     str,
     StringConstraints(strip_whitespace=True, to_lower=True, max_length=254, pattern=EMAIL_PATTERN),
 ]
+# Unknown allergies are stored as typed and shown to the model, so each one is short.
+Allergen = Annotated[str, StringConstraints(max_length=40)]
 _CITY_BY_KEY = {c.lower(): c for c in CITIES}
 
 
@@ -41,7 +43,7 @@ class _CityModel(BaseModel):
 
 class EvalTokenIn(_CityModel):
     diet: Diet
-    allergens: list[str] = Field(default_factory=list, max_length=20)
+    allergens: list[Allergen] = Field(default_factory=list, max_length=20)
     city: str
     budget: int | None = Field(None, gt=0)
 
@@ -51,7 +53,7 @@ class SignupIn(_CityModel):
     password: str = Field(min_length=8, max_length=256)
     display_name: str = Field(min_length=1, max_length=80)
     diet: Diet
-    allergens: list[str] = Field(default_factory=list, max_length=20)
+    allergens: list[Allergen] = Field(default_factory=list, max_length=20)
     default_budget: int | None = Field(None, gt=0)
     city: str
     locality_id: int
@@ -69,7 +71,7 @@ class GoogleIn(_CityModel):
     credential: str = Field(min_length=20, max_length=4096)
     display_name: str | None = Field(None, min_length=1, max_length=80)
     diet: Diet | None = None
-    allergens: list[str] = Field(default_factory=list, max_length=20)
+    allergens: list[Allergen] = Field(default_factory=list, max_length=20)
     default_budget: int | None = Field(None, gt=0)
     city: str | None = None
     locality_id: int | None = None
@@ -79,7 +81,7 @@ class GoogleIn(_CityModel):
 class ProfileIn(_CityModel):
     display_name: str | None = Field(None, min_length=1, max_length=80)
     diet: Diet | None = None
-    allergens: list[str] | None = Field(None, max_length=20)
+    allergens: list[Allergen] | None = Field(None, max_length=20)
     default_budget: int | None = Field(None, gt=0)
     city: str | None = None
     locality_id: int | None = None

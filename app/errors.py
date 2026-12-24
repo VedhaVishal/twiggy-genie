@@ -2,6 +2,8 @@
 
 from typing import Any
 
+import psycopg
+
 HTTP_STATUS: dict[str, int] = {
     "UNAUTHORIZED": 401,
     "NOT_FOUND": 404,
@@ -16,6 +18,13 @@ HTTP_STATUS: dict[str, int] = {
     "RATE_LIMITED": 429,
     "INTERNAL": 500,  # mcp_tools.md: an unexpected server fault, never a business refusal
 }
+
+
+def bad_text(exc: Exception) -> "TwiggyError | None":
+    """Postgres can't store a null character. That is the caller's input, not a server fault."""
+    if isinstance(exc, psycopg.DataError) and "NUL" in str(exc):
+        return TwiggyError("VALIDATION", "Text can't contain a null character.")
+    return None
 
 
 class TwiggyError(Exception):

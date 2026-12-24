@@ -3,15 +3,17 @@
 import time
 from pathlib import Path
 
+import psycopg
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
+from starlette.datastructures import MutableHeaders
 from starlette.routing import Route
 
 from app import db, oauth
 from app.config import settings
-from app.errors import TwiggyError
+from app.errors import TwiggyError, bad_text
 from app.mcp_server import mcp_app
 from app.routes import auth as auth_routes
 from app.routes import bonus as bonus_routes
@@ -21,6 +23,27 @@ from app.routes import commerce as commerce_routes
 app = FastAPI(title="Twiggy Genie", version="0.1.0")
 # mcp: an exact /mcp route (a Mount would 307 to /mcp/); the ASGI app gates auth itself.
 app.router.routes.append(Route("/mcp", endpoint=mcp_app, methods=["GET", "POST", "DELETE"]))
+
+
+class NoFraming:
+    """No other site may show a page of ours inside its own (clickjacking). Plain ASGI, so
+    the chat stream is passed through untouched."""
+
+    def __init__(self, inner):
+        self.inner = inner
+
+    async def __call__(self, scope, receive, send):
+        async def add_headers(message):
+            if message["type"] == "http.response.start":
+                headers = MutableHeaders(scope=message)
+                headers["x-frame-options"] = "DENY"
+                headers["content-security-policy"] = "frame-ancestors 'none'"
+            await send(message)
+
+        await self.inner(scope, receive, add_headers if scope["type"] == "http" else send)
+
+
+app.add_middleware(NoFraming)
 
 
 @app.exception_handler(TwiggyError)
@@ -51,6 +74,13 @@ async def input_error(request: Request, exc: ValidationError) -> JSONResponse:
     fields = [{"loc": [str(p) for p in e["loc"]], "msg": e["msg"]} for e in exc.errors()]
     err = TwiggyError("VALIDATION", "Request failed validation.", {"errors": fields})
     return JSONResponse(err.to_dict(), status_code=err.http_status)
+
+
+@app.exception_handler(psycopg.DataError)
+async def data_error(request: Request, exc: psycopg.DataError) -> JSONResponse:
+    if err := bad_text(exc):
+        return JSONResponse(err.to_dict(), status_code=err.http_status)
+    return await unexpected_error(request, exc)
 
 
 @app.exception_handler(Exception)

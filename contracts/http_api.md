@@ -99,3 +99,5 @@ Guests joining a group get a token from the existing `POST /api/eval/token` (die
 
 - `GET /api/auth/config` -> `{ google_client_id | null }`
 - `POST /api/auth/google { credential, display_name?, diet?, allergens?, default_budget?, city?, locality_id?, address_line? }` -> `{ token, user }`, or `{ needs_profile: true, email, name }` for a new user without a profile. **409** `EMAIL_TAKEN` if the email has a password account.
+
+D96: each entry of `allergens` is at most 40 characters (422 otherwise).

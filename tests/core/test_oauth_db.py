@@ -180,6 +180,8 @@ async def test_a_refresh_token_is_replaced_every_time(web):
     assert first.json()["refresh_token"] != tokens["refresh_token"]
     assert (await refresh(tokens["refresh_token"])).json()["error"] == "invalid_grant"
     assert (await list_tools(web, first.json()["access_token"])).status_code == 200
+    # the old one came back, so the newer one is ended too
+    assert (await refresh(first.json()["refresh_token"])).json()["error"] == "invalid_grant"
 
 
 async def test_deny_sends_no_code(web):

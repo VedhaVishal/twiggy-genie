@@ -34,7 +34,7 @@ from starlette.types import Receive, Scope, Send
 from app import auth, db, oauth, services
 from app import models as m
 from app.config import settings
-from app.errors import TwiggyError
+from app.errors import TwiggyError, bad_text
 
 log = logging.getLogger(__name__)
 
@@ -317,7 +317,9 @@ async def _call_tool(_ctx, params: t.CallToolRequestParams) -> t.CallToolResult:
         return _error(TwiggyError("VALIDATION", "Invalid tool arguments.", details))
     except TwiggyError as e:
         return _error(e)
-    except Exception:
+    except Exception as e:
+        if refusal := bad_text(e):
+            return _error(refusal)
         log.exception("tool %s crashed", params.name)
         return _error(TwiggyError("INTERNAL", "Something went wrong on our side."))
     data = out.model_dump(mode="json")

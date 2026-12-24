@@ -14,6 +14,7 @@ import hashlib
 import json
 import os
 import secrets
+import unicodedata
 from datetime import datetime
 from typing import Any
 
@@ -94,13 +95,22 @@ async def _members(conn: Conn, group_id: str) -> list[dict[str, Any]]:
     ).fetchall()
 
 
+def _name_shaped(text: str) -> bool:
+    """Short, a few words, letters (any script), digits and name punctuation only."""
+    return (
+        len(text) <= 30
+        and len(text.split()) <= 4
+        and all(unicodedata.category(c)[0] in "LMN" or c in " .'-" for c in text)
+    )
+
+
 def _name(member: dict[str, Any]) -> str:
     """A display name is another person's free text that reaches the model: one line only, and
-    anything that reads like an instruction is replaced (D14)."""
+    anything that reads like an instruction, or too unlike a name, is replaced (D14)."""
     name = " ".join(
         "".join(c if c.isprintable() else " " for c in member["display_name"] or "").split()
     )
-    if not name or sanitize_description(name)[1]:
+    if not name or not _name_shaped(name) or sanitize_description(name)[1]:
         return f"Guest {member['member_no']}"
     return name
 
