@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { initialState, reduce, fromHistory } from './chatState.js'
+import { initialState, reduce, fromHistory, progressLine } from './chatState.js'
 import { parseFrames } from './api.js'
 
 const ev = (s, event, data) => reduce(s, { type: 'event', event, data })
@@ -91,4 +91,20 @@ test('SSE parser handles split chunks and keeps the unfinished tail', () => {
   assert.equal(a.rest, 'event: tok')
   const b = parseFrames(a.rest + 'en\ndata: {"text":"b"}\n\n')
   assert.deepEqual(b.frames, [{ event: 'token', data: { text: 'b' } }])
+})
+
+test('the progress line starts at once and follows the tools', () => {
+  let s = reduce(initialState, { type: 'send', text: 'veg under 500' })
+  const line = () => progressLine(s.messages.at(-1).trace)
+  assert.equal(line(), 'On it…')
+  s = ev(s, 'tool_call', { call_id: 'a', name: 'search_restaurants', input: { query: 'veg', max_price: 500 } })
+  assert.equal(line(), 'Looking for veg under ₹500…')
+  s = ev(s, 'tool_result', { call_id: 'a', ok: true })
+  assert.equal(line(), 'Picking a dish…')
+  s = ev(s, 'tool_call', { call_id: 'b', name: 'preview_order', input: {} })
+  assert.equal(line(), 'Checking the total and delivery time…')
+  s = ev(s, 'tool_call', { call_id: 'c', name: 'something_new' })
+  assert.equal(line(), 'Working on it…')
+  assert.equal(progressLine([{ name: 'search_restaurants', status: 'pending' }]), 'Looking for food…')
+  assert.equal(progressLine([{ name: 'place_order', status: 'error' }]), 'Working on it…')
 })

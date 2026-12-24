@@ -46,3 +46,4 @@ The author specified the rules and delegated the code. **The author must still b
 | Profile page from the top-right icon, 23 Dec, deployed 63a432f | checked in the local browser | `web/src/Chat.jsx` |
 | OAuth sign-in for Claude/ChatGPT (D85), 23 Dec, deployed 0be7889, switch off | database tests; the MCP SDK's own client signed in and searched; consent page checked locally | `app/oauth.py`, `web/src/Connect.jsx` |
 | Search results stay usable in history (D86), 24 Dec, local CLI path only | Genie tests; "another veg" replayed locally with no repeat search | `app/genie/cli_agent.py` |
+| Progress line while Genie works (D87), 24 Dec, pushed to main | web tests; watched locally: "On it…" at 0.1 s, search line at 4.9 s | `web/src/chatState.js`, `web/src/Chat.jsx` |

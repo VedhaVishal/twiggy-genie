@@ -132,6 +132,36 @@ function onEvent(state, event, d) {
   }
 }
 
+// What to show while Genie has not said anything yet (D87), read from the last tool it called.
+// The app writes these lines itself: no model call, so the first one shows on send.
+export function progressLine(trace) {
+  const last = trace.at(-1)
+  if (!last) return 'On it…'
+  if (last.status === 'error') return 'Working on it…' // don't claim a refused step worked
+  const done = last.status !== 'pending'
+  switch (last.name) {
+    case 'search_restaurants': {
+      if (done) return 'Picking a dish…'
+      const { query, cuisine, max_price: cap } = last.input || {}
+      const what = String(query || cuisine || 'food').slice(0, 40)
+      return `Looking for ${what}${cap ? ` under ₹${cap}` : ''}…`
+    }
+    case 'get_menu':
+    case 'suggest_for_now':
+    case 'get_my_usual':
+      return done ? 'Picking a dish…' : 'Checking the menu…'
+    case 'add_to_cart':
+    case 'update_cart_item':
+      return done ? 'Checking the total…' : 'Updating your cart…'
+    case 'preview_order':
+      return done ? 'Writing your summary…' : 'Checking the total and delivery time…'
+    case 'place_order':
+      return 'Placing your order…'
+    default:
+      return 'Working on it…'
+  }
+}
+
 // Rebuild the visible chat from GET /api/conversations/{id}: text only, tool rows skipped.
 export function fromHistory(rows) {
   const out = []

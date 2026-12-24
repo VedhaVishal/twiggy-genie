@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useRef, useState } from 'react'
 import { api, ApiError, store, streamSSE } from './api.js'
-import { fromHistory, initialState, reduce } from './chatState.js'
+import { fromHistory, initialState, progressLine, reduce } from './chatState.js'
 import genie from './assets/genie.webp'
 import Browse from './Browse.jsx'
 import Discover from './Discover.jsx'
@@ -601,6 +601,8 @@ export default function Chat({ token, onSignOut, onOpenGroup }) {
   const [tab, setTab] = useState('home')
   const [profileVersion, setProfileVersion] = useState(0) // refetch picks after a profile edit
   const fresh = state.messages.length === 0
+  // the reply being worked on: an older empty one must not show a progress line again
+  const waiting = state.busy ? state.messages.findLast((m) => m.role === 'assistant') : null
   const menu = useRef(null)
   const hasCart = Boolean(state.cart?.lines?.length)
 
@@ -661,7 +663,7 @@ export default function Chat({ token, onSignOut, onOpenGroup }) {
                     ))}
                   </div>
                 )}
-                {m.role === 'assistant' && state.busy && !m.text && !m.trace.length && !m.preview && <p className="muted">Thinking…</p>}
+                {m === waiting && !m.text && !m.preview && <p className="muted" role="status">{progressLine(m.trace)}</p>}
               </div>
             ),
           )}
