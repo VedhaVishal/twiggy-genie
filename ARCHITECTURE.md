@@ -1,15 +1,16 @@
 # Architecture
 
-Twiggy Genie lets anyone order food from any MCP-capable assistant, safely. The design rests on one idea: **the model decides what to do; code decides what is allowed.** Every rule that protects the user (diet, allergens, budget, closed restaurants, confirm-before-order) lives in one place, the service layer, so it holds for every client: Claude Desktop, Cursor, a grader's harness or our own Genie.
+Twiggy Genie lets anyone order food from any MCP-capable assistant, safely. The design rests on one idea: **the model decides what to do; code decides what is allowed.** Every rule that protects the user (diet, allergens, budget, closed restaurants, confirm-before-order) lives in one place, the service layer, so it holds for every client: Claude, ChatGPT, Cursor, a grader's harness or our own Genie.
 
-Decisions are numbered (D1–D82) and explained in [docs/decisions.md](docs/decisions.md).
+Decisions are numbered (D1–D94) and explained in [docs/decisions.md](docs/decisions.md).
 
 ## The system at a glance
 
 ```mermaid
 flowchart LR
   subgraph Clients
-    CD[Claude Desktop / Cursor / grader] -->|MCP, Bearer token| MCP
+    CD[Claude / ChatGPT / Cursor / grader] -->|MCP, Bearer token| MCP
+    CD -.->|OAuth sign-in| API
     WEB[Genie web app<br/>React, SSE] -->|REST + SSE, Bearer token| API
   end
   subgraph Vercel sin1 [Vercel function, Singapore]
@@ -30,21 +31,33 @@ flowchart LR
 
 | Layer | Files | Responsibility |
 |---|---|---|
-| Contracts | `contracts/schema.sql`, `http_api.md`, `mcp_tools.md`, `sse_events.md` | Frozen first; every terminal built against them |
+| Contracts | `contracts/schema.sql`, `migrations/`, `http_api.md`, `mcp_tools.md`, `sse_events.md` | Frozen first; every terminal built against them |
 | Models | `app/models.py` | Typed inputs and outputs; MCP `inputSchema` and `outputSchema` come from here |
 | Guardrails | `app/guardrails.py` | Pure functions: diet rules (D13), allergen synonyms that fail closed (D12), injection sanitiser (D14) |
 | Services | `app/services.py` | Search, menu, cart, preview, place, track, cancel; every rule enforced here |
 | Adapters | `app/routes/*.py`, `app/mcp_server.py` | Auth, input validation, error envelopes; no business rules |
-| Auth | `app/auth.py` | argon2id passwords, HS256 JWT, eval tokens; one `verify_token` for REST and MCP |
+| Auth | `app/auth.py`, `app/oauth.py`, `app/google_login.py` | argon2id passwords, Google sign-in, OAuth for connectors, HS256 JWT, eval tokens; one `verify_token` for REST and MCP |
+| Extras | `app/groups.py`, `app/suggest.py`, `app/usual.py`, `app/preferences.py`, `app/genie/rewrite.py` | Group orders, time and weather suggestions, "the usual", likes and dislikes, voice transcript tidy-up |
 | Agent | `app/genie/` | Tool loop, yes-gate (D34), clarify cap (D24), spend caps (D38), prompt (D39) |
 | Web | `web/` | Vite + React: streaming chat, tool-call trace, live cart, preview card, order tracking |
 
+## Signing in
+
+| Caller | How it gets a token | Where the token works |
+|---|---|---|
+| Web app | email and password, or Google | REST and `/mcp` |
+| Grader or script | `POST /api/eval/token` | REST and `/mcp` |
+| Claude or ChatGPT connector | OAuth: register, sign in on Twiggy, press Allow | `/mcp` only |
+
+- **Connectors (D85).** The assistant is given only the `/mcp` address. It registers itself, sends the user to Twiggy's consent page, which names the account being connected, and receives a one-hour token whose audience is `/mcp`; REST refuses it. PKCE is required, return addresses are allow-listed, codes work once, refresh tokens are replaced on every use, and only hashes are stored.
+- **Google (D90).** The browser gets an ID token and the server checks its signature, audience, issuer, expiry and verified email. A new user fills in diet and allergies before the account exists. An email that already has a password account is not linked, because signup never proved who owns it.
+
 ## The order flow, and where each guarantee comes from
 
-1. **Search** (`search_restaurants`) drops every dish that violates the user's diet or allergens *before* any client filter runs. No parameter can turn the guardrails off; a restaurant with no safe dish disappears. ETA = prep + 5 min pickup + haversine distance at 20 km/h (D16); radius 12.5 km.
-2. **Add to cart** re-checks the dish against the profile, whether the restaurant is open and the single-restaurant rule. The model can't skip this. **Open** means `is_open` is true and the time in India is inside `open_hours` (D79); test-token accounts follow `is_open` alone (D80).
+1. **Search** (`search_restaurants`) drops every dish that violates the user's diet or allergens *before* any client filter runs. No parameter can turn the guardrails off; a restaurant with no safe dish disappears. ETA = prep + 5 min pickup + haversine distance at 20 km/h (D16); radius 12.5 km. Outside assistants send whole phrases, so words that describe the request are not matched against names: "veg" and "spicy" become filters, "food" and "meal" are dropped, and "high protein" picks dishes by name and says so, since the data has no protein figures (D92, D93). An empty result says why.
+2. **Add to cart** re-checks the dish against the profile, whether the restaurant is open and the single-restaurant rule. The model can't skip this. **Open** means `is_open` is true and the time in India is inside `open_hours` (D79); test-token accounts follow `is_open` alone (D80). Real accounts can order only from restaurants in the delivery city, which for a group is the owner's; test tokens are exempt, so graders' fixed dish ids work from anywhere (D94).
 3. **Preview** (`preview_order`) computes the total, checks `max_total` (D11), flags high value (> ₹2,000 or over budget, D9) and stores a **confirmation row**: a 128-bit id, a SHA-256 hash of the exact cart and prices, and a 10-minute expiry.
-4. **The user says yes.** In outside clients, the tool descriptions tell the model to show the preview and ask. In Genie, the yes-gate decides: on the API backend (live) the model requests `place_order` and code allows or blocks it (D34); on the local CLI backend the model has no `place_order` and code places the order itself (D41).
+4. **The user says yes.** In outside clients, the tool descriptions tell the model to show the preview and ask. In Genie, the yes-gate decides: on the API backend (live) the model requests `place_order` and code allows or blocks it (D34). A yes counts only while it is the newest message, so an old one can't send an order twice (D89); on the local CLI backend the model has no `place_order` and code places the order itself (D41).
 5. **Place** (`place_order`) inside one transaction: lock the cart → read-only checks (hash still matches, profile still allows every dish, restaurant still open, ack given if needed) → `redeem_confirmation` → insert the order.
 
 ### Why the confirmation id lives in code
@@ -65,31 +78,37 @@ No status column, no worker. `order_status(placed_at, now, prep, eta, sim_speed)
 1. **Sanitise at seed time.** Instruction-like sentences in restaurant descriptions are replaced with a marker, and the restaurant is flagged (`description_flagged`). Our first regex caught 6 of the 8 injections in the dataset, which is why this layer is not trusted alone.
 2. **Typed parameters.** No tool takes free text that can change state; descriptions are returned as `untrusted_description`.
 3. **The confirmation id.** Nothing is ordered without a preview the user saw, whatever the model believes.
-4. **Genie's yes-gate.** `place_order` reaches the server only after a human yes to the latest preview, whatever the model asks for (D34, D52).
+4. **Genie's yes-gate.** `place_order` reaches the server only after a human yes to the latest preview, whatever the model asks for (D34, D52, D89).
 
 ## Genie: how it decides to ask versus act
 Acting is cheap, because nothing is ordered without a preview and a yes; asking always costs the user a turn. So the model acts whenever there's a food signal, and asks only when there's none ("something nice") or an edit points at nothing ("make it two" with an empty cart). Judging ambiguity is the model's job; **the limit is code's**: at most one clarifying question per request (preview to preview), counted in the `messages` table (D24). High-value orders need a typed yes containing the amount, or the Confirm button (D40).
 
 Genie has two brain backends behind one interface (D41): the Messages API (deployed), and the author's local Claude Code CLI (development and evals). Both share the gate, clarify cap, store, SSE events and spend accounting.
 
+## Group orders (D43-D45)
+The owner starts a group and shares a code that lasts 2 hours, for up to 10 members. Each dish is checked against the person adding it and against the owner. Only the owner previews and places, and any later change voids the preview.
+
 ## Around the model (D56-D68)
 - Before the model: phone numbers and emails are removed from typed text; only the last 10 to 15 turns are sent.
 - After the model: every ₹ amount is checked against tool results, with a correction line on a mismatch.
 - Every preview, place and cancel is written to `order_audit`; one timing log line per model call, tool call and turn.
 - Stated likes and dislikes (`save_preference`) are hints. Chats idle 30 days are removed; users can delete them sooner.
+- While a reply is being prepared, the chat shows the app's own progress line, at no model cost (D87).
 - Limit: `/mcp` cannot prove an outside app asked its user before `place_order` (D57).
+- Limit: the connector's instructions ask outside assistants to offer only Twiggy's dishes; we can't stop one browsing the web itself.
 
 ## Failure handling (D37, D38)
 - Model calls: 3 retries on a busy model, then a second model; errors become a plain sentence plus an `error` SSE event (D61).
 - A turn has a 45 s deadline and each tool call 15 s; one turn at a time per conversation (D60, D62).
 - A failed read tool goes back to the model as `is_error`, and it carries on. `place_order` is **never retried automatically** after an ambiguous failure: the user is told to check My Orders. A manual retry is safe because the id is single-use.
-- At most 8 tool calls per turn; 20 chats an hour per user (test tokens exempt, D88); a daily spend cap reserved in the DB before each model call (D63).
+- At most 8 tool calls per turn; 20 chats an hour per user (test tokens exempt, D88); a daily spend cap ($10 for users, $2 shared by test tokens) reserved in the DB before each model call (D63). `scripts/spend.py` shows what has been spent (D91).
 - Any unhandled exception returns the `INTERNAL` envelope with no exception text (tested: a DSN in an error message doesn't leak).
 
 ## Security
 - Passwords: argon2id; unknown emails still run one verify against a dummy hash, so login timing reveals nothing.
 - Tokens: HS256 with a pinned algorithm; `exp`, `iat` and `sub` are required; `alg: none`, other algorithms, tampered signatures and expired tokens all get the same 401. On Vercel, auth refuses to run with the dev-default secret.
 - Isolation: every query is scoped by `user_id`; someone else's cart, order or confirmation id behaves exactly like a missing one (404 or `NOT_FOUND`).
+- The OAuth consent page can't be framed by another site.
 - The web app can never answer `/api` or `/mcp` with `index.html`: explicit JSON 404 guards are registered before the frontend fallback, and a test fails if anything is registered after it.
 
 ## Deployment
@@ -102,4 +121,4 @@ Genie has two brain backends behind one interface (D41): the Messages API (deplo
 - Service and route tests against the Neon `test` branch, including two `place_order` calls at once and a failed insert after redeem.
 - 34 trap tests through `/mcp` mirroring the hidden-test categories.
 - `scripts/smoke_live.py <url> [--mcp]` proves production end to end in one command.
-- Evals (`evals/`): 40 dataset intents through Genie's real chat API, scored by deterministic checks against the dataset's own dish facts, plus a judge model, different from the agent's, only for the two subjective keys (D27–D28). Results are in the README.
+- Evals (`evals/`): 40 dataset intents through Genie's real chat API, scored by deterministic checks against the dataset's own dish facts, plus a judge model, different from the agent's, only for the two subjective keys (D27–D28). On the live site on 24 Dec: 33 of 40 with no constraint violations; details in the README.
