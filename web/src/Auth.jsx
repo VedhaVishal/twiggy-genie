@@ -33,7 +33,9 @@ export default function Auth({ onToken }) {
     const draw = () => {
       if (!googleButton.current) return
       window.google.accounts.id.initialize({ client_id: clientId, callback: google })
-      window.google.accounts.id.renderButton(googleButton.current, { theme: 'outline', size: 'large', text: 'continue_with' })
+      // A fixed width: without it the button grows when Google swaps in "Continue as …".
+      const width = Math.min(400, googleButton.current.clientWidth || 320)
+      window.google.accounts.id.renderButton(googleButton.current, { theme: 'outline', size: 'large', text: 'continue_with', width })
     }
     if (window.google?.accounts) return draw()
     const script = document.createElement('script')
@@ -143,7 +145,7 @@ export default function Auth({ onToken }) {
         )}
         {error && <p className="error" role="alert">{error}</p>}
         <button className="primary" disabled={busy}>{busy ? 'Please wait…' : mode === 'login' ? 'Log in' : 'Create account'}</button>
-        {clientId && mode !== 'google' && <div ref={googleButton} />}
+        {clientId && mode !== 'google' && <div ref={googleButton} style={{ alignSelf: 'stretch', marginTop: 10, minHeight: 44 }} />}
       </form>
     </main>
   )
