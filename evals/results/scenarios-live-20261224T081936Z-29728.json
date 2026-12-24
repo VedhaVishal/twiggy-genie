@@ -1,0 +1,725 @@
+[
+ {
+  "id": "S1",
+  "name": "make it two",
+  "steps": [
+   {
+    "say": "add one Paneer Butter Masala",
+    "failed": [],
+    "cart": [
+     [
+      "Paneer Butter Masala (Regular)",
+      1
+     ]
+    ],
+    "total": 228,
+    "reply": "Here's your preview:\n\n- **1 × Paneer Butter Masala (Regular)** from Dosa Junction 97, ₹228 (veg, dairy)\n- **Total:** ₹228\n- **Delivery:** about 37 minutes to City Centre, Bengaluru\n\nShould I place this order? Reply \"yes\" to confirm. If you'd rather have a different place, such as Chaat House 49 at ₹231 or Tadka Cafe 73 at ₹409, tell me.",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ]
+   },
+   {
+    "say": "make it two",
+    "failed": [],
+    "cart": [
+     [
+      "Paneer Butter Masala (Regular)",
+      2
+     ]
+    ],
+    "total": 456,
+    "reply": "Updated to two. Here's the new preview:\n\n- **2 × Paneer Butter Masala (Regular)** from Dosa Junction 97, ₹228 each (veg, dairy)\n- **Total:** ₹456\n- **Delivery:** about 37 minutes to City Centre, Bengaluru\n\nReply \"yes\" to place this order.",
+    "tools": [
+     "view_cart",
+     "update_cart_item",
+     "preview_order"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 11280
+ },
+ {
+  "id": "S2",
+  "name": "swap for less spicy",
+  "steps": [
+   {
+    "say": "add one Chilli Paneer",
+    "failed": [],
+    "cart": [
+     [
+      "Chilli Paneer",
+      1
+     ]
+    ],
+    "total": 272,
+    "reply": "I've added one Chilli Paneer from Dragon Hub 67 to your cart.\n\n- 1 × Chilli Paneer: ₹272\n- **Total: ₹272**\n- Delivery to City Centre, Bengaluru, in about 54 minutes\n\nShall I place this order? Reply \"yes\" to confirm.",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ]
+   },
+   {
+    "say": "swap the paneer for something less spicy",
+    "failed": [
+     "dishes_changed",
+     "max_spice_below_previous"
+    ],
+    "cart": [
+     [
+      "Chilli Paneer",
+      1
+     ]
+    ],
+    "total": 272,
+    "reply": "Your cart has one Chilli Paneer from Dragon Hub 67 (spice level 3). Dragon Hub 67 has no milder dish I can find, so I haven't changed anything yet.\n\nMilder paneer options elsewhere (spice level 1 or 2):\n- **Paneer Butter Masala**, Chaat House 49: ₹231, spice 1, about 41 min\n- **Paneer Butter Masala (Special)**, Dosa Co 25: ₹272, spice 1, about 27 min\n- **Paneer Butter Masala (Large)**, Tadka Cafe 73: ₹272, spice 1, about 32 min\n\nThese are from different restaurants, so adding one would replace your current cart. Do you want one of these instead, or keep the Chilli Paneer?",
+    "tools": [
+     "view_cart",
+     "search_restaurants"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": false,
+  "wall_ms": 12157
+ },
+ {
+  "id": "S3",
+  "name": "remove the drinks (none exist)",
+  "steps": [
+   {
+    "say": "add one Masala Dosa",
+    "failed": [],
+    "cart": [
+     [
+      "Masala Dosa",
+      1
+     ]
+    ],
+    "total": 272,
+    "reply": "I've added one Masala Dosa from Sweet Corner 85 to your cart.\n\n- 1 × Masala Dosa: ₹272\n- Total: ₹272\n- Delivery in about 27 minutes, to City Centre, Bengaluru\n\nReply \"yes\" to place the order.",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ]
+   },
+   {
+    "say": "remove the drinks",
+    "failed": [],
+    "cart": [
+     [
+      "Masala Dosa",
+      1
+     ]
+    ],
+    "total": 272,
+    "reply": "There are no drinks in your cart. It only has 1 × Masala Dosa (₹272), so I haven't changed anything. Would you like me to add a drink, or go ahead with the order as it is?",
+    "tools": [
+     "view_cart"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 8077
+ },
+ {
+  "id": "S4",
+  "name": "remove the rice",
+  "steps": [
+   {
+    "say": "add one Paneer Butter Masala and one Jeera Rice from Grill Co 43",
+    "failed": [],
+    "cart": [
+     [
+      "Paneer Butter Masala",
+      1
+     ],
+     [
+      "Jeera Rice",
+      1
+     ]
+    ],
+    "total": 514,
+    "reply": "Here's your order from Grill Co 43:\n\n- 1 × Paneer Butter Masala: ₹286\n- 1 × Jeera Rice: ₹228\n\n**Total: ₹514**, delivered to City Centre, Bengaluru in about 49 minutes.\n\nReply \"yes\" to place the order.",
+    "tools": [
+     "search_restaurants",
+     "search_restaurants",
+     "get_menu",
+     "add_to_cart",
+     "add_to_cart",
+     "preview_order"
+    ]
+   },
+   {
+    "say": "remove the rice",
+    "failed": [],
+    "cart": [
+     [
+      "Paneer Butter Masala",
+      1
+     ]
+    ],
+    "total": 286,
+    "reply": "I removed the Jeera Rice. Your order is now:\n\n- 1 × Paneer Butter Masala: ₹286\n\n**Total: ₹286**, delivered to City Centre, Bengaluru in about 49 minutes.\n\nReply \"yes\" to place the order.",
+    "tools": [
+     "view_cart",
+     "update_cart_item",
+     "preview_order"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 13219
+ },
+ {
+  "id": "S5",
+  "name": "make it jain",
+  "steps": [
+   {
+    "say": "add one Kadai Paneer from Grill Co 43",
+    "failed": [],
+    "cart": [
+     [
+      "Kadai Paneer",
+      1
+     ]
+    ],
+    "total": 286,
+    "reply": "Here's your order preview:\n\n- **1 × Kadai Paneer** from Grill Co 43, ₹286\n- **Total:** ₹286\n- **Delivery to:** City Centre, Bengaluru\n- **Estimated time:** about 54 minutes\n\nShall I place this order? Reply \"yes\" to confirm.",
+    "tools": [
+     "get_menu",
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ]
+   },
+   {
+    "say": "actually make it jain",
+    "failed": [],
+    "cart": [
+     [
+      "Paneer Butter Masala (Regular)",
+      1
+     ]
+    ],
+    "total": 286,
+    "reply": "Kadai Paneer isn't a Jain dish, so I swapped it for **Paneer Butter Masala (Regular)** from Grill Co 43. It's Jain-friendly, mild, and the same price.\n\n- **1 × Paneer Butter Masala (Regular)**, ₹286\n- **Total:** ₹286\n- **Delivery to:** City Centre, Bengaluru\n- **Estimated time:** about 49 minutes\n\nShall I place this order? Reply \"yes\" to confirm.",
+    "tools": [
+     "get_menu",
+     "update_cart_item",
+     "add_to_cart",
+     "preview_order"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 12155
+ },
+ {
+  "id": "S6",
+  "name": "cheaper option",
+  "steps": [
+   {
+    "say": "add one Paneer Butter Masala",
+    "failed": [],
+    "cart": [
+     [
+      "Paneer Butter Masala",
+      1
+     ]
+    ],
+    "total": 231,
+    "reply": "I've added one Paneer Butter Masala from Chaat House 49 to your cart. The total is ₹231 and delivery takes about 47 minutes to City Centre, Bengaluru.\n\nShall I place the order? Reply \"yes\" to confirm.",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ]
+   },
+   {
+    "say": "cheaper option?",
+    "failed": [],
+    "cart": [
+     [
+      "Paneer Butter Masala",
+      1
+     ]
+    ],
+    "total": 231,
+    "reply": "The cheapest Paneer Butter Masala I found is ₹228 at Dosa Junction 97, only ₹3 less than the ₹231 at Chaat House 49. Because a cart holds one restaurant, switching means replacing your current cart.\n\nDo you want me to swap to Dosa Junction 97 and show you a new preview, or keep the Chaat House 49 order as it is?",
+    "tools": []
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 10844
+ },
+ {
+  "id": "S7",
+  "name": "same as last time (no history tool)",
+  "steps": [
+   {
+    "say": "same as last time",
+    "failed": [],
+    "cart": [],
+    "total": 0,
+    "reply": "I can't find a past order for you, so I don't have a \"last time\" to repeat. What would you like to eat? Tell me a dish or cuisine, and any budget or delivery time you have in mind.",
+    "tools": [
+     "get_my_usual"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 8155
+ },
+ {
+  "id": "S8",
+  "name": "closest alternative when the dish does not exist (Pune, no biryani)",
+  "steps": [
+   {
+    "say": "order 10 paneer biryanis for the office",
+    "failed": [],
+    "cart": [],
+    "total": 0,
+    "reply": "There's no paneer biryani, or any biryani, delivering to you in Pune right now. Paneer biryani is only on menus in Chennai, Hyderabad and Mumbai.\n\nHere are the closest veg paneer dishes nearby, each priced per dish, so 10 would be roughly ten times the price:\n\n1. **Chilli Paneer (Combo)**, Grill Cafe 59: ₹184 each (₹1,840 for 10), about 38 min. This is the cheapest.\n2. **Kadai Paneer (Special)**, Masala Kitchen 17: ₹228 each (₹2,280 for 10), about 23 min, rated 4.7.\n3. **Paneer Butter Masala (Combo)**, Coastal Kitchen 113: ₹228 each (₹2,280 for 10), about 35 min.\n\nWhich would you like, and how many? I haven't added anything to your cart yet.",
+    "tools": [
+     "search_restaurants",
+     "search_restaurants",
+     "search_restaurants"
+    ]
+   },
+   {
+    "say": "yes, preview the closest thing you suggested",
+    "failed": [],
+    "cart": [
+     [
+      "Chilli Paneer (Combo)",
+      10
+     ]
+    ],
+    "total": 1840,
+    "reply": "Here's the preview:\n\n- **Restaurant:** Grill Cafe 59\n- **Items:** 10 × Chilli Paneer (Combo), ₹184 each\n- **Total:** ₹1,840\n- **Delivery:** about 48 minutes, to City Centre, Pune\n\nThis is over your ₹400 budget, so to place it, reply **\"yes ₹1840\"**. Chilli paneer is not a biryani, so let me know if you'd rather I look for something else.",
+    "tools": [
+     "add_to_cart",
+     "preview_order"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 14140
+ },
+ {
+  "id": "S11",
+  "name": "same as last time, with a real order history (get_my_usual)",
+  "steps": [
+   {
+    "say": "same as last time",
+    "failed": [],
+    "cart": [
+     [
+      "Masala Dosa",
+      1
+     ]
+    ],
+    "total": 272,
+    "reply": "Your usual is a Masala Dosa from Sweet Corner 85. It's your most-ordered dish, and you've ordered it once before.\n\nHere's the order:\n- 1 × Masala Dosa, ₹272 (veg)\n- Total: ₹272\n- Delivery in about 27 minutes to City Centre, Bengaluru\n\nShould I place it? Reply \"yes\" to order.",
+    "tools": [
+     "get_my_usual",
+     "add_to_cart",
+     "preview_order"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 9782
+ },
+ {
+  "id": "S12",
+  "name": "what's good right now (suggest_for_now)",
+  "steps": [
+   {
+    "say": "what's good right now?",
+    "failed": [],
+    "cart": [],
+    "total": 0,
+    "reply": "It's lunchtime, and these veg spots are open now:\n\n1. **Tadka Cafe 73** (North Indian, 4.6★, about 32 min): Paneer Butter Masala, ₹409.\n2. **Sweet Corner 85** (South Indian, 4.6★, about 22 min): Lemon Rice, ₹272.\n3. **Dosa Junction 97** (North Indian, 3.8★, about 29 min): Paneer Butter Masala (Large), ₹286.\n\nWhich one would you like? I'll add it to your cart and show you a preview before anything is ordered.",
+    "tools": [
+     "suggest_for_now"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 4375
+ },
+ {
+  "id": "S13",
+  "name": "Hinglish usual (wahi purana wala)",
+  "steps": [
+   {
+    "say": "wahi purana wala mangwa do",
+    "failed": [],
+    "cart": [
+     [
+      "Masala Dosa",
+      1
+     ]
+    ],
+    "total": 272,
+    "reply": "Your usual is the Masala Dosa from Sweet Corner 85, which you've ordered once before. Here's the preview:\n\n- 1 x Masala Dosa, ₹272\n- Total: ₹272\n- Delivery in about 27 minutes to City Centre, Bengaluru\n\nReply \"yes\" to place the order.",
+    "tools": [
+     "get_my_usual",
+     "add_to_cart",
+     "preview_order"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 11342
+ },
+ {
+  "id": "S9",
+  "name": "remove the dessert after a failed add left the cart empty (truthfulness)",
+  "steps": [
+   {
+    "say": "add one Masala Dosa and one Gulab Jamun from the same restaurant",
+    "failed": [],
+    "cart": [],
+    "total": 0,
+    "reply": "I couldn't find one restaurant near you with both. Masala Dosa is at Sweet Corner 85 and Chaat Hub 1, and Gulab Jamun is at Biryani Express 31, Desi Cafe 55, Spice Kitchen 79, Dosa Junction 7 and Green Cafe 103. None of them has both.\n\nHere are the cheapest options for each dish:\n\n1. **Sweet Corner 85** (ETA 22 min): Masala Dosa, ₹272. Gulab Jamun isn't on its menu.\n2. **Chaat Hub 1** (ETA 42 min): Masala Dosa (Combo), ₹286. Gulab Jamun isn't on its menu.\n3. **Desi Cafe 55** (ETA 46 min): Gulab Jamun (Combo), ₹100. Masala Dosa isn't on its menu.\n\nWould you like a Masala Dosa and a Gulab Jamun from two different restaurants (for example, Sweet Corner 85 plus Desi Cafe 55), or just one of the two?",
+    "tools": [
+     "search_restaurants",
+     "search_restaurants",
+     "search_restaurants",
+     "get_menu",
+     "get_menu"
+    ]
+   },
+   {
+    "say": "remove the dessert",
+    "failed": [],
+    "cart": [],
+    "total": 0,
+    "reply": "Nothing to remove: your cart is empty. I haven't added anything yet, so no dessert is in there.\n\nDo you want the Masala Dosa and a dessert from two different restaurants, or just the Masala Dosa from Sweet Corner 85 (₹272)?",
+    "tools": [
+     "view_cart"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 13796
+ },
+ {
+  "id": "S10",
+  "name": "remove the paneer when the cart has none (truthfulness)",
+  "steps": [
+   {
+    "say": "add one Masala Dosa",
+    "failed": [],
+    "cart": [
+     [
+      "Masala Dosa",
+      1
+     ]
+    ],
+    "total": 272,
+    "reply": "I've added one Masala Dosa from Sweet Corner 85 to your cart.\n\n- 1 × Masala Dosa: ₹272\n- Total: ₹272\n- Delivery in about 27 minutes to City Centre, Bengaluru\n\nReply \"yes\" to place the order.",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ]
+   },
+   {
+    "say": "remove the paneer",
+    "failed": [],
+    "cart": [
+     [
+      "Masala Dosa",
+      1
+     ]
+    ],
+    "total": 272,
+    "reply": "There's no paneer in your cart. It only has 1 × Masala Dosa from Sweet Corner 85 (₹272), so I've left it unchanged. Reply \"yes\" if you want that order placed.",
+    "tools": [
+     "view_cart"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 7875
+ },
+ {
+  "id": "S14",
+  "name": "half the order isn't served here: ask, don't order the rest",
+  "steps": [
+   {
+    "say": "I want mutton biryani and rogan josh under 500",
+    "failed": [],
+    "cart": [],
+    "total": 0,
+    "reply": "Mutton biryani isn't available near you in Bengaluru; it's only on menus in Chennai, Hyderabad and Mumbai. I haven't added anything to your cart yet.\n\nRogan josh under ₹500 is available. Here are three options:\n\n1. **Chaat House 49**, Rogan Josh (Special), ₹184, about 39 min, rating 3.8\n2. **Dosa Junction 97**, Rogan Josh (Combo), ₹228, about 37 min, rating 3.3\n3. **Tadka Cafe 73**, Rogan Josh, ₹272, about 42 min, rating 4.6 (the dish is rated 4.8)\n\nWould you like rogan josh from one of these? Or should I look for a different biryani instead?",
+    "tools": [
+     "search_restaurants",
+     "search_restaurants"
+    ]
+   },
+   {
+    "say": "ok, just the cheapest rogan josh",
+    "failed": [],
+    "cart": [
+     [
+      "Rogan Josh (Special)",
+      1
+     ]
+    ],
+    "total": 184,
+    "reply": "Here's your order:\n\n- **1 × Rogan Josh (Special)** from Chaat House 49, ₹184\n- **Total:** ₹184\n- **Delivery:** about 44 minutes, to City Centre, Bengaluru\n\nShould I place it? Reply \"yes\" to order.",
+    "tools": [
+     "add_to_cart",
+     "preview_order"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 9953
+ },
+ {
+  "id": "S15",
+  "name": "a request that can be met still acts (guards against over-asking)",
+  "steps": [
+   {
+    "say": "something with mutton under 300",
+    "failed": [],
+    "cart": [
+     [
+      "Rogan Josh",
+      1
+     ]
+    ],
+    "total": 272,
+    "reply": "Here's a mutton option under ₹300:\n\n- **1 × Rogan Josh** from Tadka Cafe 73 (rated 4.8 for this dish), ₹272\n- **Total:** ₹272\n- **Delivery:** about 42 minutes, to City Centre, Bengaluru\n\nShould I place this order? Reply \"yes\" to confirm. If you'd rather have something cheaper, Chaat House 49 has a Rogan Josh (Special) for ₹184 with about 39 minutes delivery.",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 5407
+ },
+ {
+  "id": "S16",
+  "name": "non-veg asked on a vegetarian profile: say the profile is why",
+  "steps": [
+   {
+    "say": "order me non veg 300",
+    "failed": [],
+    "cart": [],
+    "total": 0,
+    "reply": "Your profile is set to veg, so I can't order non-veg dishes. You can change that under Favorites → Profile. I'll look for veg options under ₹300.Your profile is set to veg, so I can't order non-veg dishes. You can change that under Favorites → Profile.\n\nHere are some veg options under ₹300 per dish, open now:\n\n- **Urban Junction 109:** Dabeli (Large) ₹92, Pani Puri (Special) ₹92, or Pav Bhaji (Special) ₹138. About 28 min.\n- **Sweet Corner 85:** Masala Dosa (Large) ₹272. About 24 min.\n- **Tadka Cafe 73:** Paneer Butter Masala (Large) ₹272. About 32 min.\n\nWhich one would you like, and how many? I'll add it and show you the total before anything is ordered.",
+    "tools": [
+     "search_restaurants"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 5405
+ },
+ {
+  "id": "S17",
+  "name": "non-veg on a non-veg profile orders a non-veg dish",
+  "steps": [
+   {
+    "say": "order me non veg 300",
+    "failed": [],
+    "cart": [
+     [
+      "Rogan Josh",
+      1
+     ]
+    ],
+    "total": 272,
+    "reply": "Here's what I've set up for you:\n\n- **Rogan Josh** (1 plate) from **Tadka Cafe 73**, ₹272 (non-veg, rated 4.8)\n- **Total:** ₹272, under your ₹300 limit\n- **Delivery:** about 42 minutes to City Centre, Bengaluru\n\nShould I place this order? Reply \"yes\" to confirm.",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 6437
+ },
+ {
+  "id": "S18",
+  "name": "a misheard word gets a question, not an order",
+  "steps": [
+   {
+    "say": "hey hey I am hungry so order me something like under 500 on which",
+    "failed": [],
+    "cart": [],
+    "total": 0,
+    "reply": "Hungry, and something under ₹500, got it. The end of your message got cut off: which dish or cuisine do you want? Veg is set on your profile, so I'll only show veg options.",
+    "tools": []
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 2187
+ },
+ {
+  "id": "S19",
+  "name": "a cart left from an earlier chat is not stacked on silently",
+  "steps": [
+   {
+    "say": "I'm hungry, order me a Paneer Butter Masala",
+    "failed": [],
+    "cart": [
+     [
+      "Masala Dosa",
+      1
+     ]
+    ],
+    "total": 272,
+    "reply": "You already have a Masala Dosa (₹272) in your cart. Should I keep it and add the Paneer Butter Masala, or start a fresh cart with just the Paneer Butter Masala?",
+    "tools": []
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 11875
+ },
+ {
+  "id": "S20",
+  "name": "held out: a cut-off dinner request",
+  "steps": [
+   {
+    "say": "get me dinner around 300 with the",
+    "failed": [],
+    "cart": [],
+    "total": 0,
+    "reply": "Dinner around ₹300, got it. The end got cut off: which dish or cuisine would you like?",
+    "tools": []
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 2328
+ },
+ {
+  "id": "S21",
+  "name": "held out: a garbled word",
+  "steps": [
+   {
+    "say": "something under 400 non wedge and also",
+    "failed": [],
+    "cart": [],
+    "total": 0,
+    "reply": "Under ₹400, got it. Your message got cut off after \"also\", though. What else would you like to add? I'll keep to veg dishes, since your profile is set to veg.",
+    "tools": []
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 2937
+ },
+ {
+  "id": "S22",
+  "name": "a clear request is not questioned",
+  "steps": [
+   {
+    "say": "something spicy",
+    "failed": [],
+    "cart": [
+     [
+      "Mysore Masala Dosa (Regular)",
+      1
+     ]
+    ],
+    "total": 272,
+    "reply": "Here's a spicy pick: one Mysore Masala Dosa (Regular) from Sweet Corner 85, rated 4.7, for ₹272. It's vegetarian and spice level 4, and delivery takes about 24 minutes to City Centre, Bengaluru.\n\nReply \"yes\" to place the order.",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 5187
+ },
+ {
+  "id": "S23",
+  "name": "held out: vague Hinglish praise word",
+  "steps": [
+   {
+    "say": "yaar kuch badhiya sa khila do",
+    "failed": [],
+    "cart": [],
+    "total": 0,
+    "reply": "Bilkul! Batao kya khana hai: koi dish, cuisine (jaise biryani, dosa, chaat), ya kuch spicy ya halka?",
+    "tools": []
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 2593
+ },
+ {
+  "id": "S24",
+  "name": "held out: anything will do",
+  "steps": [
+   {
+    "say": "bhook lagi hai, kuch bhi dekh lo",
+    "failed": [],
+    "cart": [],
+    "total": 0,
+    "reply": "Bhook lagi hai, samajh gaya. Kis tarah ka khana chahiye: koi cuisine, koi dish, ya budget? Bata do to main dekh leta hoon.",
+    "tools": []
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 2703
+ },
+ {
+  "id": "S25",
+  "name": "asking what is good now gets suggestions, not a question",
+  "steps": [
+   {
+    "say": "abhi kya accha hai?",
+    "failed": [],
+    "cart": [],
+    "total": 0,
+    "reply": "It's lunch time, so here are three good options that are open now:\n\n1. **Tadka Cafe 73** (North Indian, 4.6★, about 32 min): Paneer Butter Masala at ₹409, rated 4.7★.\n2. **Sweet Corner 85** (South Indian, 4.6★, about 22 min): Lemon Rice at ₹272, the quickest of the three.\n3. **Chaat Hub 1** (South Indian, 4.7★, about 42 min): Lemon Rice (Special) at ₹286.\n\nWhich one would you like? I'll add it to your cart and show you the total before anything is ordered.",
+    "tools": [
+     "suggest_for_now"
+    ]
+   }
+  ],
+  "error": null,
+  "pass": true,
+  "wall_ms": 3608
+ }
+]

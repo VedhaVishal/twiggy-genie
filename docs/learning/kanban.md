@@ -52,3 +52,4 @@ The author specified the rules and delegated the code. **The author must still b
 | Outside assistants' searches (D92) and account on the Allow page, 24 Dec, pushed to main | database tests; live ChatGPT retry pending | `app/services.py`, `app/oauth.py` |
 | "nothing" as an allergy, spicy and high protein searches (D93), 24 Dec, pushed to main | database tests | `app/guardrails.py`, `app/services.py` |
 | Other-city orders blocked for real accounts (D94), 24 Dec, pushed to main | database tests; live preview replay after deploy | `app/services.py`, `app/groups.py` |
+| Live evals, 24 Dec: 40 intents 33 pass, 0 violations, p50 5.7 s; Hinglish 8/8; scenarios 24/25 | the live site itself | `evals/results`, README |

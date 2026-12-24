@@ -39,19 +39,20 @@ uv run --env-file <file with DATABASE_URL> python -m scripts.spend --budget 5
 
 ## Eval results
 
-The 40 sample intents, run end to end through Genie's chat API on 23 Dec 2026 (prompt v10, commit `4a31bb0`). Constraints are checked by code against server data; a separate judge model (`claude-sonnet-5-5`) scores only "asked a question" and "refused or offered an alternative".
+Run against the live site on 24 Dec 2026: the Messages API with `claude-haiku-5-5`, prompt v10, commit `08c947b`. Constraints are checked by code against server data; a separate judge model (`claude-sonnet-5-5`) scores only "asked a question" and "refused or offered an alternative".
 
-| Intents | Task success | Constraint violations | Avg tool calls | p50 | p95 | Estimated cost |
+| Intents | Task success | Constraint violations | Avg tool calls | p50 | p95 | Genie model cost |
 |---|---|---|---|---|---|---|
-| 40 | 34 (85%) | 0 | 2.62 | 8.8 s | 11.8 s | $0.09 |
+| 40 | 33 (82%) | 0 | 2.77 | 5.7 s | 8.8 s | $0.04 |
 
 **Read this with the numbers:**
-- The agent ran on **Claude Haiku through the local Claude Code CLI**, not on the Messages API that the live site uses. The live path has not been evaluated.
-- The judge has not been checked against hand labels.
-- The 6 failures broke no constraint. In 5 the named dish or price was not available near the user, and Genie offered alternatives instead of showing a preview, which the intent expected (ids 5, 15, 20, 29, 34). In 1 the judge did not accept the offered alternative (id 12).
-- Also run: 25 multi-turn scenarios (25 pass) and 8 Hinglish requests (8 pass), same setup. Single runs can vary by one.
+- In 5 failures the named dish or price was not available near the user, and Genie offered alternatives or said so instead of showing a preview, which the intent expected (ids 5, 15, 20, 29, 34).
+- In 1 Genie listed safe options and asked, where it should have previewed one (id 37). In 1 the judge did not accept that the offered alternatives were shown to be soy-free (id 24).
+- The judge ran through the local Claude Code CLI and has not been checked against hand labels.
+- Also run live: 8 Hinglish requests (8 pass) and 25 multi-turn scenarios (24 pass). In the one that failed, Genie asked before replacing the cart with another restaurant's dish.
+- Single runs can vary by one or two.
 
-Raw results are in [evals/results](evals/results). To reproduce, with a server running locally:
+Raw results are in [evals/results](evals/results): `20261224T081244Z-19876`, `20261224T081546Z-17400` and `scenarios-live-20261224T081936Z-29728`. To reproduce against a local server (add `--base-url <deployment>` for the live one):
 
 ```
 # server, in one terminal
