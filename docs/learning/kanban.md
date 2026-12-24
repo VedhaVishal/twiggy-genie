@@ -43,5 +43,6 @@ The author specified the rules and delegated the code. **The author must still b
 | Remove button on each cart line, 23 Dec, deployed 4a31bb0 | both lines removed in the local browser | `web/src/Chat.jsx` |
 | Voice tidy-up, stop words, usual only in Favorites (D81-D82), 23 Dec, deployed 2781f3e | stubbed-mic browser run; rewrite tried on 6 sentences with the local CLI | `app/genie/rewrite.py`, `web/src/Chat.jsx` |
 | Yes places the order in code (D84) and turn tracker (D83), 23 Dec, deployed 26da837 | Genie tests; traced with a scripted model | `app/genie/agent.py`, `scripts/trace_turns.py` |
-| Profile page from the top-right icon, 23 Dec, not deployed | checked in the local browser | `web/src/Chat.jsx` |
-| OAuth sign-in for Claude/ChatGPT (D85), 23 Dec, not deployed, switch off | database tests; the MCP SDK's own client signed in and searched; consent page checked locally | `app/oauth.py`, `web/src/Connect.jsx` |
+| Profile page from the top-right icon, 23 Dec, deployed 63a432f | checked in the local browser | `web/src/Chat.jsx` |
+| OAuth sign-in for Claude/ChatGPT (D85), 23 Dec, deployed 0be7889, switch off | database tests; the MCP SDK's own client signed in and searched; consent page checked locally | `app/oauth.py`, `web/src/Connect.jsx` |
+| Search results stay usable in history (D86), 24 Dec, local CLI path only | Genie tests; "another veg" replayed locally with no repeat search | `app/genie/cli_agent.py` |

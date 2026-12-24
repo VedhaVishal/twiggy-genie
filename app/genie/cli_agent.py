@@ -39,10 +39,11 @@ from app.genie.policy import may_ask_clarifying_question, script_note
 from app.genie.redact import redact
 from app.genie.settings import GenieSettings
 
-CLI_PROMPT_REV = "cli1"
+CLI_PROMPT_REV = "cli2"
 UNAVAILABLE = "Genie's local brain isn't available."
 HISTORY_CHARS = 12_000  # newest history kept in the prompt
 RESULT_CHARS = 700  # per old tool result
+LIST_CHARS = 3_000  # per old search or menu result, after compacting
 
 # Tools the CLI brain may use: everything on /mcp except place_order.
 ALLOW = "mcp__twiggy__*"
@@ -55,6 +56,35 @@ CLI_NOTE = (
     "confirmed, tell them to reply 'yes' with the total, for example 'yes ₹2450'."
 )
 AUTH_HINTS = ("log in", "login", "logged in", "authenticate", "api key", "credit", "usage limit")
+
+
+def _dish(d: dict) -> str:
+    extra = f" spice {d['spice_level']}" if d.get("spice_level") else ""
+    if d.get("allergens"):
+        extra += f" [{','.join(d['allergens'])}]"
+    return f"{d.get('id')} {d.get('name')} ₹{d.get('price')}{extra}"
+
+
+def compact_result(content: str) -> str:
+    """A search or menu result as one short line per restaurant, so a later "another one" can be
+    answered from history. Cutting the JSON instead kept 700 of ~8,600 characters and made the
+    model search again. Anything else is cut as before."""
+    try:
+        data = json.loads(content)
+        if "restaurants" in data:
+            lines = [
+                f"{r['id']} {r['name']} ({r.get('rating')}★, {r.get('eta_minutes')} min"
+                f"{'' if r.get('is_open', True) else ', closed'}): "
+                + "; ".join(_dish(d) for d in r.get("matching_dishes", []))
+                for r in data["restaurants"]
+            ]
+        elif "dishes" in data:
+            lines = [_dish(d) for d in data["dishes"]]
+        else:
+            raise KeyError
+        return "\n".join(lines)[:LIST_CHARS]
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return content[:RESULT_CHARS] + ("…" if len(content) > RESULT_CHARS else "")
 
 
 def render_history(rows: list[dict]) -> str:
@@ -72,17 +102,18 @@ def render_history(rows: list[dict]) -> str:
             elif t == "tool_result":
                 c = b.get("content")
                 c = c if isinstance(c, str) else json.dumps(c, ensure_ascii=False)
-                lines.append(
-                    f"Tool result: {c[:RESULT_CHARS]}{'…' if len(c) > RESULT_CHARS else ''}"
-                )
+                lines.append(f"Tool result: {compact_result(c)}")
     text = "\n".join(lines)
     return text[-HISTORY_CHARS:]
 
 
 def build_prompt(history: str, message: str) -> str:
     return (
-        "Earlier in this conversation (tool results may be shortened: call a tool again "
-        "if you need exact data):\n<conversation>\n"
+        "Earlier in this conversation. Search and menu results are kept as short lists: when "
+        "the user wants another option from the same search, pick it from the list, without "
+        "searching again, and replace the item in the cart with it (add beside it only if they "
+        "ask for more). Search again only if what they want changed, or the list lacks it."
+        "\n<conversation>\n"
         f"{history}\n</conversation>\n\nThe user's new message:\n{message}"
         if history
         else message
