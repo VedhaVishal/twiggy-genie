@@ -97,6 +97,50 @@ The owner starts a group and shares a code that lasts 2 hours, for up to 10 memb
 - Limit: `/mcp` cannot prove an outside app asked its user before `place_order` (D57).
 - Limit: the connector's instructions ask outside assistants to offer only Twiggy's dishes; we can't stop one browsing the web itself.
 
+## Data model
+
+```mermaid
+erDiagram
+  localities ||--o{ users : "delivery area"
+  restaurants ||--o{ dishes : serves
+  users ||--o| carts : has
+  carts ||--o{ cart_items : holds
+  dishes ||--o{ cart_items : in
+  users ||--o{ confirmations : gets
+  confirmations ||--o| orders : "places once"
+  users ||--o{ orders : places
+  restaurants ||--o{ orders : receives
+  orders ||--|{ order_items : snapshot
+  users ||--o{ conversations : has
+  conversations ||--o{ messages : contains
+  users ||--o{ group_carts : owns
+  group_carts ||--o{ group_members : has
+  group_members ||--o{ group_cart_items : adds
+  users ||--o{ oauth_refresh_tokens : connects
+```
+
+- **One cart per user, one restaurant per cart** (`carts.user_id` is the primary key).
+- **`orders.confirmation_id` is unique**, so one confirmation can never make two orders.
+- **Order lines are copies** of name and price, so a menu change doesn't rewrite history.
+- **No order status column:** it is computed from `placed_at`.
+- **Other tables:** `user_preferences`, `order_audit`, `chat_log`, `feedback`, `usage_daily` (spend), `oauth_clients`, `oauth_requests`, `oauth_codes`.
+
+Schema: `contracts/schema.sql` and `contracts/migrations/`.
+
+## Trade-offs
+
+| Chose | Over | Cost we accept |
+|---|---|---|
+| Stateless functions, all state in Postgres (D2) | a long-running server | a database round trip for every step; streams are kept short and reopened |
+| Genie calls our own `/mcp` over HTTP (D21) | calling the services directly | extra latency, in return for one path for every client |
+| Order status computed from time (D17) | a worker updating rows | status can't depend on real kitchen events |
+| Unknown allergy blocks every dish (D12) | guessing | a typo hides the whole menu until fixed; the reply names the word |
+| Radius limits search only, city limits real orders (D33, D94) | one strict rule | test tokens can order across cities, so graders' fixed ids work |
+| Google accounts not linked to password accounts (D90) | merging by email | a password user can't switch to Google |
+| Preview a substitute for one missing dish (D95) | asking first | the cart can hold a dish the user didn't name, until they say no |
+| Rate limits held in memory | a shared store | counted per server instance |
+| `/mcp` trusts the client to ask before ordering (D57) | a second approval step | the confirmation id binds the order to one previewed cart, not to a human click |
+
 ## Failure handling (D37, D38)
 - Model calls: 3 retries on a busy model, then a second model; errors become a plain sentence plus an `error` SSE event (D61).
 - A turn has a 45 s deadline and each tool call 15 s; one turn at a time per conversation (D60, D62).

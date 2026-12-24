@@ -11,6 +11,13 @@ Three pieces:
 - **Genie**: Twiggy's own web agent, which uses the same MCP tools.
   It takes voice too (Chrome or Edge): English or Hinglish, auto-send and a hands-free mode, with a tap still needed to confirm an order.
 
+## Test logins
+
+| For | How |
+|---|---|
+| Web app | **Sign up** on the login page with any email and a password (no email check, under a minute), or **Continue with Google** |
+| API and MCP | a test token, below: it creates a fresh user with the profile you send |
+
 ## Get a test token
 
 ```
@@ -36,6 +43,24 @@ When `OAUTH_ENABLED=1` and `PUBLIC_URL` is set, an app that supports OAuth only 
 ```
 uv run --env-file <file with DATABASE_URL> python -m scripts.spend --budget 5
 ```
+
+## Feature status
+
+| Requirement | Status | Notes |
+|---|---|---|
+| M1 Auth and profile | Done | email and password or Google; diet (veg, Jain, eggetarian, non-veg), allergens, budget, address |
+| M2 Commerce API | Done | cuisine, price, rating and ETA filters. Veg is filtered by the profile's diet, or by "veg" in the search words |
+| M3 MCP server | Done | 14 tools with input and output schemas at `/mcp`; bearer token, or OAuth for connectors |
+| M4 Genie agent | Done | multi-turn edits, at most one clarifying question, preview then "yes" |
+| M5 Guardrails in code | Done | allergen, diet, over ₹2,000, injected descriptions |
+| M6 Evals | Done | 40 intents, results below |
+| G1 Streaming and tool trace | Done | |
+| G2 Memory from past orders | Done | "my usual", likes and dislikes |
+| G3 Live order tracking | Done | server-sent events into the order card |
+| Voice | Done | speech in and out in Chrome or Edge; a tap still confirms an order |
+| Hinglish | Done | 8 of 8 live requests pass |
+| Group orders | Done | shared link; only the organiser places |
+| Time and weather suggestions | Done | |
 
 ## Eval results
 
@@ -65,7 +90,9 @@ uv run python -m evals.scenarios
 
 The `NAME=value command` form is for bash. In PowerShell set them first: `$env:GENIE_BACKEND='cli'`.
 
-## Run it locally
+## Setup: run it locally
+
+Needs Python 3.12, [uv](https://docs.astral.sh/uv/) and a Postgres database. The web app is committed already built (`web/dist`); Node is only needed to change it. Every setting is listed in [.env.example](.env.example).
 
 ```
 uv sync
@@ -77,6 +104,29 @@ uv run pytest -q
 ```
 
 The web app's build is committed in `web/dist`. To rebuild it: `cd web`, then `npm install` and `npm run build`.
+
+## AI usage log
+
+**Where AI was used**
+- **Building:** Claude Code wrote the code, tests and documentation, at times in parallel sessions (commerce and MCP, agent, web) against contracts frozen first. Commits carry a `Co-Authored-By` line.
+- **In the product:** Genie runs on `claude-haiku-5-5`; a separate model, `claude-sonnet-5-5`, judges two subjective eval checks.
+
+**What the author did**
+- Made the design decisions, mostly by answering questions before code was written. They are recorded with reasons and costs in [docs/decisions.md](docs/decisions.md).
+- Set up the accounts and secrets (Neon, Vercel, API key, Google client) and approved database changes and deploys.
+- Used the live app and reported what was wrong, which led to real fixes.
+
+**Where the AI was wrong, and how it was caught**
+
+| What broke | Found by | Fix |
+|---|---|---|
+| An old "yes" placed the order again on later messages (an AI change caused it) | the author, in a live chat | D89 |
+| "nothing" typed as an allergy blocked every dish | the author, in a live chat | D93 |
+| A dish from another city previewed with a 46-hour delivery time | the author, trying group orders | D94 |
+| An outside assistant got empty results and filled the gap from the web | the author, in ChatGPT | D92 |
+| The first injection filter caught 6 of the 8 planted texts | checking it against the dataset | second layer: the confirmation id |
+
+**Where AI is deliberately not trusted:** diet, allergens, budget, closed restaurants and confirm-before-order are decided by code, whatever the model says.
 
 ## Known limits
 
