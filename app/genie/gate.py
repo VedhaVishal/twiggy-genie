@@ -3,7 +3,9 @@
 The model may *request* place_order, but the orchestrator runs it only if
 (1) the requested id is this conversation's latest preview, and
 (2) the first human reply after that preview is an explicit yes: the Confirm
-    button for that same id, or a whole message from a fixed affirmative list.
+    button for that same id, or a whole message from a fixed affirmative list, and
+(3) that yes is the newest message the user sent (D89): a yes is spent once, so a
+    later "something spicy" can't ride on it.
 
 The gate reads the raw `messages` rows itself, so no caller can hand it a
 wrong "latest preview" or mistake a tool_result row for the user (fail closed).
@@ -161,6 +163,12 @@ def _yes_with_amount(text: str, amount: int) -> bool:
     return numbers == [float(amount)] and is_affirmative(rest)
 
 
+def _spent(replies: list[str]) -> GateDecision:
+    """An earlier yes already answered this preview. A new "yes" now is stale: preview again."""
+    again = is_affirmative(_NUMBER.sub(" ", replies[-1]))
+    return GateDecision(False, "that yes was for an earlier message", stale=again)
+
+
 def check_place_order(
     requested_id: str,
     messages: list[dict],
@@ -196,15 +204,20 @@ def check_place_order(
     # an answer, so the reply after it is judged.
     replies = [t for t in map(_human_text, after) if t is not None]
     asked_amount = False
-    for text in replies:
+    for n, text in enumerate(replies, 1):
+        newest = n == len(replies)
         if amount is not None:
             if _yes_with_amount(text, amount):
-                return GateDecision(True, "ok", high_value_ack=True)
+                if newest:
+                    return GateDecision(True, "ok", high_value_ack=True)
+                return _spent(replies)
             if is_affirmative(_NUMBER.sub(" ", text)):
                 asked_amount = True
                 continue
         elif is_affirmative(text):
-            return GateDecision(True, "ok")
+            if newest:
+                return GateDecision(True, "ok")
+            return _spent(replies)
         break
     else:
         if asked_amount:

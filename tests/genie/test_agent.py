@@ -448,3 +448,24 @@ async def test_the_model_never_sees_the_street_address_but_the_card_does():
     assert card["deliver_to"] == full
     stored = str(await store.load("c1"))
     assert "Koramangala, Bengaluru" in stored and "MG Road" not in stored
+
+
+@pytest.mark.parametrize(
+    "outcome",
+    [
+        ok({"order_id": "o1", "total": 100, "eta_minutes": 20}),
+        refused("RESTAURANT_CLOSED"),
+        UNAVAILABLE,
+    ],
+)
+async def test_the_message_after_a_yes_never_places_again(outcome):
+    rows = [
+        {"id": 1, "role": "assistant", "content": [{"type": "text", "text": "preview"}],
+         "pending_confirmation_id": "cnf_1"}
+    ]  # fmt: skip
+    client = FakeClient(Resp(text("Sorry about that.")), Resp(text("Here is something spicy.")))
+    mcp = FakeMcp({"place_order": outcome})
+    agent, _ = mk(client, mcp, store=MemStore(rows))
+    await run(agent, "yes")
+    await run(agent, "something spicy")
+    assert [n for n, _ in mcp.calls].count("place_order") == 1

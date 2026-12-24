@@ -458,3 +458,20 @@ def test_resolve_backend(env, key, expected):
 def test_resolve_backend_rejects_nonsense():
     with pytest.raises(ValueError):
         resolve_backend("gpu", None)
+
+
+@pytest.mark.parametrize(
+    "outcome",
+    [
+        ok({"order_id": "o1", "total": 100, "eta_minutes": 20}),
+        refused("RESTAURANT_CLOSED"),
+        UNAVAILABLE,
+    ],
+)
+async def test_the_message_after_a_yes_never_places_again(scenario, outcome):
+    scenario([result_line("Here is something spicy.")])
+    mcp = FakeMcp({"place_order": outcome})
+    a, _, _ = agent(store=MemStore(preview_row()), mcp=mcp)
+    await run(a, "yes")
+    await run(a, "something spicy")
+    assert [n for n, _ in mcp.calls].count("place_order") == 1

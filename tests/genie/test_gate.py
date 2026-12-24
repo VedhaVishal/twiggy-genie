@@ -7,6 +7,10 @@ from app.genie.gate import AWAITING, check_place_order, is_affirmative, is_negat
 P = "cnf_1"
 
 
+def assistant(i):
+    return {"id": i, "role": "assistant", "content": [{"type": "text", "text": "ok"}]}
+
+
 def user(i, text):
     return {"id": i, "role": "user", "content": [{"type": "text", "text": text}]}
 
@@ -278,3 +282,22 @@ def test_common_yes_phrases(text):
 @pytest.mark.parametrize("text", ["ok", "sure"])
 def test_acknowledgements_are_not_a_yes(text):
     assert not is_affirmative(text)
+
+
+# --- D89: a yes is spent once ---------------------------------------------------------------
+
+
+@pytest.mark.parametrize("later", ["Something spicy", "Something under ₹250", "no", "what's on"])
+def test_a_later_message_cannot_ride_on_an_old_yes(later):
+    rows = [preview(1), user(2, "yes"), assistant(3), user(4, later)]
+    assert not check_place_order(P, rows).allowed
+
+
+def test_a_later_message_cannot_ride_on_an_old_yes_with_the_amount():
+    rows = [*high_preview(1), user(3, "yes ₹2450"), assistant(4), user(5, "something spicy")]
+    assert not check_place_order(P, rows).allowed
+
+
+def test_a_second_yes_is_not_a_second_order_but_asks_for_a_new_preview():
+    d = check_place_order(P, [preview(1), user(2, "yes"), assistant(3), user(4, "yes")])
+    assert not d.allowed and d.stale
