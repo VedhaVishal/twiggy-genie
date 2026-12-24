@@ -64,6 +64,20 @@ def _key(term: str) -> str:
     return re.sub(r"[\s\-_]+", "_", term.strip().lower()).strip("_")
 
 
+# Ways of saying "I have no allergy" in the allergy box (D93). Whole entries only:
+# "no peanuts" is still unknown and still blocks.
+_NO_ALLERGY = frozenset(("nothing", "none", "no", "nil", "na", "n/a", "no_allergy", "no_allergies"))
+
+
+def _says_none(term: str) -> bool:
+    return _key(term).strip(".!") in _NO_ALLERGY
+
+
+def blocking_words(unverifiable: list[str]) -> list[str]:
+    """The profile entries that block every dish because the menu data can't check them."""
+    return [t for t in unverifiable if not _says_none(t)]
+
+
 def normalize_allergens(raw: list[str]) -> tuple[list[str], list[str]]:
     """Map synonyms to the 7 canonical allergens (D12).
 
@@ -75,7 +89,7 @@ def normalize_allergens(raw: list[str]) -> tuple[list[str], list[str]]:
     unverifiable: list[str] = []
     for term in raw:
         key = _key(term)
-        if not key:
+        if not key or _says_none(term):
             continue
         hit = _SYNONYMS.get(key)
         if hit is None and key.endswith("s"):  # plural: eggs, peanuts, prawns, tree_nuts
@@ -100,7 +114,7 @@ def dish_violations(
     """
     # Re-normalise so a caller passing raw terms ("nuts") can't slip past (fail closed).
     mine, extra = normalize_allergens(allergens)
-    unverifiable = [*unverifiable, *extra]
+    unverifiable = blocking_words([*unverifiable, *extra])  # old profiles may hold "nothing"
 
     reasons: list[str] = []
     if not diet_allows(diet, dish):

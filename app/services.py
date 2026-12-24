@@ -141,7 +141,21 @@ NONVEG_WORDS = re.compile(r"\bnon[\s-]?veg(?:etarian)?\b", re.IGNORECASE)
 # Outside assistants send the whole request as the query (D92). "veg" asks for a diet, and
 # these words describe the request, so neither is looked for in names.
 VEG_WORDS = re.compile(r"\b(?:pure[\s-]+)?veg(?:etarian|gie)?\b", re.IGNORECASE)
-FILLER_WORDS = re.compile(r"\b(?:foods?|dish(?:es)?|items?|meals?|options?)\b", re.IGNORECASE)
+FILLER_WORDS = re.compile(
+    r"\b(?:foods?|dish(?:es)?|items?|meals?|options?|something|anything|very|and|with|an?)\b",
+    re.IGNORECASE,
+)
+# "spicy" is the spice level, not a name. "not spicy" and "less spicy" are left alone.
+SPICY_WORDS = re.compile(r"(?<!not )(?<!less )(?<!non )(?<!non-)\bspicy\b", re.IGNORECASE)
+# The menu has no protein figures, so "high protein" means dishes named for these (D93).
+PROTEIN_WORDS = re.compile(r"\b(?:high[\s-]*)?protein(?:[\s-]*(?:rich|packed))?\b", re.IGNORECASE)
+PROTEIN_DISHES = re.compile(
+    r"\b(?:chicken|egg|fish|prawn|crab|mutton|rogan josh|paneer)\b", re.IGNORECASE
+)
+PROTEIN_NOTE = (
+    "The menu has no protein figures; these were picked by dish name (chicken, egg, fish, "
+    "paneer and the like). Say that to the user."
+)
 NOTHING_MATCHED = (
     "Nothing on Twiggy near you matches. Search again without query (keep the price and time "
     "limits) and offer only what Twiggy returns, not web results or other menus."
@@ -211,7 +225,15 @@ async def search_restaurants(
     veg_only = veg_cuisine or bool(VEG_WORDS.search(rest))
     if veg_cuisine:
         cuisine = ""
-    text = " ".join(FILLER_WORDS.sub(" ", VEG_WORDS.sub(" ", rest)).split()) or None
+    rest = VEG_WORDS.sub(" ", rest)
+    protein = bool(PROTEIN_WORDS.search(rest))
+    rest = PROTEIN_WORDS.sub(" ", rest)
+    min_spice = q.min_spice
+    if SPICY_WORDS.search(rest):
+        rest = SPICY_WORDS.sub(" ", rest)
+        if min_spice is None and q.max_spice is None:
+            min_spice = 3
+    text = " ".join(FILLER_WORDS.sub(" ", rest).split()) or None
     blocked = False  # a dish passed every filter and only the profile removed it
     hits: list[tuple[tuple, m.RestaurantHit]] = []
     dish_named = False  # some hit's dish name alone matches the query, not just its cuisine
@@ -236,7 +258,9 @@ async def search_restaurants(
                 continue
             if q.max_price is not None and d.price > q.max_price:
                 continue
-            if q.min_spice is not None and d.spice_level < q.min_spice:
+            if protein and not PROTEIN_DISHES.search(d.name):
+                continue
+            if min_spice is not None and d.spice_level < min_spice:
                 continue
             if q.max_spice is not None and d.spice_level > q.max_spice:
                 continue
@@ -277,6 +301,7 @@ async def search_restaurants(
 
     hits.sort(key=lambda h: h[0])
     did_you_mean: list[m.NameMatch] = []
+    named = False  # the note is about a restaurant the user asked for by name
     note = None
     if nonveg_only and user.diet in DIET_NAMES:
         note = (
@@ -288,6 +313,7 @@ async def search_restaurants(
         exact = by_name.get(_norm(text))
         if exact and exact["id"] not in {h.id for _, h in hits}:
             note = _why_not_listed(user, q, exact)
+            named = True
             did_you_mean.append(m.NameMatch(name=exact["name"], id=exact["id"]))
         if not hits:
             # Never auto-resolved: a near-miss name is only suggested (mcp_tools.md).
@@ -307,8 +333,16 @@ async def search_restaurants(
         note = (
             f"Matching places near you are closed right now; the first opens at {min(opens)} IST."
         )
-    if not hits and note is None and (text or cuisine):
+    if not hits and note is None and (text or cuisine or protein):
         note = NOTHING_MATCHED
+    if hits and protein and note is None:
+        note = PROTEIN_NOTE
+    words = guardrails.blocking_words(user.unverifiable_allergens)
+    if not hits and words and not named:  # every dish is blocked, whatever was asked
+        note = (
+            f"No dish is safe for your profile: it lists '{', '.join(words)}' as an allergy the "
+            "menu data can't check. Only you can change it, under Profile."
+        )
     return m.SearchOutput(
         restaurants=[h for _, h in hits[: q.limit]],
         applied_profile_filters={

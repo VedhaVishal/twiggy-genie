@@ -185,7 +185,11 @@ async def suggest_for_now(
 
     notes: list[str] = []
     if not scored:
-        closed = found.note if found.note and "closed right now" in found.note else None
+        closed = (
+            found.note
+            if found.note and ("closed right now" in found.note or "as an allergy" in found.note)
+            else None
+        )
         fallback = "Nothing near you has a dish that's safe for your profile right now."
         notes.append(closed or fallback)
     elif not any(s.open_now_by_hours for _, s in scored):

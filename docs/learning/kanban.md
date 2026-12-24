@@ -50,3 +50,4 @@ The author specified the rules and delegated the code. **The author must still b
 | Old yes can't place again (D89), 24 Dec, pushed to main | new tests fail on the old gate and pass now | `app/genie/gate.py` |
 | Google sign-in (D90) and cost command (D91), 24 Dec, pushed to main | database tests with a test signing key; command run read only on production; real Google button untried | `app/google_login.py`, `scripts/spend.py` |
 | Outside assistants' searches (D92) and account on the Allow page, 24 Dec, pushed to main | database tests; live ChatGPT retry pending | `app/services.py`, `app/oauth.py` |
+| "nothing" as an allergy, spicy and high protein searches (D93), 24 Dec, pushed to main | database tests | `app/guardrails.py`, `app/services.py` |

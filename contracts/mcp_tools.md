@@ -167,3 +167,5 @@ Input `{ item: string (1-40), sentiment: "like" | "dislike" | "forget" }`. Outpu
 ## Words search ignores (D92)
 
 In `query`, `veg` / `vegetarian` filters to veg dishes, and `food`, `dishes`, `items`, `meals`, `options` are dropped. An empty result always carries a `note`.
+
+Also (D93): `spicy` sets `min_spice` 3; `high protein` keeps dishes named for chicken, egg, fish, prawn, crab, mutton or paneer, with a `note` saying the menu has no protein figures. If the profile has an allergy the data can't check, the empty result's `note` names it.

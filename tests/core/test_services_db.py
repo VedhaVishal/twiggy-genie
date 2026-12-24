@@ -788,3 +788,28 @@ async def test_what_an_outside_assistant_sent_now_finds_food(conn):
         assert out.total_matches == plain.total_matches > 0, args
     none = await services.search_restaurants(conn, user, m.SearchInput(query="zzqx"))
     assert none.total_matches == 0 and "not web results" in none.note
+
+
+async def test_nothing_in_the_allergy_box_blocks_nothing(conn):
+    """D93: a live profile said "nothing" and no dish could be found."""
+    user = await make_user(conn)
+    plain = await services.search_restaurants(conn, user, m.SearchInput())
+    said = user.model_copy(update={"unverifiable_allergens": ["Nothing."]})
+    out = await services.search_restaurants(conn, said, m.SearchInput())
+    assert out.total_matches == plain.total_matches > 0
+
+
+async def test_an_unknown_allergy_still_blocks_and_is_named(conn):
+    user = (await make_user(conn)).model_copy(update={"unverifiable_allergens": ["sesame"]})
+    out = await services.search_restaurants(conn, user, m.SearchInput(query="zzqx"))
+    assert out.total_matches == 0 and "'sesame'" in out.note
+
+
+async def test_spicy_and_high_protein_finds_dishes_and_says_how(conn):
+    user = await make_user(conn, diet="nonveg")
+    out = await services.search_restaurants(
+        conn, user, m.SearchInput(query="something spicy and high protein")
+    )
+    assert out.total_matches > 0 and out.note == services.PROTEIN_NOTE
+    for hit in out.restaurants:
+        assert all(services.PROTEIN_DISHES.search(d.name) for d in hit.matching_dishes)
