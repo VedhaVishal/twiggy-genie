@@ -2,7 +2,7 @@
 
 Twiggy Genie lets anyone order food from any MCP-capable assistant, safely. The design rests on one idea: **the model decides what to do; code decides what is allowed.** Every rule that protects the user (diet, allergens, budget, closed restaurants, confirm-before-order) lives in one place, the service layer, so it holds for every client: Claude, ChatGPT, Cursor, a grader's harness or our own Genie.
 
-Decisions are numbered (D1–D94) and explained in [docs/decisions.md](docs/decisions.md).
+Decisions are numbered (D1–D95) and explained in [docs/decisions.md](docs/decisions.md).
 
 ## The system at a glance
 
@@ -81,7 +81,7 @@ No status column, no worker. `order_status(placed_at, now, prep, eta, sim_speed)
 4. **Genie's yes-gate.** `place_order` reaches the server only after a human yes to the latest preview, whatever the model asks for (D34, D52, D89).
 
 ## Genie: how it decides to ask versus act
-Acting is cheap, because nothing is ordered without a preview and a yes; asking always costs the user a turn. So the model acts whenever there's a food signal, and asks only when there's none ("something nice") or an edit points at nothing ("make it two" with an empty cart). Judging ambiguity is the model's job; **the limit is code's**: at most one clarifying question per request (preview to preview), counted in the `messages` table (D24). High-value orders need a typed yes containing the amount, or the Confirm button (D40).
+Acting is cheap, because nothing is ordered without a preview and a yes; asking always costs the user a turn. So the model acts whenever there's a food signal, and asks only when there's none ("something nice") or an edit points at nothing ("make it two" with an empty cart). If one named dish isn't sold nearby, Genie previews the closest one and says it is a substitute; if several were named, it asks (D95). Judging ambiguity is the model's job; **the limit is code's**: at most one clarifying question per request (preview to preview), counted in the `messages` table (D24). High-value orders need a typed yes containing the amount, or the Confirm button (D40).
 
 Genie has two brain backends behind one interface (D41): the Messages API (deployed), and the author's local Claude Code CLI (development and evals). Both share the gate, clarify cap, store, SSE events and spend accounting.
 
@@ -121,4 +121,4 @@ The owner starts a group and shares a code that lasts 2 hours, for up to 10 memb
 - Service and route tests against the Neon `test` branch, including two `place_order` calls at once and a failed insert after redeem.
 - 34 trap tests through `/mcp` mirroring the hidden-test categories.
 - `scripts/smoke_live.py <url> [--mcp]` proves production end to end in one command.
-- Evals (`evals/`): 40 dataset intents through Genie's real chat API, scored by deterministic checks against the dataset's own dish facts, plus a judge model, different from the agent's, only for the two subjective keys (D27–D28). On the live site on 24 Dec: 33 of 40 with no constraint violations; details in the README.
+- Evals (`evals/`): 40 dataset intents through Genie's real chat API, scored by deterministic checks against the dataset's own dish facts, plus a judge model, different from the agent's, only for the two subjective keys (D27–D28). On the live site on 24 Dec: 37 of 40 with no constraint violations, after tuning on those intents; details in the README.

@@ -54,3 +54,4 @@ The author specified the rules and delegated the code. **The author must still b
 | Other-city orders blocked for real accounts (D94), 24 Dec, pushed to main | database tests; live preview replay after deploy | `app/services.py`, `app/groups.py` |
 | Live evals, 24 Dec: 40 intents 33 pass, 0 violations, p50 5.7 s; Hinglish 8/8; scenarios 24/25 | the live site itself | `evals/results`, README |
 | Substitute preview and profile words in search (D95), 24 Dec, pushed to main | the 7 failed intents rerun locally (CLI brain): 5 pass, 2 desserts that don't exist | `app/genie/prompt.md` v11, `app/services.py` |
+| Live evals after D95, 24 Dec: 37/40, 0 violations (first run 33/40); Hinglish 8/8; scenarios 24/25 | the live site itself | `evals/results`, README |

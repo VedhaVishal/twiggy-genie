@@ -39,20 +39,21 @@ uv run --env-file <file with DATABASE_URL> python -m scripts.spend --budget 5
 
 ## Eval results
 
-Run against the live site on 24 Dec 2026: the Messages API with `claude-haiku-5-5`, prompt v10, commit `08c947b`. Constraints are checked by code against server data; a separate judge model (`claude-sonnet-5-5`) scores only "asked a question" and "refused or offered an alternative".
+Run against the live site on 24 Dec 2026: the Messages API with `claude-haiku-5-5`, prompt v11, commit `002d388`. Constraints are checked by code against server data; a separate judge model (`claude-sonnet-5-5`) scores only "asked a question" and "refused or offered an alternative".
 
 | Intents | Task success | Constraint violations | Avg tool calls | p50 | p95 | Genie model cost |
 |---|---|---|---|---|---|---|
-| 40 | 33 (82%) | 0 | 2.77 | 5.7 s | 8.8 s | $0.04 |
+| 40 | 37 (92%) | 0 | 2.95 | 5.7 s | 9.4 s | $0.05 |
 
 **Read this with the numbers:**
-- In 5 failures the named dish or price was not available near the user, and Genie offered alternatives or said so instead of showing a preview, which the intent expected (ids 5, 15, 20, 29, 34).
-- In 1 Genie listed safe options and asked, where it should have previewed one (id 37). In 1 the judge did not accept that the offered alternatives were shown to be soy-free (id 24).
+- **The system was tuned on these 40 intents.** The first live run (prompt v10) passed 33. We then changed the prompt and search to fix some of its failures and ran all 40 again, so 92% is not a score on unseen requests.
+- In 2 failures no vegetarian, tree-nut-free dessert exists within range of that user, so no order preview is possible (ids 20, 34).
+- In 1 the judge did not accept that the offered alternatives were shown to be soy-free (id 10).
 - The judge ran through the local Claude Code CLI and has not been checked against hand labels.
 - Also run live: 8 Hinglish requests (8 pass) and 25 multi-turn scenarios (24 pass). In the one that failed, Genie asked before replacing the cart with another restaurant's dish.
 - Single runs can vary by one or two.
 
-Raw results are in [evals/results](evals/results): `20261224T081244Z-19876`, `20261224T081546Z-17400` and `scenarios-live-20261224T081936Z-29728`. To reproduce against a local server (add `--base-url <deployment>` for the live one):
+Raw results are in [evals/results](evals/results): `20261224T084943Z-12700`, `20261224T085233Z-24320` and `scenarios-live-v11-20261224T085625Z-29488` (first live run: `20261224T081244Z-19876`). To reproduce against a local server (add `--base-url <deployment>` for the live one):
 
 ```
 # server, in one terminal
