@@ -64,7 +64,9 @@ uv run --env-file <file with DATABASE_URL> python -m scripts.spend --budget 5
 
 ## Eval results
 
-Run against the live site on 24 Dec 2026: the Messages API with `claude-haiku-5-5`, prompt v11, commit `002d388`. Constraints are checked by code against server data; a separate judge model (`claude-sonnet-5-5`) scores only "asked a question" and "refused or offered an alternative".
+Run against the live site on 24 Dec 2026: the Messages API with `claude-haiku-5-5`, prompt v11, commit `002d388`. Constraints are checked by code against server data; a judge model scores only "asked a question" and "refused or offered an alternative".
+
+**Correction (25 Dec):** the reports for this run name `claude-sonnet-5-5` as judge, but a bug made the CLI judge use `claude-haiku-5-5`, the same model as Genie. The bug is fixed. Scoring the same saved answers again with `claude-sonnet-5-5` gives 38/40 (the two judges agree on 16 of 17 verdicts); the table keeps the original score.
 
 | Intents | Task success | Constraint violations | Avg tool calls | p50 | p95 | Genie model cost |
 |---|---|---|---|---|---|---|
@@ -73,7 +75,7 @@ Run against the live site on 24 Dec 2026: the Messages API with `claude-haiku-5-
 **Read this with the numbers:**
 - **The system was tuned on these 40 intents.** The first live run (prompt v10) passed 33. We then changed the prompt and search to fix some of its failures and ran all 40 again, so 92% is not a score on unseen requests.
 - In 2 failures no vegetarian, tree-nut-free dessert exists within range of that user, so no order preview is possible (ids 20, 34).
-- In 1 the judge did not accept that the offered alternatives were shown to be soy-free (id 10).
+- In 1 the Haiku judge did not accept that the offered alternatives were shown to be soy-free (id 10); the Sonnet judge did.
 - The judge ran through the local Claude Code CLI and has not been checked against hand labels.
 - Also run live: 8 Hinglish requests (8 pass) and 25 multi-turn scenarios (24 pass). In the one that failed, Genie asked before replacing the cart with another restaurant's dish.
 - Single runs can vary by one or two.
@@ -109,7 +111,7 @@ The web app's build is committed in `web/dist`. To rebuild it: `cd web`, then `n
 
 **Where AI was used**
 - **Building:** Claude Code wrote the code, tests and documentation, at times in parallel sessions (commerce and MCP, agent, web) against contracts frozen first. Commits carry a `Co-Authored-By` line.
-- **In the product:** Genie runs on `claude-haiku-5-5`; a separate model, `claude-sonnet-5-5`, judges two subjective eval checks.
+- **In the product:** Genie runs on `claude-haiku-5-5`; a judge model scores two subjective eval checks (set `JUDGE_MODEL` to one other than Genie's).
 
 **What the author did**
 - Made the design decisions, mostly by answering questions before code was written. They are recorded with reasons and costs in [docs/decisions.md](docs/decisions.md).
@@ -124,6 +126,7 @@ The web app's build is committed in `web/dist`. To rebuild it: `cd web`, then `n
 | "nothing" typed as an allergy blocked every dish | the author, in a live chat | D93 |
 | A dish from another city previewed with a 46-hour delivery time | the author, trying group orders | D94 |
 | An outside assistant got empty results and filled the gap from the web | the author, in ChatGPT | D92 |
+| The eval reports named Sonnet as judge while Haiku did the judging | the outside test run before submission | the runner now passes `JUDGE_MODEL` to the CLI judge (D97) |
 | The first injection filter caught 6 of the 8 planted texts | checking it against the dataset | second layer: the confirmation id |
 
 **Where AI is deliberately not trusted:** diet, allergens, budget, closed restaurants and confirm-before-order are decided by code, whatever the model says.

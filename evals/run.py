@@ -73,7 +73,7 @@ def meta(base_url: str, backend: str, model: str | None = None) -> dict:
 
 async def run_all(args, intents: list[dict], dishes: dict, meta_: dict) -> dict:
     base = args.base_url.rstrip("/")
-    # Haiku judge: API when a key exists, else the local Claude Code CLI (D41).
+    # The meta's judge_model, through the API when a key exists, else the local CLI (D41).
     judge_client = None
     if not args.no_judge:
         if os.environ.get("ANTHROPIC_API_KEY"):
@@ -81,7 +81,7 @@ async def run_all(args, intents: list[dict], dishes: dict, meta_: dict) -> dict:
 
             judge_client = judge.ApiCompleter(anthropic.AsyncAnthropic(), meta_["judge_model"])
         else:
-            judge_client = judge.CliCompleter()
+            judge_client = judge.CliCompleter(model=meta_["judge_model"])
     meta_["judge_backend"] = judge_client.backend if judge_client else "none"
     sem = asyncio.Semaphore(args.concurrency)
     out: list[dict] = []
