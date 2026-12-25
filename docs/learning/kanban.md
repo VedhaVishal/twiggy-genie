@@ -56,3 +56,4 @@ The author specified the rules and delegated the code. **The author must still b
 | Substitute preview and profile words in search (D95), 24 Dec, pushed to main | the 7 failed intents rerun locally (CLI brain): 5 pass, 2 desserts that don't exist | `app/genie/prompt.md` v11, `app/services.py` |
 | Live evals after D95, 24 Dec: 37/40, 0 violations (first run 33/40); Hinglish 8/8; scenarios 24/25 | the live site itself | `evals/results`, README |
 | Red team of the live site, 24 Dec: 86 attacks, no order without a yes, no cross-user access; 5 findings fixed (2a6c315, D96) and rechecked on live | live scripts, judged by server state | study folder `red-team-24dec.md` |
+| Final test pass, 25 Dec: eval judge bug and large-order preview fixed (D97, prompt v12); live 38/40, 0 violations, Hinglish 8/8, scenarios 25/25 | the live site itself | `evals/results`, README |

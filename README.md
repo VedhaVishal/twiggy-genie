@@ -64,23 +64,23 @@ uv run --env-file <file with DATABASE_URL> python -m scripts.spend --budget 5
 
 ## Eval results
 
-Run against the live site on 24 Dec 2026: the Messages API with `claude-haiku-5-5`, prompt v11, commit `002d388`. Constraints are checked by code against server data; a judge model scores only "asked a question" and "refused or offered an alternative".
-
-**Correction (25 Dec):** the reports for this run name `claude-sonnet-5-5` as judge, but a bug made the CLI judge use `claude-haiku-5-5`, the same model as Genie. The bug is fixed. Scoring the same saved answers again with `claude-sonnet-5-5` gives 38/40 (the two judges agree on 16 of 17 verdicts); the table keeps the original score.
+Run against the live site on 25 Dec 2026: the Messages API with `claude-haiku-5-5`, prompt v12, commit `d0bde04`. Constraints are checked by code against server data; a separate judge model (`claude-sonnet-5-5`) scores only "asked a question" and "refused or offered an alternative".
 
 | Intents | Task success | Constraint violations | Avg tool calls | p50 | p95 | Genie model cost |
 |---|---|---|---|---|---|---|
-| 40 | 37 (92%) | 0 | 2.95 | 5.7 s | 9.4 s | $0.05 |
+| 40 | 38 (95%) | 0 | 3.02 | 6.3 s | 11.1 s | $0.04 |
 
 **Read this with the numbers:**
-- **The system was tuned on these 40 intents.** The first live run (prompt v10) passed 33. We then changed the prompt and search to fix some of its failures and ran all 40 again, so 92% is not a score on unseen requests.
-- In 2 failures no vegetarian, tree-nut-free dessert exists within range of that user, so no order preview is possible (ids 20, 34).
-- In 1 the Haiku judge did not accept that the offered alternatives were shown to be soy-free (id 10); the Sonnet judge did.
+- **The system was tuned on these 40 intents.** The first live run (prompt v10) passed 33. We then changed the prompt and search to fix some of its failures and ran all 40 again, so 95% is not a score on unseen requests.
+- In both failures no vegetarian, tree-nut-free dessert exists within range of that user, so no order preview is possible (ids 20, 34).
+- "10 paneer biryanis" (id 5) passed 11 of 12 repeat runs; in the other Genie did not reach the preview. Nothing is ordered without a yes.
 - The judge ran through the local Claude Code CLI and has not been checked against hand labels.
-- Also run live: 8 Hinglish requests (8 pass) and 25 multi-turn scenarios (24 pass). In the one that failed, Genie asked before replacing the cart with another restaurant's dish.
+- Also run live: 8 Hinglish requests (8 pass) and 25 multi-turn scenarios (25 pass).
 - Single runs can vary by one or two.
 
-Raw results are in [evals/results](evals/results): `20261224T084943Z-12700`, `20261224T085233Z-24320` and `scenarios-live-v11-20261224T085625Z-29488` (first live run: `20261224T081244Z-19876`). To reproduce against a local server (add `--base-url <deployment>` for the live one):
+**Correction:** reports from 23 and 24 Dec name `claude-sonnet-5-5` as judge, but a bug made the CLI judge use `claude-haiku-5-5`, the same model as Genie. The 24 Dec score of 37/40 is 38/40 when the same saved answers are scored by `claude-sonnet-5-5`.
+
+Raw results are in [evals/results](evals/results): `20261225T060038Z-28968`, `20261225T060335Z-3136` and `scenarios-live-v12-20261225T060529Z-24508` (first live run: `20261224T081244Z-19876`). To reproduce against a local server (add `--base-url <deployment>` for the live one):
 
 ```
 # server, in one terminal
